@@ -62,6 +62,7 @@ const fillForm=p0=>{
  p.partnerLine=[...(p.agencies||[]).map(k=>(AGENCIES.find(a=>a[0]===k)||[k,k])[1]),...(p.partnersOther||[])].join(', ');
  p.areas=(p.areas&&p.areas.filter(Boolean).length)?p.areas:[p.area].filter(Boolean);
  if(!(p.enc||[]).length){const li=incFor(p);if(li.length){let n=0;p.enc=li.flatMap(i=>{const r=incToEnc(i,n);n+=r.length;return r;});}}
+ if(!(p.enc||[]).length&&(p.incList||[]).length){let n=0;p.enc=p.incList.flatMap(i=>{const r=incToEnc({time:i.time,personsList:i.persons,persons:'',code:i.code,desc:i.desc,loc:p.area,action:''},n);n+=r.length;return r;});}
  if(!p.chal||typeof p.chal!=='object'||Array.isArray(p.chal)){if(typeof p.chal==='string'&&p.chal.trim()&&!p.challenges)p.challenges=p.chal;p.chal={};}
  if(p.imported){const ch={...(p.chal||{})};if(p.challenges&&!/^(none|nil|no|n\/a)\b/i.test(p.challenges)&&!Object.values(ch).some(Boolean)){ch.other=true;ch.otherText=p.challenges;}p.chal=ch;if(!p.prep||!p.prep.name)p.prep={...(p.prep||{}),name:p.leader,desig:'Marine Ranger',date:p.date};}
  return p;

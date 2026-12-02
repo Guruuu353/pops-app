@@ -52,7 +52,7 @@ const png = (r, g, b) => { const w = 64, raw = Buffer.alloc((w * 3 + 1) * w); fo
   const ps = await docs('patrols'); const p = ps[0] || {}; const incs = await docs('incidents'); const inc = incs[0] || {};
   check('Manual patrol was saved as Completed with its source', ps.length === 1 && p.status === 'Completed' && p.manual === true && p.source === 'Manual entry', JSON.stringify(p).slice(0, 300));
   check('Times, leader and place are on the record', p.start === '06:30' && p.end === '11:15' && p.leader === 'Sara Ranger' && Array.isArray(p.manualLL) && p.manualLL.length === 2);
-  check('Fisher check became a Form 1A row and the seizure form was made', (p.enc || []).length === 1 && p.enc[0].name === 'Fauzi Hussein' && (p.seiz || []).length === 1, JSON.stringify([p.enc, p.seiz]).slice(0, 300));
+  check('Fisher check became a Form 1A row and the seizure form was made', (p.enc || []).length === 2 && p.enc[0].name === 'Fauzi Hussein' && p.enc[1].name === 'Samir Badi' && (p.seiz || []).length === 1, JSON.stringify([p.enc, p.seiz]).slice(0, 300));
   check('Attached documents are ticked on the report', p.attach && p.attach.capture && p.attach.seizure && p.attach.other);
   check('Incident record was created and linked to the patrol, with its photo', incs.length === 1 && inc.patrol === p.id && inc.personsList[0].name === 'Samir Badi' && (inc.photos || []).length === 1 && /\/api\/files\//.test(inc.photos[0].url || ''), JSON.stringify(inc).slice(0, 300));
   check('Patrol evidence is in photos, not scans', (p.photos || []).length === 1 && (p.scans || []).length === 0 && /\/api\/files\//.test((p.photos[0] || {}).url || ''));
