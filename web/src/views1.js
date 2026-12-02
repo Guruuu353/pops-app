@@ -358,7 +358,7 @@ const Patrols=()=>{
  list=list.filter(p=>(st==='All'||p.status===st)&&(p.id+p.leader+p.area).toLowerCase().includes(q.toLowerCase()));
  const cur=open&&patrols.find(p=>p.id===open);
  const write=can('patrols')==='w';
- const [ed,setEd]=useState(false);const [dl,setDl]=useState(false);const adm=role==='admin';const [mn,setMn]=useState(false);const manual=patrolMode(settings)==='manual';
+ const [ed,setEd]=useState(false);const [dl,setDl]=useState(false);const adm=role==='admin';const [mn,setMn]=useState(false);const [mfe,setMe]=useState(null);const manual=patrolMode(settings)==='manual';
  const delP=()=>{setPatrols(x=>x.filter(p=>p.id!==cur.id));log('Deleted patrol','Patrols',cur.id);toast('Patrol '+cur.id+' deleted');setDl(false);setOpen(null);};
  const review=()=>{setPatrols(x=>x.map(p=>p.id===cur.id?{...p,review:'Reviewed'}:p));log('Reviewed patrol','Patrols',cur.id);toast('Patrol '+cur.id+' marked as reviewed');};
  return html`<div><${PageHead} title="Patrols & Field Activities" sub=${role==='bmu'?'Permitted patrol records for '+bmuName(bmuId):role==='ranger'?'Your assigned patrols. Record new patrols from the mobile app on your Dashboard.':'Planned, active and completed ranger patrols'}>${adm&&html`<${Btn} kind=${manual?'primary':''} icon="plus" id="p-manual" onClick=${()=>setMn(true)}>Add manual patrol</${Btn}>`}${write&&!(manual&&adm)&&html`<${Btn} kind="primary" icon="plus" onClick=${()=>setMk(true)}>Create patrol</${Btn}>`}</${PageHead}>
@@ -368,7 +368,7 @@ const Patrols=()=>{
  <${Card}><div className="toolbar"><div className="search"><${Icon} n="search" s=${16}/><input aria-label="Search patrols" placeholder="Search reference, leader or area" value=${q} onChange=${e=>setQ(e.target.value)}/></div>
  <div className="chips">${['All','Planned','Active','Paused','Draft','Completed'].map(s=>html`<button key=${s} className=${'fchip '+(st===s?'on':'')} onClick=${()=>setSt(s)}>${s}</button>`)}</div></div>
  <${Table} exp="Patrols" sel=${open} onRow=${r=>{setOpen(r.id);setDt('info');}} cols=${[{h:'Reference',k:'id',cls:'mono'},{h:'Date',k:'date'},{h:'Patrol leader',k:'leader'},{h:'Area',k:'area'},{h:'Boat',k:'boat'},{h:'Km',k:'km',cls:'num',r:r=>r.km?r.km.toFixed(1):'—'},{h:'Checks',k:'enc',cls:'num',r:r=>(fillForm(r).enc||[]).length||'—'},{h:'Infringements',k:'inf',cls:'num',r:r=>(fillForm(r).enc||[]).filter(e=>e.code).length||'—'},{h:'Status',k:'status',r:r=>html`<${Chip} t=${r.status}/>`},{h:'Review',k:'review',r:r=>r.review==='—'?'—':html`<${Chip} t=${r.review}/>`}]} rows=${list}/></${Card}>
- <${Drawer} wide=${true} open=${!!cur} onClose=${()=>setOpen(null)} title=${cur?cur.id:''} sub=${cur?cur.area:''} foot=${cur&&(adm||(write&&cur.review==='Pending review'))?html`<span className="btnrow">${adm&&html`<${Btn} kind="small" id="p-edit" onClick=${()=>setEd(true)}>Edit</${Btn}><${Btn} kind="small" id="p-del" onClick=${()=>setDl(true)}>Delete</${Btn}>`}${write&&cur.review==='Pending review'&&html`<${Btn} kind="primary" icon="check" onClick=${review}>Mark as reviewed</${Btn}>`}</span>`:null}>
+ <${Drawer} wide=${true} open=${!!cur} onClose=${()=>setOpen(null)} title=${cur?cur.id:''} sub=${cur?cur.area:''} foot=${cur&&(adm||(write&&cur.review==='Pending review'))?html`<span className="btnrow">${adm&&cur.manual&&cur.draftForm&&html`<${Btn} kind="small" id="p-editform" onClick=${()=>setMe(cur.id)}>Edit as patrol form</${Btn}>`}${adm&&html`<${Btn} kind="small" id="p-edit" onClick=${()=>setEd(true)}>Edit</${Btn}><${Btn} kind="small" id="p-del" onClick=${()=>setDl(true)}>Delete</${Btn}>`}${write&&cur.review==='Pending review'&&html`<${Btn} kind="primary" icon="check" onClick=${review}>Mark as reviewed</${Btn}>`}</span>`:null}>
  ${cur&&html`<${Tabs} tabs=${[['info','Summary and map'],['time','Timeline ('+evList(cur).length+')'],['forms','Forms ('+((cur.enc||[]).length)+' checks)']]} value=${dt} onChange=${setDt}/>`}
  ${cur&&dt==='time'&&html`<${PatrolTimeline} p=${cur}/>`}
  ${cur&&dt==='forms'&&html`<${PatrolForms} key=${cur.id} p=${cur}/>`}
@@ -379,6 +379,7 @@ const Patrols=()=>{
  <${Modal} wide=${true} open=${ed&&!!cur} onClose=${()=>setEd(false)} title=${cur?'Edit patrol '+cur.id:''}>${cur&&ed&&html`<${PatrolEdit} key=${cur.id} p=${cur} onClose=${()=>setEd(false)}/>`}</${Modal}>
  <${ConfirmDel} open=${dl} onClose=${()=>setDl(false)} what=${cur?'patrol '+cur.id:''} onYes=${delP}/>
  <${Modal} open=${mk} onClose=${()=>setMk(false)} title="Create and assign a patrol"><${PatrolForm} onClose=${()=>setMk(false)}/></${Modal}>
+ <${Modal} wide=${true} open=${!!mfe} onClose=${()=>setMe(null)} title=${'Edit '+(mfe||'')}>${mfe&&html`<${ManualPatrol} key=${mfe} who="admin" edit=${patrols.find(x=>x.id===mfe)} onClose=${()=>setMe(null)}/>`}</${Modal}>
  <${Modal} wide=${true} open=${mn} onClose=${()=>setMn(false)} title="Add a manual patrol">${mn&&html`<${ManualPatrol} who="admin" onClose=${id=>{setMn(false);if(typeof id==='string'){setOpen(id);setDt('info');}}}/>`}</${Modal}></div>`;
 };
 

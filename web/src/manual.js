@@ -62,10 +62,10 @@ const IncRow=({c,i,set,del,pre})=>{
 };
 
 /* ---- the form ---- */
-const ManualPatrol=({who='admin',onClose})=>{
+const ManualPatrol=({who='admin',onClose,edit})=>{
  const {role,account,setPatrols,setIncidents,log,toast,settings}=useApp();
  const me=account?account.name:'';const admin=role==='admin';const rg=LOOK.rangers||[];const pre=who==='ranger'?'mr-':'ma-';
- const [f,setF]=useState(()=>({date:isoToday(),start:'',end:'',objective:'Surveillance',bmu:(account&&account.bmu)||'pate',leader:who==='ranger'?me:'',leaderPhone:who==='ranger'&&account?account.phone||'':'',phoneAuto:true,crew:[],crewOther:'',cox:'',boat:'',areas:['Iweni LMMA','',''],ll:null,inLmma:true,km:'',fuel:'',joint:false,jointWith:[],bmuOther:'',parts:{},bmuCount:'',chal:{},chalText:'',obs:'',action:'',prepName:who==='ranger'?me:'',prepDesig:'Marine Ranger',enc:[],incs:[],ev:[]}));
+ const [f,setF]=useState(()=>edit&&edit.draftForm?edit.draftForm:({date:isoToday(),start:'',end:'',objective:'Surveillance',bmu:(account&&account.bmu)||'pate',leader:who==='ranger'?me:'',leaderPhone:who==='ranger'&&account?account.phone||'':'',phoneAuto:true,crew:[],crewOther:'',cox:'',boat:'',areas:['Iweni LMMA','',''],ll:null,inLmma:true,km:'',fuel:'',joint:false,jointWith:[],bmuOther:'',parts:{},bmuCount:'',chal:{},chalText:'',obs:'',action:'',prepName:who==='ranger'?me:'',prepDesig:'Marine Ranger',enc:[],incs:[],ev:[]}));
  const [busy,setBusy]=useState(false);
  const u=(k,v)=>setF(o=>({...o,[k]:v}));
  const setLeader=v=>setF(o=>{const st=staffOf(v);const known=!!(st&&st.phone);return {...o,leader:v,leaderPhone:known?st.phone:(o.phoneAuto?'':o.leaderPhone),phoneAuto:known?true:o.phoneAuto,prepName:o.prepName&&o.prepName!==o.leader?o.prepName:v};});
@@ -76,13 +76,13 @@ const ManualPatrol=({who='admin',onClose})=>{
  const names=rg.map(r=>r.name);
  const crewPool=rg.filter(r=>r.name!==f.leader);
  const autoCount=Math.max(1,new Set([f.leader.trim(),...f.crew,...cleanNames(f.crewOther),...(who==='ranger'&&me?[me]:[])].filter(Boolean)).size+(f.cox&&!f.crew.includes(f.cox)&&f.cox!==f.leader?1:0));
- const submit=()=>{
+ const submit=(asDraft)=>{
   const miss=[];if(!f.date)miss.push('the date');if(!f.leader.trim())miss.push('the patrol leader');if(!f.start)miss.push('the time out');
-  if(miss.length){toast('Fill in '+miss.join(', ')+'.');return;}
-  if(f.date>isoToday()){toast('The patrol date is in the future. Check the date.');return;}
+  if(!asDraft&&miss.length){toast('Fill in '+miss.join(', ')+'.');return;}
+  if(!asDraft&&f.date>isoToday()){toast('The patrol date is in the future. Check the date.');return;}
   setBusy(true);
   try{
-   const id=newId('PT');const label=isoLabel(f.date);const leader=f.leader.trim();const ll=f.ll;const areas=f.areas.map(s=>s.trim()).filter(Boolean);
+   const id=edit?edit.id:newId('PT');const label=isoLabel(f.date||isoToday());const leader=f.leader.trim();const ll=f.ll;const areas=f.areas.map(s=>s.trim()).filter(Boolean);
    const crew=[...f.crew,...cleanNames(f.crewOther)];const rangers=[...new Set([leader,...crew,...(who==='ranger'&&me?[me]:[])])].filter(Boolean);
    const inL=ll?!!zoneAt(ll.lat,ll.lon):!!f.inLmma;
    const area=areas[0]||(inL?'Iweni LMMA':'');
@@ -90,6 +90,11 @@ const ManualPatrol=({who='admin',onClose})=>{
    const parts={bmu:+f.bmuCount>0?+f.bmuCount:autoCount,...Object.fromEntries(Object.entries(f.parts).filter(([k,v])=>f.joint&&k!=='bmu'&&+v>0).map(([k,v])=>[k,+v]))};
    const when=t=>{if(!t)return '';const d=new Date(f.date+'T'+t+':00');return isNaN(d)?'':d.toISOString();};
    const pBase={id,leader,date:label,county:'Lamu',bmu:f.bmu};
+   if(asDraft){
+    const d=withForm({...(edit||{}),id,iso:f.date||isoToday(),date:label,start:f.start,end:f.end||'—',leader,leaderPhone:f.leaderPhone.trim(),rangers,bmu:f.bmu,boat:f.boat,cox:f.cox,objective:f.objective,area,areas,status:'Draft',manual:true,source:'Manual entry (draft)',enteredBy:(edit&&edit.enteredBy)||me,review:'—',draftForm:f,enc:[],seiz:[],obs:0,inc:0,incList:[],obsList:[],photos:[],scans:[],track:[],equip:[],events:(edit&&edit.events)||[],km:+f.km||0,secs:0});
+    setPatrols(x=>x.some(q=>q.id===id)?x.map(q=>q.id===id?d:q):[d,...x]);
+    log('Saved manual patrol draft','Patrols',id);toast('Draft saved. Open it from Drafts to finish and submit.');onClose&&onClose(null);setBusy(false);return;
+   }
    const enc=[],seiz=[],events=[{t:when(f.start),k:'start',n:'Left at '+ampm(f.start)+(area?' for '+area:''),ll:ll?[ll.lat,ll.lon]:null}];
    f.enc.filter(r=>r.name.trim()||r.code||r.details.trim()||r.id.trim()).forEach(r=>{
     const n=enc.length+1;const rl=r.ll?[r.ll.lat,r.ll.lon]:(ll?[ll.lat,ll.lon]:null);
@@ -98,8 +103,8 @@ const ManualPatrol=({who='admin',onClose})=>{
     if(rec.seized){let items=(r.items||[]).filter(x=>x.name.trim());if(!items.length)items=[{name:(rec.gear&&rec.gear!=='None'?rec.gear+' '+rec.gearId:'Item seized').trim(),unit:'Piece',qty:rec.qty||'1',value:''}];seiz.push({...mkSeizure(rec,items,pBase,1),no:'SZ-'+id.slice(-4)+'-'+n});}
    });
    const incList=[],incRecs=[];
-   f.incs.filter(c=>c.desc.trim()||c.persons.some(p=>p.name.trim())).forEach(c=>{
-    const iid=newId('INC');const cl=c.ll||ll;const xy=cl?proj(cl.lat,cl.lon):[null,null];const pl=c.unknown?[]:c.persons.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),id:(p.id||'').trim(),phone:(p.phone||'').trim()}));
+   f.incs.filter(c=>c.desc.trim()||c.persons.some(p=>p.name.trim())).forEach((c,ci)=>{
+    const iid=(edit&&edit.incList&&edit.incList[ci]&&edit.incList[ci].id)||newId('INC');const cl=c.ll||ll;const xy=cl?proj(cl.lat,cl.lon):[null,null];const pl=c.unknown?[]:c.persons.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),id:(p.id||'').trim(),phone:(p.phone||'').trim()}));
     const ev=(c.ev||[]).map(x=>({...x}));const t=c.time||f.start;
     incList.push({id:iid,cat:c.cat,desc:c.desc.trim()||'No description',date:label,iso:f.date,time:t,persons:pl,unknown:!pl.length,code:c.code||'',ll:cl?[cl.lat,cl.lon]:null,photos:ev});
     incRecs.push({id:iid,iso:f.date,date:label,time:t,cat:c.cat,ranger:who==='ranger'?me:leader,patrol:id,desc:c.desc.trim()||'No description',personsList:pl,personsUnknown:!pl.length,persons:pl.length?pl.map(x=>x.name).join(', '):'Not identified',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',ref:'None',stage:0,x:xy[0],y:xy[1],lat:cl?cl.lat:null,lon:cl?cl.lon:null,loc:'sensitive',photos:ev});
@@ -111,9 +116,9 @@ const ManualPatrol=({who='admin',onClose})=>{
     enc.push({n:enc.length+1,time:c.time||'',name:x.name,id:x.id||'',phone:x.phone||'',gear:'None',gearId:'',qty:'',ground:area,origin:'',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',details:c.desc,seized:false,ll:c.ll});});});
    if(f.end)events.push({t:when(f.end),k:'stop',n:'Back at '+ampm(f.end),ll:null});
    events.push({t:new Date().toISOString(),k:'manual',n:'Entered by '+(me||'the office')+' from the patrol form',ll:null});
-   const p={id,iso:f.date,date:label,start:f.start,end:f.end||'—',objective:f.objective,leader,leaderPhone:f.leaderPhone.trim(),rangers,cox:f.cox,boat:f.boat,bmu:f.bmu,mode:f.joint?'joint':'single',jointWith:f.joint?f.jointWith.filter(x=>x!==f.bmu):[],bmuOther:f.joint?cleanNames(f.bmuOther):[],agencies,partnersOther:[],parts,area,areas,inLmma:inL,manualLL:ll?[ll.lat,ll.lon]:null,km:+f.km||0,fuel:f.fuel===''?'':+f.fuel,status:'Completed',review:admin?'Reviewed':'Pending review',manual:true,source:'Manual entry',enteredBy:me,enteredAt:new Date().toISOString(),obs:0,inc:incRecs.length,enc,seiz,obsList:[],incList,photos:f.ev.map(x=>({...x})),scans:[],equip:[],track:[],events,observations:f.obs.trim(),action:f.action.trim()||'—',chal:{...f.chal,otherText:f.chalText},attach:{capture:true,seizure:seiz.length>0,mcs:enc.some(e=>e.code),other:f.ev.length>0},prep:{name:f.prepName.trim()||leader,desig:f.prepDesig||'Marine Ranger',date:label},mcsx:{},secs:0};
-   setPatrols(x=>[p,...x]);if(incRecs.length)setIncidents(x=>[...incRecs,...x]);
-   log('Entered manual patrol','Patrols',id+(incRecs.length?' · '+incRecs.length+' incident(s)':'')+(enc.length?' · '+enc.length+' fisher check(s)':''));
+   const p={id,iso:f.date,date:label,start:f.start,end:f.end||'—',objective:f.objective,leader,leaderPhone:f.leaderPhone.trim(),rangers,cox:f.cox,boat:f.boat,bmu:f.bmu,mode:f.joint?'joint':'single',jointWith:f.joint?f.jointWith.filter(x=>x!==f.bmu):[],bmuOther:f.joint?cleanNames(f.bmuOther):[],agencies,partnersOther:[],parts,area,areas,inLmma:inL,manualLL:ll?[ll.lat,ll.lon]:null,km:+f.km||0,fuel:f.fuel===''?'':+f.fuel,status:'Completed',review:admin?'Reviewed':'Pending review',manual:true,source:'Manual entry',enteredBy:(edit&&edit.enteredBy)||me,draftForm:f,enteredAt:new Date().toISOString(),obs:0,inc:incRecs.length,enc,seiz,obsList:[],incList,photos:f.ev.map(x=>({...x})),scans:[],equip:[],track:[],events,observations:f.obs.trim(),action:f.action.trim()||'—',chal:{...f.chal,otherText:f.chalText},attach:{capture:true,seizure:seiz.length>0,mcs:enc.some(e=>e.code),other:f.ev.length>0},prep:{name:f.prepName.trim()||leader,desig:f.prepDesig||'Marine Ranger',date:label},mcsx:{},secs:0};
+   setPatrols(x=>x.some(q=>q.id===id)?x.map(q=>q.id===id?p:q):[p,...x]);if(edit||incRecs.length)setIncidents(x=>{const ids=new Set(incRecs.map(i=>i.id));const rest=x.filter(i=>!ids.has(i.id)&&!(admin&&edit&&i.patrol===id));return [...incRecs.map(n=>({...(x.find(o=>o.id===n.id)||{}),...n})),...rest];});
+   log(edit?'Updated manual patrol':'Entered manual patrol','Patrols',id+(incRecs.length?' · '+incRecs.length+' incident(s)':'')+(enc.length?' · '+enc.length+' fisher check(s)':''));
    toast('Patrol '+id+' saved. Form 1A, the report'+(seiz.length?' and '+seiz.length+' seizure form(s)':'')+' are ready.');
    onClose&&onClose(id);
   }catch(e){toast('Could not save the patrol: '+(e.message||'unexpected problem'));}
@@ -121,7 +126,7 @@ const ManualPatrol=({who='admin',onClose})=>{
  };
  const cls=who==='ranger'?'chks':'checks';
  return html`<div className="form mp-form">
-  <p className="wide muted small">Fill in the paper patrol log once and press Save. POps builds the patrol record, Form 1A, the BMU patrol report, the MCS outcome sheet, the seizure forms and the incident records for you. No live GPS tracking is used.</p>
+  <p className="wide muted small">Fill in the paper patrol log once and press Save, or press Save as draft to finish later. POps builds the patrol record, Form 1A, the BMU patrol report, the MCS outcome sheet, the seizure forms and the incident records for you. No live GPS tracking is used.</p>
   <h4 className="mini-h wide">Patrol</h4>
   <${Field} label="Patrol date" id=${pre+'d'}><${Inp} id=${pre+'d'} type="date" value=${f.date} onChange=${v=>u('date',v)}/></${Field}>
   <${Field} label="Objective" id=${pre+'o'}><${Sel} id=${pre+'o'} value=${f.objective} onChange=${v=>u('objective',v)} opts=${OBJECTIVES}/></${Field}>
@@ -158,7 +163,7 @@ const ManualPatrol=({who='admin',onClose})=>{
   <${Field} label="Designation" id=${pre+'pd'}><${Inp} id=${pre+'pd'} value=${f.prepDesig} onChange=${v=>u('prepDesig',v)}/></${Field}>
   <h4 className="mini-h wide">Evidence</h4>
   <${Field} label="Photos and documents (the paper log, scans, photos of gear)" id=${pre+'ev'} wide=${true}><${EvidenceBox} id=${pre+'ev'} photos=${f.ev} scans=${[]} canEdit=${true} onChange=${v=>u('ev',v.photos)}/></${Field}>
-  <div className="form-foot wide"><${Btn} onClick=${onClose}>Cancel</${Btn}><${Btn} kind="primary" id=${pre+'save'} onClick=${submit} disabled=${busy}>Save patrol and generate forms</${Btn}></div></div>`;
+  <div className="form-foot wide"><${Btn} onClick=${onClose}>Cancel</${Btn}><${Btn} id=${pre+'draft'} onClick=${()=>submit(true)} disabled=${busy}>Save as draft</${Btn}><${Btn} kind="primary" id=${pre+'save'} onClick=${()=>submit(false)} disabled=${busy}>${edit&&edit.status!=='Draft'?'Save changes':'Save patrol and generate forms'}</${Btn}></div></div>`;
 };
 
 /* ---- the Live / Manual switch (Super Admin) ---- */
