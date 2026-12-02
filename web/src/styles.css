@@ -673,3 +673,19 @@ div:has(>.gm-toolbtn)>.gm-leg{top:106px}
 .globe-pad{position:absolute;right:10px;bottom:10px;display:grid;justify-items:center;gap:4px;z-index:3}.globe-pad span{display:flex;gap:4px}.globe-pad button{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(7,20,24,.85);color:#fff;font:700 15px var(--font-b);cursor:pointer}
 .globe-card{right:auto;margin-right:140px}
 .rtkind{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin-left:4px}.rtkind.patrol{background:rgba(53,167,255,.18)}.rtkind.user{background:rgba(255,138,61,.2)}
+
+/* ---- manual patrols, GPS entry, evidence ---- */
+.modesw{display:grid;gap:6px;min-width:0}.modesw .seg{margin-bottom:0;max-width:420px}.modesw.compact{justify-items:end;text-align:right}.modesw.compact .seg{width:min(320px,100%)}
+.gpsin{display:grid;gap:8px;min-width:0}.gpsin>input{width:100%}.gpsbtns{flex-wrap:wrap}.gps-ok{color:var(--ink);background:var(--neutral-soft);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}.gps-bad{color:#b3261e}
+.areas{display:grid;gap:8px}.areas input{width:100%}
+.mp-form h4.mini-h{margin-top:10px}.mp-form .encrow{background:var(--surface)}.mp-form .encedit{display:grid;gap:10px}
+.evbox{display:grid;gap:8px;min-width:0}.evbox .btnrow{flex-wrap:wrap}
+.fa .mp .form,.fa .mp-form{grid-template-columns:1fr}.fa .mp .form .wide{grid-column:auto}.mp-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fa .mp .btn.small,.fa .mp .btn{min-height:44px}.fa .mp .gpsin>input{min-height:50px}.fa .mp .photos{grid-template-columns:repeat(3,1fr)}
+.fa .mp .seize-r,.fa .mp .two,.fa .mp .three{grid-template-columns:1fr 1fr}.fa .mp .three{display:grid;gap:8px}.fa .mp .three input:first-child{grid-column:1/-1}
+.fa .mp .modal{max-height:92dvh}.fa .mp .modal-b{padding:10px}
+@media (max-width:560px){.modesw.compact{justify-items:stretch;text-align:left}}
+/* picking a place: every tap is a position, zones and points do not catch it */
+.gm-pick [data-f]{pointer-events:none}
+
+.form>.wide{grid-column:1/-1}

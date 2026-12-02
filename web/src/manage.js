@@ -12,13 +12,15 @@ const PatrolEdit=({p,onClose})=>{
  const [f,setF]=useState(()=>({iso:p.iso||'',start:p.start||'',end:p.end==='—'?'':p.end,leader:p.leader,rangers:(p.rangers||[]).join(', '),boat:p.boat,cox:p.cox,area:p.area,inLmma:!!p.inLmma,status:p.status,review:p.review,objective:p.objective==='—'?'':p.objective,km:p.km||'',observations:p.observations||'',challenges:p.challenges||'',action:p.action==='—'?'':p.action,bmu:p.bmu||'pate',leaderPhone:p.leaderPhone||'',fuel:p.fuel||'',bmuOther:(p.bmuOther||[]).join(', '),jointWith:(p.jointWith||[]).join(', '),partnersOther:(p.partnersOther||[]).join(', '),prepName:(p.prep&&p.prep.name)||'',prepDesig:(p.prep&&p.prep.desig)||'',chal:{...(p.chal||{})},chalText:(p.chal&&p.chal.otherText)||'',parts:{...(p.parts||{})}}));
  /* Form 1A rows: for an imported patrol this starts with the entry-log rows matched to it, so they can be corrected and kept */
  const [enc,setEnc]=useState(()=>(fillForm(p).enc||[]).map(e=>({...e})));
+ const [ll,setLl]=useState(()=>p.manualLL&&p.manualLL.length>1?{lat:p.manualLL[0],lon:p.manualLL[1]}:null);
+ const [ev,setEv]=useState(()=>({photos:(p.photos||[]).slice(),scans:(p.scans||[]).slice()}));
  const eu=(i,k,v)=>setEnc(a=>a.map((e,j)=>j===i?{...e,[k]:v}:e));
  const u=(k,v)=>setF(o=>({...o,[k]:v}));
  const names=[...(LOOK.rangers||[]),...(LOOK.coxswains||[])].map(x=>x.name);
  const save=()=>{
   if(!f.iso){toast('Enter the date');return;}
   const rg=cleanNames(f.rangers);const leader=f.leader.trim()||rg[0]||'';const all=rg.includes(leader)||!leader?rg:[leader,...rg];
-  setPatrols(x=>x.map(q=>q.id===p.id?{...q,iso:f.iso,date:isoLabel(f.iso),start:f.start,end:f.end||'—',leader,rangers:all,boat:f.boat,cox:f.cox,area:f.area,areas:[f.area,...(q.areas||[]).slice(1)].filter(Boolean),inLmma:f.inLmma,status:f.status,review:f.review||'—',objective:f.objective||'—',km:+f.km||0,observations:f.observations,challenges:f.challenges,action:f.action||'—',bmu:f.bmu,leaderPhone:f.leaderPhone,fuel:f.fuel===''?q.fuel:+f.fuel,bmuOther:cleanNames(f.bmuOther),partnersOther:cleanNames(f.partnersOther),prep:{...(q.prep||{}),name:f.prepName,desig:f.prepDesig},chal:{...f.chal,otherText:f.chalText},parts:Object.fromEntries(Object.entries(f.parts).map(([k,v])=>[k,+v||0])),enc:enc.map((e,i)=>({...e,n:i+1,seized:!!e.seized||/confiscat/i.test(e.action||'')})),edited:new Date().toISOString()}:q));
+  setPatrols(x=>x.map(q=>q.id===p.id?{...q,iso:f.iso,date:isoLabel(f.iso),start:f.start,end:f.end||'—',leader,rangers:all,boat:f.boat,cox:f.cox,area:f.area,areas:[f.area,...(q.areas||[]).slice(1)].filter(Boolean),inLmma:ll?!!zoneAt(ll.lat,ll.lon):f.inLmma,manualLL:ll?[ll.lat,ll.lon]:null,photos:ev.photos,scans:ev.scans,status:f.status,review:f.review||'—',objective:f.objective||'—',km:+f.km||0,observations:f.observations,challenges:f.challenges,action:f.action||'—',bmu:f.bmu,leaderPhone:f.leaderPhone,fuel:f.fuel===''?q.fuel:+f.fuel,bmuOther:cleanNames(f.bmuOther),partnersOther:cleanNames(f.partnersOther),prep:{...(q.prep||{}),name:f.prepName,desig:f.prepDesig},chal:{...f.chal,otherText:f.chalText},parts:Object.fromEntries(Object.entries(f.parts).map(([k,v])=>[k,+v||0])),enc:enc.map((e,i)=>({...e,n:i+1,seized:!!e.seized||/confiscat/i.test(e.action||'')})),edited:new Date().toISOString()}:q));
   log('Edited patrol','Patrols',p.id);toast('Patrol '+p.id+' saved');onClose();
  };
  return html`<div className="form">
@@ -33,6 +35,7 @@ const PatrolEdit=({p,onClose})=>{
   <${Field} label="Coxswain" id="pe-c"><${Inp} id="pe-c" list="pe-names" value=${f.cox} onChange=${v=>u('cox',v)}/></${Field}>
   <${Field} label="Area patrolled" id="pe-a"><${Inp} id="pe-a" value=${f.area} onChange=${v=>u('area',v)}/></${Field}>
   <${Field} label="Distance (km)" id="pe-k"><${Inp} id="pe-k" type="number" value=${f.km} onChange=${v=>u('km',v)}/></${Field}>
+  <${Field} label="Recorded location (GPS, optional)" id="pe-gps" wide=${true}><${GpsInput} id="pe-gps" value=${ll} onChange=${setLl}/></${Field}>
   <${Field} label="Inside the Iweni LMMA" id="pe-i" wide=${true}><label className="chk"><input type="checkbox" checked=${f.inLmma} onChange=${e=>u('inLmma',e.target.checked)}/> Counts as an LMMA visit for the daily check</label></${Field}>
   <${Field} label="Objective" id="pe-o"><${Inp} id="pe-o" value=${f.objective} onChange=${v=>u('objective',v)}/></${Field}>
   <${Field} label="Review" id="pe-v"><${Sel} id="pe-v" value=${f.review} onChange=${v=>u('review',v)} opts=${['—','Pending review','Reviewed','Imported']}/></${Field}>
@@ -65,6 +68,8 @@ const PatrolEdit=({p,onClose})=>{
    <${Field} label="Seized" id=${'ee-s'+i}><label className="chk"><input type="checkbox" checked=${!!e.seized} onChange=${x=>eu(i,'seized',x.target.checked)}/> Gear seized or confiscated</label></${Field}>
    </div><button type="button" className="btn small" onClick=${()=>setEnc(a=>a.filter((_,j)=>j!==i))}>Remove row</button></fieldset>`)}
    <button type="button" className="btn small" onClick=${()=>setEnc(a=>[...a,{n:a.length+1,time:'',name:'',id:'',phone:'',gear:'',gearId:'',qty:'',ground:'',origin:'',code:'',action:'',details:'',seized:false}])}>Add a row</button></div>
+  <h4 className="mini-h wide">Evidence (photographs, scans and documents)</h4>
+  <div className="wide"><${EvidenceBox} id="pe-ev" photos=${ev.photos} scans=${ev.scans} canEdit=${true} onChange=${setEv}/></div>
   <div className="form-foot wide"><${Btn} onClick=${onClose}>Cancel</${Btn}><${Btn} kind="primary" id="pe-save" onClick=${save}>Save changes</${Btn}></div></div>`;
 };
 
@@ -72,11 +77,13 @@ const IncEdit=({i,onClose})=>{
  const {setIncidents,log,toast}=useApp();
  const [pls,setPls]=useState(()=>(i.personsList&&i.personsList.length?i.personsList:(i.persons&&i.persons!=='Not identified'?cleanNames(i.persons).map(n=>({name:n,id:'',phone:''})):[])).map(x=>({...x})));
  const pu=(k,key,v)=>setPls(a=>a.map((x,j)=>j===k?{...x,[key]:v}:x));
+ const [ll,setLl]=useState(()=>{const a=i.lat!=null?[i.lat,i.lon]:(i.x!=null?unproj(i.x,i.y):null);return a?{lat:+(+a[0]).toFixed(6),lon:+(+a[1]).toFixed(6)}:null;});
+ const [ev,setEv]=useState(()=>({photos:(i.photos||[]).slice(),scans:(i.scans||[]).slice()}));
  const [f,setF]=useState(()=>({iso:i.iso||'',time:i.time||'',cat:i.cat,ranger:i.ranger,patrol:i.patrol,desc:i.desc,persons:'',code:i.code||'',action:i.action==='—'?'':i.action,ref:i.ref,stage:i.stage,loc:i.loc}));
  const u=(k,v)=>setF(o=>({...o,[k]:v}));
  const save=()=>{
   const pl=pls.filter(x=>(x.name||'').trim()).map(x=>({...x,name:x.name.trim()}));
-  setIncidents(x=>x.map(q=>q.id===i.id?{...q,iso:f.iso||q.iso,date:f.iso?isoLabel(f.iso):q.date,time:f.time,cat:f.cat,ranger:f.ranger,patrol:f.patrol,desc:f.desc,personsList:pl,persons:pl.length?pl.map(p=>p.name).join(', '):'Not identified',personsUnknown:!pl.length,code:f.code,action:f.action||'—',ref:f.ref,stage:+f.stage,loc:f.loc,edited:new Date().toISOString()}:q));
+  setIncidents(x=>x.map(q=>q.id===i.id?{...q,iso:f.iso||q.iso,date:f.iso?isoLabel(f.iso):q.date,time:f.time,cat:f.cat,ranger:f.ranger,patrol:f.patrol,desc:f.desc,personsList:pl,persons:pl.length?pl.map(p=>p.name).join(', '):'Not identified',personsUnknown:!pl.length,code:f.code,action:f.action||'—',ref:f.ref,stage:+f.stage,loc:f.loc,lat:ll?ll.lat:null,lon:ll?ll.lon:null,x:ll?proj(ll.lat,ll.lon)[0]:null,y:ll?proj(ll.lat,ll.lon)[1]:null,photos:ev.photos,scans:ev.scans,edited:new Date().toISOString()}:q));
   log('Edited incident','Events & Incidents',i.id);toast('Incident '+i.id+' saved');onClose();
  };
  return html`<div className="form">
@@ -91,6 +98,8 @@ const IncEdit=({i,onClose})=>{
   <${Field} label="Action taken" id="ie-a"><${Inp} id="ie-a" value=${f.action} onChange=${v=>u('action',v)}/></${Field}>
   <${Field} label="Referred to" id="ie-f"><${Sel} id="ie-f" value=${f.ref} onChange=${v=>u('ref',v)} opts=${['None',...REFER]}/></${Field}>
   <${Field} label="Stage" id="ie-s"><${Sel} id="ie-s" value=${String(f.stage)} onChange=${v=>u('stage',v)} opts=${STAGES.map((s,k)=>[String(k),s])}/></${Field}>
+  <${Field} label="GPS location (paste coordinates or choose on the map)" id="ie-gps" wide=${true}><${GpsInput} id="ie-gps" value=${ll} onChange=${setLl}/></${Field}>
+  <${Field} label="Evidence (photographs, scans and documents)" id="ie-ev" wide=${true}><${EvidenceBox} id="ie-ev" photos=${ev.photos} scans=${ev.scans} canEdit=${true} onChange=${setEv}/></${Field}>
   <div className="form-foot wide"><${Btn} onClick=${onClose}>Cancel</${Btn}><${Btn} kind="primary" id="ie-save" onClick=${save}>Save changes</${Btn}></div></div>`;
 };
 
@@ -103,13 +112,33 @@ const uploadFile=async f=>{
  return {id:r.id,url:r.url,name:r.name,mime:r.mime};
 };
 const ScanList=({scans,onRemove})=>!scans||!scans.length?html`<p className="muted small">No scanned pages attached.</p>`:html`<div className="photos">${scans.map((x,i)=>html`<span key=${x.id||i} className="scanitem"><${FileLink} className="ph" f=${x} title=${x.name}>${x.mime==='application/pdf'?html`<span className="pdfbox">PDF<br/><small>${x.name}</small></span>`:html`<img src=${x.url} alt=${x.name||'Scanned page'}/>`}</${FileLink}>${onRemove&&html`<button type="button" className="x" aria-label=${'Remove '+x.name} onClick=${()=>onRemove(i)}>×</button>`}</span>`)}</div>`;
-/* choose files, they are sent to the server and the list is returned through onAdd */
-const ScanPicker=({onAdd,label='Add scanned pages or photos',id='scan-in'})=>{
+/* a file is saved on the server; with no signal it is kept inside the record and moved to the server on sync */
+const evFile=async f=>{
+ const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');const isImg=/^image\//.test(f.type);
+ if(!isImg&&!isPdf)throw new Error('Use a photo (JPG, PNG) or a PDF');
+ try{return await uploadFile(isPdf&&f.type!=='application/pdf'?new File([f],f.name,{type:'application/pdf'}):f);}
+ catch(e){
+  if(!(e&&e.status===0))throw e;
+  if(isImg)return {url:await shrink(f,1600,0.7),name:f.name||'photo.jpg',mime:'image/jpeg'};
+  if(f.size>2.5e6)throw new Error('This PDF is too large to keep without signal. Add it when you are online.');
+  return {url:await readDataUrl(f),name:f.name||'document.pdf',mime:'application/pdf'};
+ }
+};
+/* choose files, they are saved and the list is returned through onAdd */
+const ScanPicker=({onAdd,label='Add photos or documents',id='scan-in',capture=false})=>{
  const {toast}=useApp();const [busy,setBusy]=useState(false);
  const pick=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;setBusy(true);const ok=[];
-  for(const f of fs){try{ok.push(await uploadFile(f));}catch(er){toast(f.name+': '+(er.message||'upload failed'));}}
-  setBusy(false);if(ok.length){onAdd(ok);toast(ok.length+' file'+(ok.length>1?'s':'')+' saved on the server');}};
- return html`<label className=${'btn small'+(busy?' disabled':'')} htmlFor=${id}>${busy?'Uploading…':label}<input id=${id} type="file" multiple accept="image/*,application/pdf" hidden onChange=${pick} disabled=${busy}/></label>`;
+  for(const f of fs){try{ok.push(await evFile(f));}catch(er){toast(f.name+': '+(er.message||'upload failed'));}}
+  setBusy(false);if(ok.length){onAdd(ok);toast(ok.length+' file'+(ok.length>1?'s':'')+' added');}};
+ return html`<label className=${'btn small'+(busy?' disabled':'')} htmlFor=${id}>${busy?'Saving…':label}<input id=${id} type="file" multiple=${!capture} accept=${capture?'image/*':'image/*,application/pdf'} capture=${capture?'environment':undefined} hidden onChange=${pick} disabled=${busy}/></label>`;
 };
-/* scans attached to one saved record (admin) */
-const ScanBox=({rec,set,canEdit})=>html`<div><${ScanList} scans=${rec.scans} onRemove=${canEdit?i=>set(r=>({...r,scans:(r.scans||[]).filter((_,k)=>k!==i)})):null}/>${canEdit&&html`<div style=${{marginTop:8}}><${ScanPicker} id=${'scan-'+rec.id} onAdd=${l=>set(r=>({...r,scans:[...(r.scans||[]),...l]}))}/></div>`}</div>`;
+/* Evidence: photographs, scanned log pages and documents are one list. Old records keep photos and scans in two fields, both are shown here.
+   New files are added to the photographs list. onChange gets {photos,scans}. */
+const evAll=(photos,scans)=>[...(photos||[]).map((x,i)=>{const o=typeof x==='string'?{url:x}:x;return {...o,name:o.name||'Photograph '+(i+1)+'.jpg',mime:o.mime||'image/jpeg',src:'photos',i};}),...(scans||[]).map((x,i)=>({...x,name:x.name||'Scanned page '+(i+1),src:'scans',i}))];
+const EvidenceBox=({photos,scans,onChange,canEdit,id='ev',camera=true})=>{
+ const items=evAll(photos,scans);const P=photos||[],S=scans||[];
+ const rm=it=>onChange({photos:it.src==='photos'?P.filter((_,k)=>k!==it.i):P,scans:it.src==='scans'?S.filter((_,k)=>k!==it.i):S});
+ const add=l=>onChange({photos:[...P,...l.map(f=>({...f,at:new Date().toISOString()}))],scans:S});
+ return html`<div className="evbox">${items.length===0?html`<p className="muted small">No evidence attached yet.</p>`:html`<div className="photos">${items.map(it=>html`<span key=${it.src+(it.id||it.i)} className="scanitem"><${FileLink} className="ph" f=${it} title=${it.name}>${it.mime==='application/pdf'?html`<span className="pdfbox">PDF<br/><small>${it.name}</small></span>`:html`<img src=${it.url} alt=${it.name}/>`}</${FileLink}>${canEdit&&html`<button type="button" className="x" aria-label=${'Remove '+it.name} onClick=${()=>rm(it)}>×</button>`}</span>`)}</div>`}
+  ${canEdit&&html`<div className="btnrow" style=${{marginTop:8}}><${ScanPicker} id=${id+'-f'} label="Add photos or documents" onAdd=${add}/>${camera&&html`<${ScanPicker} id=${id+'-c'} label="Take a photo" capture=${true} onAdd=${add}/>`}</div>`}</div>`;
+};
