@@ -703,3 +703,15 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 .fa-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .srow{align-items:flex-start}.srow>span:first-child{display:grid;gap:2px;min-width:0}.sdet{display:grid;gap:2px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .fa-mapbar select{border:1px solid var(--line);border-radius:99px;padding:5px 10px;background:var(--surface);font-size:12.5px}
+
+/* ---- tables: the records scroll inside the card, the column headings stay in view ---- */
+.tbl td.nw,.tbl td.mono,.tbl td.num,.tbl th.num{white-space:nowrap}
+.tbl td.nowrap{white-space:nowrap}
+.tbl td.w{min-width:105px}
+.tbl th,.tbl td{padding-left:8px;padding-right:8px}
+.tbl td:first-child{white-space:nowrap}
+@media (min-width:701px){
+ .card>div>.tscroll,.card .tscroll{max-height:calc(100vh - 190px);min-height:260px;overflow:auto;border-bottom:1px solid var(--line-2)}
+ .tscroll .tbl thead th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:0 1px 0 var(--line)}
+ .tscroll .tbl{border-collapse:separate;border-spacing:0}
+}
