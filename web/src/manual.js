@@ -25,7 +25,7 @@ const GpsInput=({id,value,onChange,optional=true})=>{
 
 /* ---- one fisher check (one row of Form 1A); a seized item fills the Seizure Form ---- */
 const blankFish=()=>({time:'',name:'',id:'',phone:'',gear:'Hand line',gearId:'',qty:'',ground:'',origin:'Pate',code:'',action:ACTIONS[0],details:'',seized:false,items:[blankItem()],ll:null});
-const blankMInc=()=>({cat:INC_CATS[0],time:'',desc:'',unknown:false,persons:[{name:'',id:'',phone:''}],code:'',ll:null,ev:[]});
+const blankMInc=()=>({cat:INC_CATS[0],time:'',desc:'',unknown:false,vessels:[],persons:[{name:'',id:'',phone:''}],code:'',ll:null,ev:[]});
 const FisherRow=({e,i,set,del,pre})=>{
  const u=(k,v)=>set(i,{[k]:v});
  const seized=v=>set(i,{seized:v,items:v&&!(e.items[0]&&e.items[0].name)?[{name:(e.gear&&e.gear!=='None'?e.gear+' '+e.gearId:'').trim(),unit:'Piece',qty:e.qty||'1',value:''},...e.items.slice(1)]:e.items});
@@ -53,6 +53,7 @@ const IncRow=({c,i,set,del,pre})=>{
   <${Field} label="Time" id=${pre+'t'+i}><${Inp} id=${pre+'t'+i} type="time" value=${c.time} onChange=${v=>u('time',v)}/></${Field}>
   <${Field} label="Infringement" id=${pre+'k'+i} wide=${true}><${Sel} id=${pre+'k'+i} value=${c.code} onChange=${v=>u('code',v)} opts=${infOpts()}/></${Field}>
   <${Field} label="What happened" id=${pre+'d'+i} wide=${true}><textarea id=${pre+'d'+i} rows="3" value=${c.desc} onChange=${e=>u('desc',e.target.value)}/></${Field}>
+  <${VesselRows} list=${c.vessels||[]} onChange=${v=>u('vessels',v)} pre=${pre+'v'+i+'-'}/>
   <${Field} label="Persons not identified" id=${pre+'u'+i} wide=${true}><${Toggle} id=${pre+'u'+i} on=${c.unknown} onChange=${v=>u('unknown',v)} label="Persons not identified"/></${Field}>
   ${!c.unknown&&c.persons.map((p,k)=>html`<${Field} key=${k} label=${'Person '+(k+1)} id=${pre+'pn'+i+'-'+k} wide=${true}><div className="three"><input id=${pre+'pn'+i+'-'+k} aria-label=${'Person '+(k+1)+' name'} placeholder="Name" value=${p.name} onChange=${e=>sp(k,'name',e.target.value)}/><input aria-label=${'Person '+(k+1)+' ID'} placeholder="ID number" value=${p.id} onChange=${e=>sp(k,'id',e.target.value)}/><input aria-label=${'Person '+(k+1)+' phone'} placeholder="Phone" value=${p.phone} onChange=${e=>sp(k,'phone',e.target.value)}/></div></${Field}>`)}
   ${!c.unknown&&html`<div className="wide"><button type="button" className="btn small" onClick=${()=>u('persons',[...c.persons,{name:'',id:'',phone:''}])}>Add another person</button></div>`}
@@ -103,17 +104,17 @@ const ManualPatrol=({who='admin',onClose,edit})=>{
     if(rec.seized){let items=(r.items||[]).filter(x=>x.name.trim());if(!items.length)items=[{name:(rec.gear&&rec.gear!=='None'?rec.gear+' '+rec.gearId:'Item seized').trim(),unit:'Piece',qty:rec.qty||'1',value:''}];seiz.push({...mkSeizure(rec,items,pBase,1),no:'SZ-'+id.slice(-4)+'-'+n});}
    });
    const incList=[],incRecs=[];
-   f.incs.filter(c=>c.desc.trim()||c.persons.some(p=>p.name.trim())).forEach((c,ci)=>{
+   f.incs.filter(c=>c.desc.trim()||c.persons.some(p=>p.name.trim())||cleanVes(c.vessels).length).forEach((c,ci)=>{
     const iid=(edit&&edit.incList&&edit.incList[ci]&&edit.incList[ci].id)||newId('INC');const cl=c.ll||ll;const xy=cl?proj(cl.lat,cl.lon):[null,null];const pl=c.unknown?[]:c.persons.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),id:(p.id||'').trim(),phone:(p.phone||'').trim()}));
     const ev=(c.ev||[]).map(x=>({...x}));const t=c.time||f.start;
-    incList.push({id:iid,cat:c.cat,desc:c.desc.trim()||'No description',date:label,iso:f.date,time:t,persons:pl,unknown:!pl.length,code:c.code||'',ll:cl?[cl.lat,cl.lon]:null,photos:ev});
-    incRecs.push({id:iid,iso:f.date,date:label,time:t,cat:c.cat,ranger:who==='ranger'?me:leader,patrol:id,desc:c.desc.trim()||'No description',personsList:pl,personsUnknown:!pl.length,persons:pl.length?pl.map(x=>x.name).join(', '):'Not identified',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',ref:'None',stage:0,x:xy[0],y:xy[1],lat:cl?cl.lat:null,lon:cl?cl.lon:null,loc:'sensitive',photos:ev});
+    const vs=cleanVes(c.vessels);incList.push({id:iid,cat:c.cat,desc:c.desc.trim()||'No description',date:label,iso:f.date,time:t,persons:pl,vessels:vs,unknown:!pl.length,code:c.code||'',ll:cl?[cl.lat,cl.lon]:null,photos:ev});
+    incRecs.push({id:iid,iso:f.date,date:label,time:t,cat:c.cat,ranger:who==='ranger'?me:leader,patrol:id,desc:c.desc.trim()||'No description',personsList:pl,vesselsList:vs,personsUnknown:!pl.length,persons:pl.length?pl.map(x=>x.name).join(', '):'Not identified',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',ref:'None',stage:0,x:xy[0],y:xy[1],lat:cl?cl.lat:null,lon:cl?cl.lon:null,loc:'sensitive',photos:ev});
     events.push({t:when(t),k:'incident',n:c.cat,ll:cl?[cl.lat,cl.lon]:null});
    });
    /* people named on an incident also go on Form 1A, so the forms are complete however the ranger entered them */
    incList.forEach(c=>{const ps=c.persons.length?c.persons:[{name:'Not identified',id:'',phone:''}];ps.forEach(x=>{
-    if(c.persons.length&&enc.some(e=>e.name.trim().toLowerCase()===x.name.toLowerCase()&&(!x.id||!e.id||e.id===x.id)))return;
-    enc.push({n:enc.length+1,time:c.time||'',name:x.name,id:x.id||'',phone:x.phone||'',gear:'None',gearId:'',qty:'',ground:area,origin:'',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',details:c.desc,seized:false,ll:c.ll});});});
+    if(c.persons.length&&!cleanVes(c.vessels).length&&enc.some(e=>e.name.trim().toLowerCase()===x.name.toLowerCase()&&(!x.id||!e.id||e.id===x.id)))return;
+    enc.push({n:enc.length+1,incId:c.id,vessels:cleanVes(c.vessels),vessel:vesTxt(c.vessels),time:c.time||'',name:x.name,id:x.id||'',phone:x.phone||'',gear:'None',gearId:'',qty:'',ground:area,origin:'',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',details:c.desc,seized:false,ll:c.ll});});});
    if(f.end)events.push({t:when(f.end),k:'stop',n:'Back at '+ampm(f.end),ll:null});
    events.push({t:new Date().toISOString(),k:'manual',n:'Entered by '+(me||'the office')+' from the patrol form',ll:null});
    const p={id,iso:f.date,date:label,start:f.start,end:f.end||'—',objective:f.objective,leader,leaderPhone:f.leaderPhone.trim(),rangers,cox:f.cox,boat:f.boat,bmu:f.bmu,mode:f.joint?'joint':'single',jointWith:f.joint?f.jointWith.filter(x=>x!==f.bmu):[],bmuOther:f.joint?cleanNames(f.bmuOther):[],agencies,partnersOther:[],parts,area,areas,inLmma:inL,manualLL:ll?[ll.lat,ll.lon]:null,km:+f.km||0,fuel:f.fuel===''?'':+f.fuel,status:'Completed',review:admin?'Reviewed':'Pending review',manual:true,source:'Manual entry',enteredBy:(edit&&edit.enteredBy)||me,draftForm:f,enteredAt:new Date().toISOString(),obs:0,inc:incRecs.length,enc,seiz,obsList:[],incList,photos:f.ev.map(x=>({...x})),scans:[],equip:[],track:[],events,observations:f.obs.trim(),action:f.action.trim()||'—',chal:{...f.chal,otherText:f.chalText},attach:{capture:true,seizure:seiz.length>0,mcs:enc.some(e=>e.code),other:f.ev.length>0},prep:{name:f.prepName.trim()||leader,desig:f.prepDesig||'Marine Ranger',date:label},mcsx:{},secs:0};

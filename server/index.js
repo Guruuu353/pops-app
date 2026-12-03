@@ -142,8 +142,15 @@ function createApp({ dbFile, webDir, adminEmail, adminPassword }) {
     const u = one('SELECT * FROM users WHERE id=?', params.id); if (!u) throw nf();
     if (body.role && !ROLE_KEYS.includes(body.role)) throw bad('Unknown role');
     if (u.id === user.id && (body.active === false || (body.role && body.role !== 'admin'))) throw bad('You cannot deactivate or demote your own account');
-    const f = { name: body.name ?? u.name, role: body.role ?? u.role, county: body.county ?? u.county, subcounty: body.subcounty ?? u.subcounty, bmu: body.bmu ?? u.bmu ?? '', phone: body.phone ?? u.phone ?? '', title: body.title ?? u.title ?? '', emergency_name: body.emergency_name ?? u.emergency_name ?? '', emergency_phone: body.emergency_phone ?? u.emergency_phone ?? '', active: body.active === undefined ? u.active : body.active ? 1 : 0 };
-    run('UPDATE users SET name=?,role=?,county=?,subcounty=?,bmu=?,phone=?,title=?,emergency_name=?,emergency_phone=?,active=?,token_version=token_version+? WHERE id=?', f.name, f.role, f.county, f.subcounty, f.bmu, f.phone, f.title, f.emergency_name, f.emergency_phone, f.active, f.active ? 0 : 1, u.id);
+    let email = u.email;
+    if (body.email !== undefined) {
+      email = String(body.email).trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('A valid email is required');
+      if (email !== u.email && one('SELECT 1 FROM users WHERE email=? AND id<>?', email, u.id)) throw new HttpError(409, 'Another user already has that email');
+    }
+    if (body.name !== undefined && !String(body.name).trim()) throw bad('Name is required');
+    const f = { name: body.name === undefined ? u.name : String(body.name).trim(), role: body.role ?? u.role, county: body.county ?? u.county, subcounty: body.subcounty ?? u.subcounty, bmu: body.bmu ?? u.bmu ?? '', phone: body.phone ?? u.phone ?? '', title: body.title ?? u.title ?? '', emergency_name: body.emergency_name ?? u.emergency_name ?? '', emergency_phone: body.emergency_phone ?? u.emergency_phone ?? '', active: body.active === undefined ? u.active : body.active ? 1 : 0 };
+    run('UPDATE users SET name=?,email=?,role=?,county=?,subcounty=?,bmu=?,phone=?,title=?,emergency_name=?,emergency_phone=?,active=?,token_version=token_version+? WHERE id=?', f.name, email, f.role, f.county, f.subcounty, f.bmu, f.phone, f.title, f.emergency_name, f.emergency_phone, f.active, f.active ? 0 : 1, u.id);
     if (Array.isArray(body.project_ids)) { run('DELETE FROM project_members WHERE user_id=?', u.id); for (const pid of body.project_ids) run('INSERT OR IGNORE INTO project_members VALUES(?,?)', pid, u.id); }
     audit(user, 'user_updated', 'user', u.id, body);
     return { user: pub(one('SELECT * FROM users WHERE id=?', u.id)) };

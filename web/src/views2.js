@@ -204,10 +204,30 @@ const Coral=()=>{
 const COUNTIES=['Lamu','Kilifi','Mombasa','Kwale','Tana River','Garissa'];
 const genPw=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';let s='';const r=new Uint32Array(8);crypto.getRandomValues(r);r.forEach(x=>s+=a[x%a.length]);return s+'7';};
 const Staff=()=>{
- const {log,toast,people,setPeople,role,projects,assign,setAssign}=useApp();
- const [open,setOpen]=useState(null);const [mk,setMk]=useState(null);const [rs,setRs]=useState(null);const [shown,setShown]=useState('');
+ const {log,toast,people,setPeople,role,projects,assign,setAssign,setPatrols,setIncidents,focusRef}=useApp();
+ const [open,setOpen]=useState(null);const [ed,setEd]=useState(null);const [mk,setMk]=useState(null);const [rs,setRs]=useState(null);const [shown,setShown]=useState('');
  const admin=role==='admin';
  const cur=open&&people.find(p=>p.id===open);
+ useEffect(()=>{const f=focusRef&&focusRef.current;if(f&&f.mod==='staff'&&f.id){setOpen(f.id);focusRef.current=null;}},[]);
+ /* the edit form holds a copy of the user's details until Save, so every field (name, email, phone...) can be changed together */
+ useEffect(()=>{setEd(cur?{name:cur.name||'',email:cur.email||'',phone:cur.phone||'',title:cur.title||'',role:cur.role,county:cur.county||'Lamu',subcounty:cur.subcounty||'',bmu:cur.bmu||'',emergency_name:cur.emergency_name||'',emergency_phone:cur.emergency_phone||''}:null);},[open]);
+ const eu=(k,v)=>setEd(o=>({...o,[k]:v}));
+ const saveAll=async()=>{
+  const name=ed.name.trim(),email=ed.email.trim();
+  if(!name){toast('Enter the full name');return;}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Enter a valid email address');return;}
+  if(!String(ed.phone||'').replace(/[^0-9]/g,'').match(/^.{9,}$/)&&ed.phone){toast('The phone number needs at least 9 digits');return;}
+  const old=cur.name;
+  try{
+   await api('PATCH','/users/'+cur.id,{...ed,name,email});
+   /* patrols and incidents keep people by name, so a changed name is carried through to their records */
+   if(name!==old){const rn=x=>x===old?name:x;
+    setPatrols(ps=>ps.map(p=>{const hit=p.leader===old||p.cox===old||p.enteredBy===old||(p.rangers||[]).includes(old)||(p.prep&&p.prep.name===old);return hit?{...p,leader:rn(p.leader),cox:rn(p.cox),enteredBy:rn(p.enteredBy),rangers:(p.rangers||[]).map(rn),prep:p.prep&&p.prep.name===old?{...p.prep,name}:p.prep}:p;}));
+    setIncidents(is=>is.map(i=>i.ranger===old?{...i,ranger:name}:i));
+    (LOOK.rangers||[]).concat(LOOK.coxswains||[]).forEach(r=>{if(r.id===cur.id)r.name=name;});}
+   log('Edited user details','Staff & Users',name+(name!==old?' (was '+old+')':''));toast('Details saved'+(name!==old?'. The new name is carried through to their patrols and incidents.':''));await reload();
+  }catch(e){toast(e.list&&e.list.length?e.list.join('. '):e.message);}
+ };
  const reload=async()=>{try{setPeople((await api('GET','/users')).users);}catch(e){}};
  const roleOpts=Object.keys(ROLES).filter(k=>k!=='bmu').map(k=>[k,ROLES[k].label]);
  const blank={name:'',email:'',phone:'',title:'',emergency_name:'',emergency_phone:'',role:'ranger',county:'Lamu',subcounty:'Lamu East',bmu:'',pw:genPw(),projects:[]};
@@ -221,9 +241,21 @@ const Staff=()=>{
  const reset=async()=>{const pw=rs||genPw();try{await api('POST','/users/'+cur.id+'/reset',{temp_password:pw});log('Reset password','Staff & Users',cur.name);setShown(cur.email+' / '+pw);toast('Password reset. Share the temporary password with them.');setRs(null);}catch(e){toast(e.list&&e.list.length?e.list.join('. '):e.message);}};
  return html`<div><${PageHead} title="Staff & Users" sub="Accounts, roles, county and sub-county">${admin&&html`<${Btn} kind="primary" icon="plus" onClick=${()=>setMk({...blank,pw:genPw()})}>Add user</${Btn}>`}</${PageHead}>
  ${shown&&html`<${Notice} tone="warn" title="Temporary sign-in. Copy it now, it is not shown again."><span className="mono">${shown}</span> The person must choose a new password the first time they sign in. <button className="link" onClick=${()=>setShown('')}>Hide</button></${Notice}>`}
- <${Card}><${Table} exp="Staff and users" sel=${open} empty="No users yet." onRow=${r=>setOpen(r.id)} cols=${[{h:'Name',k:'name'},{h:'Email',k:'email'},{h:'Phone',k:'phone',r:r=>r.phone||'—'},{h:'Role in POps',k:'role_label'},{h:'County',k:'county'},{h:'Sub-county',k:'subcounty'},{h:'BMU',k:'bmu',r:r=>bmuName(r.bmu)||'—'},{h:'Status',k:'active',r:r=>html`<${Chip} t=${r.active?(r.must_change?'Invited':'Active'):'Deactivated'} tone=${r.active?(r.must_change?'warn':'good'):'crit'}/>`}]} rows=${people}/></${Card}>
+ <${Card}><${Table} exp="Staff and users" find=${true} sel=${open} empty="No users yet." onRow=${r=>setOpen(r.id)} cols=${[{h:'Name',k:'name'},{h:'Email',k:'email'},{h:'Phone',k:'phone',r:r=>r.phone||'—'},{h:'Role in POps',k:'role_label'},{h:'County',k:'county'},{h:'Sub-county',k:'subcounty'},{h:'BMU',k:'bmu',r:r=>bmuName(r.bmu)||'—'},{h:'Status',k:'active',r:r=>html`<${Chip} t=${r.active?(r.must_change?'Invited':'Active'):'Deactivated'} tone=${r.active?(r.must_change?'warn':'good'):'crit'}/>`}]} rows=${people}/></${Card}>
  <${Drawer} open=${!!cur} onClose=${()=>setOpen(null)} title=${cur?cur.name:''} sub=${cur?cur.role_label:''} foot=${cur&&admin?html`<span className="btnrow"><${Btn} onClick=${()=>setRs(genPw())}>Reset password</${Btn}><${Btn} kind=${cur.active?'danger':'primary'} onClick=${()=>patch({active:!cur.active},cur.active?'Account deactivated':'Account reactivated')}>${cur.active?'Deactivate':'Reactivate'}</${Btn}><${Btn} kind="danger" onClick=${delUser}>Delete user</${Btn}></span>`:null}>${cur&&html`<${KV} rows=${[['Email',cur.email],['Phone',cur.phone||'—'],['Title',cur.title||'—'],['Emergency contact',cur.emergency_name?cur.emergency_name+(cur.emergency_phone?' · '+cur.emergency_phone:''):'—'],['Role in POps',cur.role_label],['County',cur.county||'—'],['Sub-county',cur.subcounty||'—'],['BMU',bmuName(cur.bmu)||'—'],['Last sign-in',cur.last_login?cur.last_login.replace('T',' ').slice(0,16):'Never'],['Created',(cur.created_at||'').slice(0,10)]]}/>
-  ${admin&&html`<h3 className="mini-h">Change role or area</h3><div className="form"><${Field} label="Role" id="er"><${Sel} id="er" value=${cur.role} onChange=${v=>patch({role:v},'Role changed')} opts=${roleOpts}/></${Field}><${Field} label="County" id="ec"><${Sel} id="ec" value=${cur.county||'Lamu'} onChange=${v=>patch({county:v},'County changed')} opts=${COUNTIES}/></${Field}><${Field} label="Sub-county" id="es"><${Inp} id="es" value=${cur.subcounty||''} onChange=${v=>setPeople(l=>l.map(p=>p.id===cur.id?{...p,subcounty:v}:p))}/></${Field}><${Field} label="Phone" id="eph"><${Inp} id="eph" value=${cur.phone||''} onChange=${v=>setPeople(l=>l.map(p=>p.id===cur.id?{...p,phone:v}:p))}/></${Field}><${Field} label="Job title" id="eti"><${Inp} id="eti" value=${cur.title||''} onChange=${v=>setPeople(l=>l.map(p=>p.id===cur.id?{...p,title:v}:p))}/></${Field}><${Field} label="Emergency contact name" id="een"><${Inp} id="een" value=${cur.emergency_name||''} onChange=${v=>setPeople(l=>l.map(p=>p.id===cur.id?{...p,emergency_name:v}:p))}/></${Field}><${Field} label="Emergency contact phone" id="eep"><${Inp} id="eep" value=${cur.emergency_phone||''} onChange=${v=>setPeople(l=>l.map(p=>p.id===cur.id?{...p,emergency_phone:v}:p))}/></${Field}></div><${Btn} kind="small" onClick=${()=>patch({subcounty:cur.subcounty,phone:cur.phone,title:cur.title,emergency_name:cur.emergency_name,emergency_phone:cur.emergency_phone},'Details saved')}>Save details</${Btn}>`}`}</${Drawer}>
+  ${admin&&ed&&html`<h3 className="mini-h">Edit details</h3><div className="form" id="user-edit">
+   <${Field} label="Full name" id="en" wide=${true}><${Inp} id="en" value=${ed.name} onChange=${v=>eu('name',v)}/></${Field}>
+   <${Field} label="Email (used to sign in)" id="ee"><${Inp} id="ee" type="email" value=${ed.email} onChange=${v=>eu('email',v)}/></${Field}>
+   <${Field} label="Phone" id="eph"><${Inp} id="eph" type="tel" value=${ed.phone} onChange=${v=>eu('phone',v)}/></${Field}>
+   <${Field} label="Job title" id="eti"><${Inp} id="eti" value=${ed.title} onChange=${v=>eu('title',v)}/></${Field}>
+   <${Field} label="Role in POps" id="er"><${Sel} id="er" value=${ed.role} onChange=${v=>eu('role',v)} opts=${roleOpts}/></${Field}>
+   <${Field} label="County" id="ec"><${Sel} id="ec" value=${ed.county} onChange=${v=>eu('county',v)} opts=${COUNTIES.includes(ed.county)?COUNTIES:[ed.county,...COUNTIES]}/></${Field}>
+   <${Field} label="Sub-county" id="es"><${Inp} id="es" value=${ed.subcounty} onChange=${v=>eu('subcounty',v)}/></${Field}>
+   <${Field} label="BMU" id="eb"><${Sel} id="eb" value=${ed.bmu} onChange=${v=>eu('bmu',v)} opts=${[['','None'],...BMUS.map(b=>[b.id,b.name])]}/></${Field}>
+   <${Field} label="Emergency contact name" id="een"><${Inp} id="een" value=${ed.emergency_name} onChange=${v=>eu('emergency_name',v)}/></${Field}>
+   <${Field} label="Emergency contact phone" id="eep"><${Inp} id="eep" type="tel" value=${ed.emergency_phone} onChange=${v=>eu('emergency_phone',v)}/></${Field}>
+  </div><div className="form-foot"><${Btn} kind="primary" id="user-save" onClick=${saveAll}>Save details</${Btn}></div>
+  <p className="muted small">Changing the name also updates it on this person's patrols and incidents. Changing the email changes what they type to sign in. The password is reset with the button below.</p>`}`}</${Drawer}>
  <${Modal} open=${!!rs} onClose=${()=>setRs(null)} title="Reset password"><p>Set a new temporary password for ${cur?cur.name:''}. They must change it when they next sign in.</p><div className="form"><${Field} label="Temporary password" id="rp" wide=${true}><${Inp} id="rp" value=${rs||''} onChange=${setRs}/></${Field}></div><div className="form-foot"><${Btn} onClick=${()=>setRs(null)}>Cancel</${Btn}><${Btn} kind="primary" onClick=${reset}>Reset password</${Btn}></div></${Modal}>
  <${Modal} open=${!!mk} onClose=${()=>setMk(null)} title="Add user">${mk&&html`<div className="form">
   <${Field} label="Full name" id="sn" wide=${true}><${Inp} id="sn" value=${mk.name} onChange=${v=>setMk(o=>({...o,name:v}))}/></${Field}>

@@ -1,0 +1,97 @@
+/* ============ vessels caught on an incident, and search ============ */
+/* A vessel caught on an incident is NOT the patrol vessel. It is a boat the rangers found, checked or seized: name and ID (registration) only. */
+const cleanVes=l=>(Array.isArray(l)?l:[]).map(v=>({name:String((v&&v.name)||'').trim(),id:String((v&&v.id)||'').trim()})).filter(v=>v.name||v.id);
+const vesTxt=l=>cleanVes(l).map(v=>(v.name||'Unnamed vessel')+(v.id?' ('+v.id+')':'')).join(', ');
+const blankVes=()=>({name:'',id:''});
+
+/* the same block on every desktop form (admin report, manual patrol form, edit) */
+const VesselRows=({list,onChange,pre,title='Vessels caught (not the patrol vessel)'})=>{
+ const l=Array.isArray(list)?list:[];
+ const set=(i,k,v)=>onChange(l.map((x,j)=>j===i?{...x,[k]:v}:x));
+ return html`<div className="wide vesrows"><h4 className="mini-h">${title}</h4>
+  ${l.map((v,i)=>html`<div className="addrow" key=${i}><input id=${pre+i} aria-label=${'Vessel '+(i+1)+' name'} placeholder="Vessel name" value=${v.name||''} onChange=${e=>set(i,'name',e.target.value)}/><input aria-label=${'Vessel '+(i+1)+' ID'} placeholder="Vessel ID / registration no." value=${v.id||''} onChange=${e=>set(i,'id',e.target.value)}/><button type="button" className="btn small" onClick=${()=>onChange(l.filter((_,j)=>j!==i))}>Remove</button></div>`)}
+  <button type="button" className="btn small" id=${pre+'add'} onClick=${()=>onChange([...l,blankVes()])}>${l.length?'Add another vessel':'Add a vessel caught'}</button></div>`;
+};
+
+/* ---------- search ---------- */
+const _lc=s=>String(s==null?'':s).toLowerCase();
+const _pairs=a=>a.filter(x=>x[1]!=null&&String(x[1]).trim()!=='');
+const patPairs=p=>_pairs([['Reference',p.id],['Date',p.date],['Leader',p.leader],['Rangers',(p.rangers||[]).join(', ')],['Coxswain',p.cox],['Patrol boat',p.boat||(p.vessel||{}).name],['Area',p.area||(p.areas||[]).join(', ')],['Status',p.status],['Objective',p.objective],['BMU',p.bmu?bmuName(p.bmu):''],['Leader phone',p.leaderPhone],
+ ...(p.enc||[]).flatMap(e=>[['Fisher',(e.name||'')+(e.id?' · ID '+e.id:'')+(e.phone?' · '+e.phone:'')],['Gear',(e.gear&&e.gear!=='None'?e.gear:'')+(e.gearId?' '+e.gearId:'')],['Fishing ground',e.ground],['Vessel caught',vesTxt(e.vessels)]]),
+ ...(p.incList||[]).flatMap(c=>[['Incident',c.id],['Incident description',c.desc],...(c.persons||[]).map(x=>['Person involved',(x.name||'')+(x.id?' · ID '+x.id:'')+(x.phone?' · '+x.phone:'')]),...cleanVes(c.vessels).map(v=>['Vessel caught',v.name+(v.id?' · ID '+v.id:'')])]),
+ ...(p.obsList||[]).map(o=>['Observation',o.notes]),['Notes',p.observations]]);
+const incPairs=i=>_pairs([['Reference',i.id],['Date',i.date],['Category',i.cat],['Reported by',i.ranger],['Patrol',i.patrol],['Infringement',i.code?(typeof infName==='function'?infName(i.code):i.code):''],['Description',i.desc],['Action taken',i.action],['Referred to',i.ref],
+ ...(i.personsList||[]).map(x=>['Person involved',(x.name||'')+(x.id?' · ID '+x.id:'')+(x.phone?' · '+x.phone:'')]),...(i.personsList&&i.personsList.length?[]:[['Persons',i.persons]]),
+ ...cleanVes(i.vesselsList).map(v=>['Vessel caught',v.name+(v.id?' · ID '+v.id:'')])]);
+const _mk=(kind,id,title,sub,pairs,extra)=>({kind,id,title,sub,pairs,hay:_lc(pairs.map(x=>x[1]).join(' | ')+' | '+title+' | '+sub),...(extra||{})});
+
+/* builds everything that can be searched. A ranger only gets their own patrols and incidents. */
+const buildIndex=({patrols=[],incidents=[],people=[],boats=[],role,me})=>{
+ const adm=role==='admin';
+ const mineP=adm?patrols:patrols.filter(p=>p.leader===me||(p.rangers||[]).includes(me)||(p.enteredBy===me));
+ const mineI=adm?incidents:incidents.filter(i=>i.ranger===me);
+ const out=[];
+ newest(mineP).forEach(p=>out.push(_mk('patrol',p.id,p.id,[p.date,p.leader,p.boat,p.area,p.status].filter(Boolean).join(' · '),patPairs(p),{iso:p.iso})));
+ newest(mineI).forEach(i=>out.push(_mk('incident',i.id,i.id+' · '+i.cat,[i.date,(i.personsList&&i.personsList.length?i.personsList.map(x=>x.name).join(', '):i.persons),vesTxt(i.vesselsList)].filter(Boolean).join(' · '),incPairs(i),{iso:i.iso})));
+ /* people and vessels met on patrols and incidents, grouped so the same person or boat shows once with its records */
+ const pe=new Map(),ve=new Map();
+ const addP=(n,id,ph,ref)=>{const name=(n||'').trim();if(!name||/^not identified$/i.test(name))return;const k=_lc(id||name);const o=pe.get(k)||{name,id:id||'',phone:ph||'',refs:new Set()};if(!o.id&&id)o.id=id;if(!o.phone&&ph)o.phone=ph;o.refs.add(ref);pe.set(k,o);};
+ const addV=(v,ref)=>{if(!v.name&&!v.id)return;const k=_lc(v.id||v.name);const o=ve.get(k)||{name:v.name,id:v.id,refs:new Set()};if(!o.name&&v.name)o.name=v.name;if(!o.id&&v.id)o.id=v.id;o.refs.add(ref);ve.set(k,o);};
+ mineP.forEach(p=>{(p.enc||[]).forEach(e=>{addP(e.name,e.id,e.phone,p.id);cleanVes(e.vessels).forEach(v=>addV(v,p.id));});(p.incList||[]).forEach(c=>{(c.persons||[]).forEach(x=>addP(x.name,x.id,x.phone,p.id));cleanVes(c.vessels).forEach(v=>addV(v,p.id));});});
+ mineI.forEach(i=>{(i.personsList||[]).forEach(x=>addP(x.name,x.id,x.phone,i.id));cleanVes(i.vesselsList).forEach(v=>addV(v,i.id));});
+ pe.forEach(o=>out.push(_mk('person',o.id||o.name,o.name,[o.id?'ID '+o.id:'',o.phone,o.refs.size+' record'+(o.refs.size===1?'':'s')].filter(Boolean).join(' · '),_pairs([['Name',o.name],['ID',o.id],['Phone',o.phone]]),{q:o.id||o.name,n:o.refs.size})));
+ ve.forEach(o=>out.push(_mk('vessel',o.id||o.name,o.name||o.id,[o.id?'ID '+o.id:'',o.refs.size+' record'+(o.refs.size===1?'':'s')].filter(Boolean).join(' · '),_pairs([['Vessel',o.name],['Vessel ID',o.id]]),{q:o.id||o.name,n:o.refs.size})));
+ if(adm){
+  people.forEach(u=>out.push(_mk('staff',u.id,u.name,[u.role_label,u.phone,u.email].filter(Boolean).join(' · '),_pairs([['Name',u.name],['Email',u.email],['Phone',u.phone],['Job title',u.title],['Role',u.role_label],['County',u.county],['Sub-county',u.subcounty],['BMU',u.bmu?bmuName(u.bmu):''],['Emergency contact',(u.emergency_name||'')+' '+(u.emergency_phone||'')]]))));
+  boats.forEach(b=>out.push(_mk('boat',b.id||b.name,b.name,[b.type,b.reg||b.regNo||'',b.status].filter(Boolean).join(' · '),_pairs([['Boat',b.name],['Registration',b.reg||b.regNo],['Type',b.type]]))));
+ }
+ return out;
+};
+const SEARCH_KINDS={patrol:'Patrols',incident:'Incidents',person:'People involved',vessel:'Vessels caught',staff:'Staff & users',boat:'Boats'};
+const runSearch=(index,q,kind)=>{
+ const tok=_lc(q).split(/\s+/).filter(Boolean);if(!tok.length)return [];
+ return index.filter(x=>(!kind||kind==='all'||x.kind===kind)&&tok.every(t=>x.hay.includes(t))).map(x=>({...x,why:x.pairs.filter(p=>p[0]!=='Reference'&&tok.some(t=>_lc(p[1]).includes(t))).slice(0,3)}));
+};
+const Mark=({text,q})=>{
+ const tok=_lc(q).split(/\s+/).filter(Boolean).sort((a,b)=>b.length-a.length);const s=String(text||'');if(!tok.length||!s)return s;
+ const re=new RegExp('('+tok.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','ig');
+ return s.split(re).map((x,i)=>i%2?html`<mark key=${i}>${x}</mark>`:x);
+};
+
+/* desktop: the Search module (Super Admin and Marine Ranger) */
+const SearchPage=()=>{
+ const {role,patrols,incidents,people,account,openAt,go}=useApp();
+ const [q,setQ]=useState('');const [kind,setKind]=useState('all');const [more,setMore]=useState({});
+ const me=account.name;
+ const index=useMemo(()=>buildIndex({patrols,incidents,people,boats:BOATS,role,me}),[patrols,incidents,people,role,me]);
+ const res=useMemo(()=>runSearch(index,q,kind),[index,q,kind]);
+ const groups=Object.keys(SEARCH_KINDS).map(k=>[k,res.filter(r=>r.kind===k)]).filter(g=>g[1].length);
+ const open=r=>{if(r.kind==='patrol')openAt('patrols',r.id);else if(r.kind==='incident')openAt('incidents',r.id);else if(r.kind==='staff')openAt('staff',r.id);else if(r.kind==='boat')go('boats');else setQ(r.q);};
+ const kinds=[['all','Everything'],...Object.keys(SEARCH_KINDS).filter(k=>role==='admin'||!['staff','boat'].includes(k)).map(k=>[k,SEARCH_KINDS[k]])];
+ return html`<div><${PageHead} title="Search" sub=${role==='admin'?'Find any record fast: names, ID numbers, phone numbers, boat and vessel names, references':'Find your own patrols and incidents: names, ID numbers, boat and vessel names, references'}/>
+ <${Card}><div className="toolbar"><div className="search wide-search"><${Icon} n="search" s=${16}/><input id="gs-q" autoFocus aria-label="Search all records" placeholder="Type a name, ID number, phone, boat or vessel name, patrol or incident reference" value=${q} onChange=${e=>setQ(e.target.value)}/>${q&&html`<button type="button" className="link" onClick=${()=>setQ('')} aria-label="Clear search">Clear</button>`}</div>
+ <div className="chips">${kinds.map(k=>html`<button type="button" key=${k[0]} className=${'fchip '+(kind===k[0]?'on':'')} onClick=${()=>setKind(k[0])}>${k[1]}</button>`)}</div></div>
+ ${!q.trim()&&html`<p className="muted">Several words narrow the search: for example <b>Hassan 1234</b> or <b>Pate boat</b>. Tap a person or a vessel to see every record they appear in.</p>`}
+ ${q.trim()&&!res.length&&html`<p className="muted" id="gs-none">Nothing matches “${q}”.</p>`}
+ ${groups.map(([k,rows])=>{const lim=more[k]?200:8;return html`<div key=${k} className="sgroup"><h3 className="mini-h">${SEARCH_KINDS[k]} (${rows.length})</h3>
+  <ul className="sres">${rows.slice(0,lim).map(r=>html`<li key=${r.kind+r.id}><button type="button" className="sbtn" onClick=${()=>open(r)}><span className="s1"><b><${Mark} text=${r.title} q=${q}/></b><small><${Mark} text=${r.sub} q=${q}/></small>${r.why.length>0&&html`<span className="swhy">${r.why.map((w,i)=>html`<span key=${i}>${w[0]}: <${Mark} text=${w[1]} q=${q}/></span>`)}</span>`}</span><span className="s2">${r.kind==='person'||r.kind==='vessel'?'Show records':'Open'}</span></button></li>`)}</ul>
+  ${rows.length>lim&&html`<button type="button" className="btn small" onClick=${()=>setMore(o=>({...o,[k]:true}))}>Show all ${rows.length}</button>`}</div>`;})}
+ </${Card}></div>`;
+};
+
+/* phone: the Search tab of the ranger field app */
+const FieldSearch=({t,onPatrol})=>{
+ const {patrols,incidents,account}=useApp();
+ const [q,setQ]=useState('');const [kind,setKind]=useState('all');const [ex,setEx]=useState(null);
+ const me=account.name;
+ const index=useMemo(()=>buildIndex({patrols,incidents,people:[],boats:[],role:'ranger',me}),[patrols,incidents,me]);
+ const res=useMemo(()=>runSearch(index,q,kind).slice(0,60),[index,q,kind]);
+ const inc=ex&&incidents.find(i=>i.id===ex);
+ return html`<div className="fa-pad"><h2 className="hi">${t('search')}</h2>
+  <div className="fa-search"><${Icon} n="search" s=${18}/><input id="fs-q" type="search" aria-label=${t('search')} placeholder=${t('searchPh')} value=${q} onChange=${e=>setQ(e.target.value)}/></div>
+  <div className="chips fa-chips">${[['all',t('all')],['patrol',t('patrolsT')],['incident',t('incT')],['person',t('peopleT')],['vessel',t('vesselsT')]].map(k=>html`<button type="button" key=${k[0]} className=${'fchip '+(kind===k[0]?'on':'')} onClick=${()=>setKind(k[0])}>${k[1]}</button>`)}</div>
+  ${!q.trim()&&html`<p className="muted small">${t('searchHelp')}</p>`}
+  ${q.trim()&&!res.length&&html`<p className="muted small">${t('noMatch')}</p>`}
+  ${res.map(r=>html`<div key=${r.kind+r.id} className="arow tap srow" role="button" tabIndex="0" onClick=${()=>{if(r.kind==='patrol')onPatrol(r.id);else if(r.kind==='incident')setEx(ex===r.id?null:r.id);else setQ(r.q);}}><span><b><${Mark} text=${r.title} q=${q}/></b><small><${Mark} text=${r.sub} q=${q}/></small>${r.why.map((w,i)=>html`<small key=${i}>${w[0]}: <${Mark} text=${w[1]} q=${q}/></small>`)}
+   ${r.kind==='incident'&&ex===r.id&&inc&&html`<span className="sdet"><small>${inc.desc}</small>${(inc.personsList||[]).map((p,i)=>html`<small key=${i}>${t('persons2')}: ${p.name}${p.id?' · ID '+p.id:''}${p.phone?' · '+p.phone:''}</small>`)}${cleanVes(inc.vesselsList).map((v,i)=>html`<small key=${i}>${t('vessels')}: ${v.name}${v.id?' · ID '+v.id:''}</small>`)}</span>`}</span><${Chip} t=${r.kind==='patrol'?(((patrols.find(p=>p.id===r.id)||{}).status)||'Patrol'):r.kind==='incident'?t('incT'):r.kind==='person'?t('peopleT'):t('vesselsT')}/></div>`)}</div>`;
+};

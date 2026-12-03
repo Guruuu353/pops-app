@@ -42,6 +42,7 @@ const CORE=hull(LMMA_PTS.filter(p=>[5,6,7,8,9,10].includes(p.n)).map(p=>[p.x,p.y
 /* ---------- roles & permissions (w = create/edit, s = own or assigned records, r = read only) ---------- */
 const MODS=[
  {id:'dashboard',label:'Dashboard',icon:'dashboard',group:'Overview',fn:'Organizational and role-specific overview'},
+ {id:'search',label:'Search',icon:'search',group:'Overview',fn:'Find patrols, incidents, people, boats and vessels fast'},
  {id:'live-map',label:'Live Operations Map',icon:'map',group:'Operations',fn:'Maps, patrols, incidents and conservation locations'},
  {id:'patrols',label:'Patrols & Field Activities',icon:'patrol',group:'Operations',fn:'Ranger patrol operations and field records'},
  {id:'incidents',label:'Events & Incidents',icon:'incident',group:'Operations',fn:'Incident reporting and follow-up'},
@@ -60,11 +61,11 @@ const MODS=[
 ];
 const ROLES={
  admin:{label:'Super Admin',sub:'CBO Manager / LMMA Manager',user:'',ini:'',
-  mods:{dashboard:'w','live-map':'w',patrols:'w',incidents:'w','iweni-lmma':'w',projects:'w',coral:'w',staff:'w',bmus:'w',partners:'w',boats:'w',tourism:'w',finance:'w',reports:'w',import:'w',permissions:'w',audit:'r'}},
+  mods:{dashboard:'w',search:'w','live-map':'w',patrols:'w',incidents:'w','iweni-lmma':'w',projects:'w',coral:'w',staff:'w',bmus:'w',partners:'w',boats:'w',tourism:'w',finance:'w',reports:'w',import:'w',permissions:'w',audit:'r'}},
  board:{label:'Board Chairperson',sub:'Governance and oversight',user:'',ini:'',approver:true,
   mods:{dashboard:'r','live-map':'r',incidents:'r','iweni-lmma':'r',projects:'r',bmus:'r',partners:'r',tourism:'r',finance:'r',reports:'r'}},
  ranger:{label:'Marine Ranger',sub:'Field operations',user:'',ini:'',
-  mods:{dashboard:'s','live-map':'s',patrols:'s',incidents:'s'}},
+  mods:{dashboard:'s',search:'s','live-map':'s',patrols:'s',incidents:'s'}},
  cox:{label:'Coxswain',sub:'Boat operations',user:'',ini:'',
   mods:{dashboard:'s','live-map':'r',patrols:'r',boats:'s'}},
  officer:{label:'Conservation Officer',sub:'Project-based access',user:'',ini:'',

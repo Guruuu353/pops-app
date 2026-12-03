@@ -20,7 +20,7 @@ const PatrolEdit=({p,onClose})=>{
  const save=()=>{
   if(!f.iso){toast('Enter the date');return;}
   const rg=cleanNames(f.rangers);const leader=f.leader.trim()||rg[0]||'';const all=rg.includes(leader)||!leader?rg:[leader,...rg];
-  setPatrols(x=>x.map(q=>q.id===p.id?{...q,iso:f.iso,date:isoLabel(f.iso),start:f.start,end:f.end||'—',leader,rangers:all,boat:f.boat,cox:f.cox,area:f.area,areas:[f.area,...(q.areas||[]).slice(1)].filter(Boolean),inLmma:ll?!!zoneAt(ll.lat,ll.lon):f.inLmma,manualLL:ll?[ll.lat,ll.lon]:null,photos:ev.photos,scans:ev.scans,status:f.status,review:f.review||'—',objective:f.objective||'—',km:+f.km||0,observations:f.observations,challenges:f.challenges,action:f.action||'—',bmu:f.bmu,leaderPhone:f.leaderPhone,fuel:f.fuel===''?q.fuel:+f.fuel,bmuOther:cleanNames(f.bmuOther),partnersOther:cleanNames(f.partnersOther),prep:{...(q.prep||{}),name:f.prepName,desig:f.prepDesig},chal:{...f.chal,otherText:f.chalText},parts:Object.fromEntries(Object.entries(f.parts).map(([k,v])=>[k,+v||0])),enc:enc.map((e,i)=>({...e,n:i+1,seized:!!e.seized||/confiscat/i.test(e.action||'')})),edited:new Date().toISOString()}:q));
+  setPatrols(x=>x.map(q=>q.id===p.id?{...q,iso:f.iso,date:isoLabel(f.iso),start:f.start,end:f.end||'—',leader,rangers:all,boat:f.boat,cox:f.cox,area:f.area,areas:[f.area,...(q.areas||[]).slice(1)].filter(Boolean),inLmma:ll?!!zoneAt(ll.lat,ll.lon):f.inLmma,manualLL:ll?[ll.lat,ll.lon]:null,photos:ev.photos,scans:ev.scans,status:f.status,review:f.review||'—',objective:f.objective||'—',km:+f.km||0,observations:f.observations,challenges:f.challenges,action:f.action||'—',bmu:f.bmu,leaderPhone:f.leaderPhone,fuel:f.fuel===''?q.fuel:+f.fuel,bmuOther:cleanNames(f.bmuOther),partnersOther:cleanNames(f.partnersOther),prep:{...(q.prep||{}),name:f.prepName,desig:f.prepDesig},chal:{...f.chal,otherText:f.chalText},parts:Object.fromEntries(Object.entries(f.parts).map(([k,v])=>[k,+v||0])),enc:enc.map((e,i)=>({...e,n:i+1,vessels:cleanVes(e.vessels),vessel:vesTxt(e.vessels),seized:!!e.seized||/confiscat/i.test(e.action||'')})),edited:new Date().toISOString()}:q));
   log('Edited patrol','Patrols',p.id);toast('Patrol '+p.id+' saved');onClose();
  };
  return html`<div className="form">
@@ -65,6 +65,7 @@ const PatrolEdit=({p,onClose})=>{
    <${Field} label="Infringement code" id=${'ee-c'+i}><${Sel} id=${'ee-c'+i} value=${e.code||''} onChange=${v=>eu(i,'code',v)} opts=${[['','None'],...(LOOK.infringements||[]).map(x=>[x.code,x.code+'. '+x.label])]}/></${Field}>
    <${Field} label="Action taken" id=${'ee-a'+i}><${Inp} id=${'ee-a'+i} value=${e.action||''} onChange=${v=>eu(i,'action',v)}/></${Field}>
    <${Field} label="Details" id=${'ee-d'+i} wide=${true}><${Inp} id=${'ee-d'+i} value=${e.details||''} onChange=${v=>eu(i,'details',v)}/></${Field}>
+   <${VesselRows} list=${e.vessels||[]} onChange=${v=>eu(i,'vessels',v)} pre=${'ee-v'+i+'-'} title="Vessel caught on this row (not the patrol vessel)"/>
    <${Field} label="Seized" id=${'ee-s'+i}><label className="chk"><input type="checkbox" checked=${!!e.seized} onChange=${x=>eu(i,'seized',x.target.checked)}/> Gear seized or confiscated</label></${Field}>
    </div><button type="button" className="btn small" onClick=${()=>setEnc(a=>a.filter((_,j)=>j!==i))}>Remove row</button></fieldset>`)}
    <button type="button" className="btn small" onClick=${()=>setEnc(a=>[...a,{n:a.length+1,time:'',name:'',id:'',phone:'',gear:'',gearId:'',qty:'',ground:'',origin:'',code:'',action:'',details:'',seized:false}])}>Add a row</button></div>
@@ -74,16 +75,19 @@ const PatrolEdit=({p,onClose})=>{
 };
 
 const IncEdit=({i,onClose})=>{
- const {setIncidents,log,toast}=useApp();
+ const {setIncidents,setPatrols,log,toast}=useApp();
  const [pls,setPls]=useState(()=>(i.personsList&&i.personsList.length?i.personsList:(i.persons&&i.persons!=='Not identified'?cleanNames(i.persons).map(n=>({name:n,id:'',phone:''})):[])).map(x=>({...x})));
  const pu=(k,key,v)=>setPls(a=>a.map((x,j)=>j===k?{...x,[key]:v}:x));
+ const [ves,setVes]=useState(()=>cleanVes(i.vesselsList).map(x=>({...x})));
  const [ll,setLl]=useState(()=>{const a=i.lat!=null?[i.lat,i.lon]:(i.x!=null?unproj(i.x,i.y):null);return a?{lat:+(+a[0]).toFixed(6),lon:+(+a[1]).toFixed(6)}:null;});
  const [ev,setEv]=useState(()=>({photos:(i.photos||[]).slice(),scans:(i.scans||[]).slice()}));
  const [f,setF]=useState(()=>({iso:i.iso||'',time:i.time||'',cat:i.cat,ranger:i.ranger,patrol:i.patrol,desc:i.desc,persons:'',code:i.code||'',action:i.action==='—'?'':i.action,ref:i.ref,stage:i.stage,loc:i.loc}));
  const u=(k,v)=>setF(o=>({...o,[k]:v}));
  const save=()=>{
   const pl=pls.filter(x=>(x.name||'').trim()).map(x=>({...x,name:x.name.trim()}));
-  setIncidents(x=>x.map(q=>q.id===i.id?{...q,iso:f.iso||q.iso,date:f.iso?isoLabel(f.iso):q.date,time:f.time,cat:f.cat,ranger:f.ranger,patrol:f.patrol,desc:f.desc,personsList:pl,persons:pl.length?pl.map(p=>p.name).join(', '):'Not identified',personsUnknown:!pl.length,code:f.code,action:f.action||'—',ref:f.ref,stage:+f.stage,loc:f.loc,lat:ll?ll.lat:null,lon:ll?ll.lon:null,x:ll?proj(ll.lat,ll.lon)[0]:null,y:ll?proj(ll.lat,ll.lon)[1]:null,photos:ev.photos,scans:ev.scans,edited:new Date().toISOString()}:q));
+  setIncidents(x=>x.map(q=>q.id===i.id?{...q,iso:f.iso||q.iso,date:f.iso?isoLabel(f.iso):q.date,time:f.time,cat:f.cat,ranger:f.ranger,patrol:f.patrol,desc:f.desc,personsList:pl,vesselsList:cleanVes(ves),persons:pl.length?pl.map(p=>p.name).join(', '):'Not identified',personsUnknown:!pl.length,code:f.code,action:f.action||'—',ref:f.ref,stage:+f.stage,loc:f.loc,lat:ll?ll.lat:null,lon:ll?ll.lon:null,x:ll?proj(ll.lat,ll.lon)[0]:null,y:ll?proj(ll.lat,ll.lon)[1]:null,photos:ev.photos,scans:ev.scans,edited:new Date().toISOString()}:q));
+  /* keep the patrol's copy in step, so Form 1A and the report show the same vessels */
+  if(i.patrol&&i.patrol!=='—'){const vs=cleanVes(ves);setPatrols(x=>x.map(p=>p.id!==i.patrol?p:{...p,incList:(p.incList||[]).map(c=>c.id===i.id?{...c,vessels:vs}:c),enc:(p.enc||[]).map(e=>e.incId===i.id?{...e,vessels:vs,vessel:vesTxt(vs)}:e)}));}
   log('Edited incident','Events & Incidents',i.id);toast('Incident '+i.id+' saved');onClose();
  };
  return html`<div className="form">
@@ -93,6 +97,7 @@ const IncEdit=({i,onClose})=>{
   <${Field} label="Infringement code" id="ie-k"><${Sel} id="ie-k" value=${f.code} onChange=${v=>u('code',v)} opts=${[['','None'],...(LOOK.infringements||[]).map(x=>[x.code,x.code+'. '+x.label])]}/></${Field}>
   <${Field} label="Reported by" id="ie-r"><${Inp} id="ie-r" value=${f.ranger} onChange=${v=>u('ranger',v)}/></${Field}>
   <${Field} label="Patrol reference" id="ie-p"><${Inp} id="ie-p" value=${f.patrol} onChange=${v=>u('patrol',v)}/></${Field}>
+  <${VesselRows} list=${ves} onChange=${setVes} pre="ie-v"/>
   <${Field} label="Persons involved" id="ie-n" wide=${true}>${pls.map((x,k)=>html`<div className="addrow" key=${k}><input aria-label=${'Person '+(k+1)+' name'} placeholder="Name" value=${x.name||''} onChange=${e=>pu(k,'name',e.target.value)}/><input aria-label=${'Person '+(k+1)+' ID'} placeholder="ID no." value=${x.id||''} onChange=${e=>pu(k,'id',e.target.value)}/><input aria-label=${'Person '+(k+1)+' phone'} placeholder="Phone" value=${x.phone||''} onChange=${e=>pu(k,'phone',e.target.value)}/><button type="button" className="btn small" onClick=${()=>setPls(a=>a.filter((_,j)=>j!==k))}>Remove</button></div>`)}<button type="button" className="btn small" onClick=${()=>setPls(a=>[...a,{name:'',id:'',phone:''}])}>Add a person</button></${Field}>
   <${Field} label="Description" id="ie-ds" wide=${true}><${TA} id="ie-ds" value=${f.desc} onChange=${v=>u('desc',v)}/></${Field}>
   <${Field} label="Action taken" id="ie-a"><${Inp} id="ie-a" value=${f.action} onChange=${v=>u('action',v)}/></${Field}>

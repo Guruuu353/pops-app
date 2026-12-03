@@ -45,7 +45,7 @@ let FORM_INC=[];const setFormInc=l=>{FORM_INC=l||[];};
 const tmin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null;};
 const incFor=p=>{if(!p||(p.enc||[]).length)return [];const a=tmin(p.start),b=tmin(p.end);
  return FORM_INC.filter(i=>{if(i.patrol===p.id)return true;if(!(p.imported||i.imported)||(i.patrol&&i.patrol!=='—'&&i.patrol!==''))return false;if((i.iso||'')!==(p.iso||'x'))return false;const t=tmin(i.time);if(t==null||a==null||b==null)return true;return a<=b?(t>=a-20&&t<=b+20):(t>=a-20||t<=b+20);});};
-const incToEnc=(i,n0)=>{const ps=(i.personsList&&i.personsList.length)?i.personsList:[{name:i.persons&&i.persons!=='Not identified'?i.persons:'Not identified',id:'',phone:''}];return ps.map((x,k)=>({n:n0+k+1,time:i.time||'',name:x.name||'',id:x.id||'',phone:x.phone||'',gear:'None',gearId:'',qty:'',ground:i.loc||'',origin:'',code:i.code||'',action:i.action&&i.action!=='—'?i.action:'',details:i.desc||'',seized:false,fromEntryLog:true}));};
+const incToEnc=(i,n0)=>{const ps=(i.personsList&&i.personsList.length)?i.personsList:[{name:i.persons&&i.persons!=='Not identified'?i.persons:'Not identified',id:'',phone:''}];const vs=cleanVes(i.vesselsList);return ps.map((x,k)=>({n:n0+k+1,incId:i.id,vessels:vs,vessel:vesTxt(vs),time:i.time||'',name:x.name||'',id:x.id||'',phone:x.phone||'',gear:'None',gearId:'',qty:'',ground:i.loc||'',origin:'',code:i.code||'',action:i.action&&i.action!=='—'?i.action:'',details:i.desc||'',seized:false,fromEntryLog:true}));};
 const fillForm=p0=>{
  const p={...p0};const st=staffOf(p.leader);
  p.leaderPhone=p.leaderPhone||st.phone||'';
@@ -62,7 +62,12 @@ const fillForm=p0=>{
  p.partnerLine=[...(p.agencies||[]).map(k=>(AGENCIES.find(a=>a[0]===k)||[k,k])[1]),...(p.partnersOther||[])].join(', ');
  p.areas=(p.areas&&p.areas.filter(Boolean).length)?p.areas:[p.area].filter(Boolean);
  if(!(p.enc||[]).length){const li=incFor(p);if(li.length){let n=0;p.enc=li.flatMap(i=>{const r=incToEnc(i,n);n+=r.length;return r;});}}
- if(!(p.enc||[]).length&&(p.incList||[]).length){let n=0;p.enc=p.incList.flatMap(i=>{const r=incToEnc({time:i.time,personsList:i.persons,persons:'',code:i.code,desc:i.desc,loc:p.area,action:''},n);n+=r.length;return r;});}
+ /* incidents recorded on the patrol (live or manual) go on Form 1A with the vessels caught. Rows already made from the same incident are not repeated. */
+ if((p.incList||[]).length){const nm=x=>(x||'').trim().toLowerCase();const base=p.enc||[];const have=new Set(base.map(e=>e.incId).filter(Boolean));let n=base.length;const add=[];
+  p.incList.forEach(i=>{if(have.has(i.id))return;const vs=cleanVes(i.vessels);const ps=(i.persons||[]).filter(x=>nm(x.name));
+   if(!vs.length&&(ps.length?ps.every(x=>base.some(e=>nm(e.name)===nm(x.name))):base.some(e=>nm(e.name)==='not identified'&&(e.details||'')===(i.desc||''))))return;
+   const r=incToEnc({id:i.id,time:i.time,personsList:ps,persons:'',code:i.code,desc:i.desc,loc:p.area,action:'',vesselsList:vs},n).map(e=>({...e,fromEntryLog:false,fromIncident:true}));n+=r.length;add.push(...r);});
+  if(add.length)p.enc=[...base,...add];}
  if(!p.chal||typeof p.chal!=='object'||Array.isArray(p.chal)){if(typeof p.chal==='string'&&p.chal.trim()&&!p.challenges)p.challenges=p.chal;p.chal={};}
  if(p.imported){const ch={...(p.chal||{})};if(p.challenges&&!/^(none|nil|no|n\/a)\b/i.test(p.challenges)&&!Object.values(ch).some(Boolean)){ch.other=true;ch.otherText=p.challenges;}p.chal=ch;if(!p.prep||!p.prep.name)p.prep={...(p.prep||{}),name:p.leader,desig:'Marine Ranger',date:p.date};}
  return p;
@@ -80,7 +85,7 @@ const mcsRows=p=>{const g={};(p.enc||[]).filter(e=>e.code).forEach(e=>{(g[e.code
 const printNode=el=>{if(!el)return;let h=document.getElementById('printroot');if(!h){h=document.createElement('div');h.id='printroot';document.body.appendChild(h);}h.innerHTML=el.outerHTML;document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');h.innerHTML='';window.removeEventListener('afterprint',done);};window.addEventListener('afterprint',done);setTimeout(()=>{try{window.print();}catch(e){done();}},60);};
 const csvCell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
 const saveCSV=(name,rows)=>{try{const b=new Blob(['﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},500);}catch(e){}};
-const encRows=(ps,pii)=>[['Patrol ref','Date','BMU','S/No','Time','Fisher name','ID','Phone','Gear type','Gear ID','Gear qty','Fishing ground','BMU origin','Infringement code','Infringement','Details','Action taken','Seized']].concat(ps.flatMap(p=>(p.enc||[]).map(e=>[p.id,p.date,bmuName(p.bmu),e.n,e.time,e.name,pii?e.id:mask(e.id),pii?e.phone:mask(e.phone),e.gear,e.gearId,e.qty,e.ground,e.origin,e.code,e.code?infName(e.code):'',e.details,e.action,e.seized?'Yes':'No'])));
+const encRows=(ps,pii)=>[['Patrol ref','Date','BMU','S/No','Time','Fisher name','ID','Phone','Vessel caught (name, ID)','Gear type','Gear ID','Gear qty','Fishing ground','BMU origin','Infringement code','Infringement','Details','Action taken','Seized']].concat(ps.flatMap(p=>(p.enc||[]).map(e=>[p.id,p.date,bmuName(p.bmu),e.n,e.time,e.name,pii?e.id:mask(e.id),pii?e.phone:mask(e.phone),vesTxt(e.vessels),e.gear,e.gearId,e.qty,e.ground,e.origin,e.code,e.code?infName(e.code):'',e.details,e.action,e.seized?'Yes':'No'])));
 
 /* ---- the paper ---- */
 const Cb=({on,children})=>html`<span className="cb"><b>${on?'☑':'☐'}</b> ${children}</span>`;
@@ -94,15 +99,18 @@ const FormCapture=({p:p0,pii})=>{const p=fillForm(p0);
  const rows=[...(p.enc||[])];while(rows.length<8)rows.push(null);
  return html`<div className="paper land" data-doc="capture"><${PapHead} form="Annex 1 · Form 1A" title="Patrol data capture form" sub="For use during patrol"/>
  <div className="pp-grid"><div><label>Patrol reference no.</label><b>${p.id}</b></div><div><label>Patrol objective</label><b>${p.objective}</b></div><div><label>Patrol date</label><b>${p.date}</b></div><div><label>Patrol boat name</label><b>${p.boat}</b></div><div><label>Patrol leader name</label><b>${p.leader}</b></div><div><label>Position</label><b>${p.leaderPos}</b></div><div><label>Phone no.</label><b>${p.leaderPhone}</b></div><div><label>County name</label><b>${p.county}</b></div><div><label>JCMA name</label><b>${p.jcma}</b></div><div><label>BMU name</label><b>${p.bmuLine}</b></div><div><label>Start time (12 hrs)</label><b>${ampm(p.start)}</b></div><div><label>End time (12 hrs)</label><b>${ampm(p.end)}</b></div></div>
- <div className="pp-scroll"><table className="pp-t"><thead><tr><th>S/No</th><th>Time</th><th>Fisher's name</th><th>ID</th><th>Phone no.</th><th>Gear type and ID</th><th>Gear quantity</th><th>Fishing location / ground</th><th>BMU origin</th><th>Infringement code</th><th>Items confiscated / encountered, details and action taken</th></tr></thead>
- <tbody>${rows.map((e,i)=>html`<tr key=${i}><td>${i+1}</td>${e?[html`<td key="a">${e.time}</td>`,html`<td key="b">${e.name}</td>`,html`<td key="c">${pii?e.id:mask(e.id)}</td>`,html`<td key="d">${pii?e.phone:mask(e.phone)}</td>`,html`<td key="e">${e.gear==='None'?'—':e.gear+(e.gearId?' '+e.gearId:'')}</td>`,html`<td key="f">${e.qty||'—'}</td>`,html`<td key="g">${e.ground}</td>`,html`<td key="h">${e.origin}</td>`,html`<td key="i">${e.code||'—'}</td>`,html`<td key="j">${e.details}${e.action?' ['+e.action+']':''}</td>`]:Array.from({length:10}).map((_,k)=>html`<td key=${k}/>`)}</tr>`)}</tbody></table></div>
+ <div className="pp-scroll"><table className="pp-t"><thead><tr><th>S/No</th><th>Time</th><th>Fisher's name</th><th>ID</th><th>Phone no.</th><th>Vessel caught (name and ID)</th><th>Gear type and ID</th><th>Gear quantity</th><th>Fishing location / ground</th><th>BMU origin</th><th>Infringement code</th><th>Items confiscated / encountered, details and action taken</th></tr></thead>
+ <tbody>${rows.map((e,i)=>html`<tr key=${i}><td>${i+1}</td>${e?[html`<td key="a">${e.time}</td>`,html`<td key="b">${e.name}</td>`,html`<td key="c">${pii?e.id:mask(e.id)}</td>`,html`<td key="d">${pii?e.phone:mask(e.phone)}</td>`,html`<td key="v">${vesTxt(e.vessels)||'—'}</td>`,html`<td key="e">${e.gear==='None'?'—':e.gear+(e.gearId?' '+e.gearId:'')}</td>`,html`<td key="f">${e.qty||'—'}</td>`,html`<td key="g">${e.ground}</td>`,html`<td key="h">${e.origin}</td>`,html`<td key="i">${e.code||'—'}</td>`,html`<td key="j">${e.details}${e.action?' ['+e.action+']':''}</td>`]:Array.from({length:11}).map((_,k)=>html`<td key=${k}/>`)}</tr>`)}</tbody></table></div>
  ${p.imported&&(p.observations||p.action&&p.action!=='—')&&html`<p className="pp-ref"><b>Observations (paper log):</b> ${p.observations||'—'}${p.action&&p.action!=='—'?html` · <b>Action taken:</b> ${p.action}`:''}</p>`}
  <div className="pp-legend"><b>Infringement code:</b> ${(LOOK.infringements||[]).map(i=>html`<span key=${i.code}>${i.code}. ${i.label}</span>`)}</div><${PapFoot} p=${p}/></div>`;
 };
 
+/* vessels caught on the patrol's incidents, one line per vessel and incident, with the people named on it */
+const vesselRows=p=>{const rows=[];(p.enc||[]).forEach(e=>cleanVes(e.vessels).forEach(v=>{const k=(e.incId||'')+'|'+_lc(v.id||v.name);let r=rows.find(x=>x.k===k);if(!r){r={k,name:v.name,id:v.id,inc:e.incId||'',code:e.code||'',people:[]};rows.push(r);}if(e.name&&!/^not identified$/i.test(e.name)&&!r.people.includes(e.name))r.people.push(e.name);}));return rows;};
 const FormReport=({p:p0})=>{const p=fillForm(p0);
  const out=(p.enc||[]).filter(e=>e.code);const rows=[...out];while(rows.length<5)rows.push(null);
  const ch=p.chal||{};const at=p.attach||{};const pr=p.prep||{};
+ const vrows=vesselRows(p);
  return html`<div className="paper" data-doc="report"><${PapHead} form="Annex 2" title="BMU Patrol Reporting Form"/>
  <h4>1. Patrol information / Tarifa ya Patrol</h4>
  <dl className="pp-dl"><div><dt>a) BMU name / Jina la BMU</dt><dd>${p.bmuLine}</dd></div><div><dt>b) Patrol leader, name</dt><dd>${p.leader}</dd></div><div><dt>c) Patrol leader, position</dt><dd>${p.leaderPos}</dd></div><div><dt>d) Patrol leader, mobile phone number</dt><dd>${p.leaderPhone}</dd></div><div><dt>e) Date of patrol / Tarehe ya Patrol</dt><dd>${p.date}</dd></div><div><dt>f) Time patrol commenced / Saa ya kuanza</dt><dd>${ampm(p.start)}</dd></div><div><dt>g) Time patrol ended / Saa ya kutamatisha</dt><dd>${ampm(p.end)||'—'}</dd></div></dl>
@@ -114,6 +122,8 @@ const FormReport=({p:p0})=>{const p=fillForm(p0);
  <h4>5. Patrol area / Eneo la Patrol <small>(names of fishing ground, names of landing sites)</small></h4><ol className="pp-ol">${(p.areas||[]).filter(Boolean).map((a,i)=>html`<li key=${i}>${a}</li>`)}</ol>
  <h4>6. Outcomes / Matokeo ya patrol na hatua iliyochukuliwa <small>(summarised from Annex 1, Patrol data capture form)</small></h4>
  <table className="pp-t"><thead><tr><th>Infringement no.</th><th>Infringement type</th><th>Action taken / Hatua iliyochukuliwa</th></tr></thead><tbody>${rows.map((e,i)=>html`<tr key=${i}>${e?[html`<td key="a">${e.code}</td>`,html`<td key="b">${infName(e.code)}</td>`,html`<td key="c">${e.action}</td>`]:[html`<td key="a"/>`,html`<td key="b"/>`,html`<td key="c"/>`]}</tr>`)}</tbody></table>
+ ${vrows.length>0&&html`<h4>6b. Vessels caught / Vyombo vilivyokamatwa <small>(boats found, checked or seized on incidents; not the patrol vessel)</small></h4>
+ <table className="pp-t" id="rep-vessels"><thead><tr><th>No</th><th>Vessel name / Jina la chombo</th><th>Vessel ID / registration</th><th>Incident</th><th>Infringement</th><th>Person(s) involved</th></tr></thead><tbody>${vrows.map((v,i)=>html`<tr key=${i}><td>${i+1}</td><td>${v.name||'—'}</td><td>${v.id||'—'}</td><td>${v.inc||'—'}</td><td>${v.code?v.code+'. '+infName(v.code):'—'}</td><td>${v.people.join(', ')||'Not identified'}</td></tr>`)}</tbody></table>`}
  <h4>7. Challenges encountered / Changamoto</h4>
  <div className="pp-cbs">${Object.keys(CHAL).map((k,i)=>html`<${Cb} key=${k} on=${!!ch[k]}>${'abcde'[i]}) ${CHAL[k][0]} / ${CHAL[k][1]}${k==='other'&&ch.otherText?': '+ch.otherText:''}</${Cb}>`)}</div>
  <h4>8. List of attached documents</h4>

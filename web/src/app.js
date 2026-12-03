@@ -1,5 +1,5 @@
 /* ============ app shell ============ */
-const VIEWS={dashboard:Dashboard,'live-map':LiveMap,patrols:Patrols,incidents:Incidents,'iweni-lmma':Lmma,projects:Projects,coral:Coral,staff:Staff,bmus:Bmus,partners:Partners,boats:Boats,tourism:Income,reports:Reports,import:Import,guide:Guide,permissions:Permissions,audit:Audit};
+const VIEWS={dashboard:Dashboard,search:SearchPage,'live-map':LiveMap,patrols:Patrols,incidents:Incidents,'iweni-lmma':Lmma,projects:Projects,coral:Coral,staff:Staff,bmus:Bmus,partners:Partners,boats:Boats,tourism:Income,reports:Reports,import:Import,guide:Guide,permissions:Permissions,audit:Audit};
 const modFromHash=()=>{const h=(location.hash||'').replace('#','');return MODS.some(m=>m.id===h)?h:'dashboard';};
 const useWidth=()=>{const [w,setW]=useState(window.innerWidth);useEffect(()=>{const f=()=>setW(window.innerWidth);window.addEventListener('resize',f);return()=>window.removeEventListener('resize',f);},[]);return w;};
 
