@@ -354,6 +354,7 @@ body:has(.fieldshell){padding:0}body:has(.fieldshell)::before{background:var(--s
 @media (min-width:901px) and (max-width:1180px){
  .app{grid-template-columns:72px minmax(0,1fr)}
  .top .menu{display:inline-grid}
+ .app>.side{grid-column:1}.app>.main{grid-column:2}
  .side:not(.open) .brand div,.side:not(.open) .nitem span,.side:not(.open) .ngroup h3,.side:not(.open) .me div,.side:not(.open) .nitem .ico:nth-child(3){display:none}
  .side:not(.open) .brand{justify-content:center;padding:16px 8px 12px}.side:not(.open) .nitem{justify-content:center;padding:10px}.side:not(.open) .me{justify-content:center}
  .ngroup+.ngroup{border-top:1px solid var(--nav-2);margin-top:6px;padding-top:6px}.side nav{padding:4px 8px}
@@ -748,16 +749,18 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 @media (min-width:901px){.toptitle{display:none}}
 @media (max-width:700px){
  .scrollcard{max-height:calc(100dvh - var(--topH,62px) - 14px)}
- /* a card holding a list: its search, filters and export buttons stay put, only the records move */
- .card:has(>.card-b>div>.tscroll){display:flex;flex-direction:column;max-height:calc(100dvh - var(--topH,62px) - 14px);overflow:hidden}
- .card:has(>.card-b>div>.tscroll)>.card-b{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
- .card:has(>.card-b>div>.tscroll)>.card-b>*{flex:none}
- .card:has(>.card-b>div>.tscroll)>.card-b>div:has(>.tscroll){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
- .card:has(>.card-b>div>.tscroll) .tscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:6px;padding-bottom:8px}
+ /* long lists scroll inside their card; short ones just show in full, so cards never cover each other */
+ .card .tscroll{max-height:calc(100dvh - var(--topH,62px) - 130px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:auto}
  .main{scroll-padding-top:var(--topH,62px)}
 }
 @media (max-width:700px){
- .card:has(>.card-b>div>.tscroll),.scrollcard{position:sticky;top:calc(var(--topH,62px) + 6px)}
  .sticky-tools .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;max-width:100%}.sticky-tools .chips .fchip{flex:none}
  .scrollcard{max-height:calc(100dvh - var(--topH,62px) - 20px)}
+}
+/* tablets / landscape phones: the opened menu must fit short screens */
+@media (max-height:560px){
+ .side.open{top:0!important;bottom:0!important;left:0!important;height:100dvh!important;border-radius:0 16px 16px 0}
+ .side.open .brand{padding:8px 14px}.side.open .brand div small,.side.open .me div small{display:none}
+ .side.open .sidefoot{padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .side.open nav{flex:1 1 auto;min-height:0;overflow-y:auto}
 }

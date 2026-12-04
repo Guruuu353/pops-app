@@ -141,6 +141,7 @@ const { start, browser, login, setTime } = require('./harness');
   check('manifest allows rotation', !/portrait/.test(await (await fetch(S.base + '/manifest.webmanifest')).text()));
   const tb2 = await B.open(S.base, { viewport: { width: 1000, height: 700 } }); await login(tb2.page, S.base, 'admin@test.org', 'Admin2026pw');
   await tb2.page.click('.top .menu'); await tb2.page.waitForTimeout(300);
+  check('tablet: page keeps its full width behind the open menu', (await tb2.page.evaluate(() => document.querySelector('.main').getBoundingClientRect().width)) > 600);
   check('tablet: menu opens full with labels', await tb2.page.isVisible('.side.open .nitem span >> nth=0'));
   const all = [...A.errs, ...R.errs, ...R2.errs].filter((e) => !/eolocation/.test(e));
   check('no page errors', all.length === 0, all.join(' | ').slice(0, 600));
