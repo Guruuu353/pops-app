@@ -100,7 +100,7 @@ const { start, browser, login, setTime } = require('./harness');
   await ap.fill('#gs-q', 'hamisi 31245'); await ap.waitForTimeout(250); sb = await ap.textContent('.card'); check('admin search by person name and ID', /People involved \(1\)/.test(sb), sb.slice(0, 300));
   await ap.fill('#gs-q', 'amina'); await ap.waitForTimeout(250); sb = await ap.textContent('.card'); check('admin search finds staff by name', /Staff & users \(1\)/.test(sb) && sb.includes('Amina Ranger') && /Patrols \(\d+\)/.test(sb), sb.slice(0, 400));
   await ap.fill('#gs-q', '0712000222'); await ap.waitForTimeout(250); sb = await ap.textContent('.card'); check('admin search finds staff by phone', sb.includes('Amina Ranger'), sb.slice(0, 200));
-  await ap.fill('#gs-q', 'bahati'); await ap.waitForTimeout(250); await ap.click('.sgroup:has(h3:has-text("Incidents")) .sbtn'); await ap.waitForTimeout(500);
+  await ap.fill('#gs-q', 'bahati'); await ap.waitForTimeout(250); await ap.click('.sgroup:has(h3:has-text("Incidents")) .sritem'); await ap.waitForTimeout(500);
   check('tapping an incident result opens it in Events & Incidents', /#incidents/.test(ap.url()) && (await ap.textContent('body')).includes('MV Bahati'));
 
   // ---------------- admin: edit every user detail ----------------
@@ -131,6 +131,17 @@ const { start, browser, login, setTime } = require('./harness');
   check('admin view of Form 1A shows the vessel', (await ap.textContent('.paper')).includes('Kisima (KS-2)'));
   await ap.click('[role=tab]:has-text("Patrol report")'); await ap.waitForSelector('#rep-vessels'); check('admin view of the patrol report shows the Vessels caught table', (await ap.textContent('#rep-vessels')).includes('KS-2'));
 
+  // ---------------- phone layout: sticky top bar with the page name, lists scroll inside ----------------
+  const M = await B.open(S.base, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const mb = M.page;
+  await login(mb, S.base, 'admin@test.org', 'Admin2026pw'); await mb.goto(S.base + '/#incidents'); await mb.waitForSelector('.toptitle');
+  await mb.evaluate(() => window.scrollTo(0, 400)); await mb.waitForTimeout(300);
+  const tb = await mb.evaluate(() => ({ top: document.querySelector('.top').getBoundingClientRect().top, t: document.querySelector('.toptitle').textContent }));
+  check('phone: top bar stays at the top after scrolling and names the page', tb.top === 0 && /Incidents/.test(tb.t), JSON.stringify(tb));
+  check('phone: incident list scrolls inside its card', await mb.evaluate(() => { const t = document.querySelector('.tscroll'); return getComputedStyle(t).overflowY === 'auto'; }));
+  check('manifest allows rotation', !/portrait/.test(await (await fetch(S.base + '/manifest.webmanifest')).text()));
+  const tb2 = await B.open(S.base, { viewport: { width: 1000, height: 700 } }); await login(tb2.page, S.base, 'admin@test.org', 'Admin2026pw');
+  await tb2.page.click('.top .menu'); await tb2.page.waitForTimeout(300);
+  check('tablet: menu opens full with labels', await tb2.page.isVisible('.side.open .nitem span >> nth=0'));
   const all = [...A.errs, ...R.errs, ...R2.errs].filter((e) => !/eolocation/.test(e));
   check('no page errors', all.length === 0, all.join(' | ').slice(0, 600));
   console.log(bad ? 'FAILED ' + bad : 'ALL TURN 12 OK'); process.exit(bad ? 1 : 0);

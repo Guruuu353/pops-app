@@ -49,7 +49,7 @@ const buildIndex=({patrols=[],incidents=[],people=[],boats=[],role,me})=>{
 };
 const SEARCH_KINDS={patrol:'Patrols',incident:'Incidents',person:'People involved',vessel:'Vessels caught',staff:'Staff & users',boat:'Boats'};
 const runSearch=(index,q,kind)=>{
- const tok=_lc(q).split(/\s+/).filter(Boolean);if(!tok.length)return [];
+ const tok=_lc(q).split(/\s+/).filter(Boolean);if(!tok.length||tok.join('').length<2)return [];
  return index.filter(x=>(!kind||kind==='all'||x.kind===kind)&&tok.every(t=>x.hay.includes(t))).map(x=>({...x,why:x.pairs.filter(p=>p[0]!=='Reference'&&tok.some(t=>_lc(p[1]).includes(t))).slice(0,3)}));
 };
 const Mark=({text,q})=>{
@@ -69,14 +69,15 @@ const SearchPage=()=>{
  const open=r=>{if(r.kind==='patrol')openAt('patrols',r.id);else if(r.kind==='incident')openAt('incidents',r.id);else if(r.kind==='staff')openAt('staff',r.id);else if(r.kind==='boat')go('boats');else setQ(r.q);};
  const kinds=[['all','Everything'],...Object.keys(SEARCH_KINDS).filter(k=>role==='admin'||!['staff','boat'].includes(k)).map(k=>[k,SEARCH_KINDS[k]])];
  return html`<div><${PageHead} title="Search" sub=${role==='admin'?'Find any record fast: names, ID numbers, phone numbers, boat and vessel names, references':'Find your own patrols and incidents: names, ID numbers, boat and vessel names, references'}/>
- <${Card}><div className="toolbar"><div className="search wide-search"><${Icon} n="search" s=${16}/><input id="gs-q" autoFocus aria-label="Search all records" placeholder="Type a name, ID number, phone, boat or vessel name, patrol or incident reference" value=${q} onChange=${e=>setQ(e.target.value)}/>${q&&html`<button type="button" className="link" onClick=${()=>setQ('')} aria-label="Clear search">Clear</button>`}</div>
+ <${Card} className="scrollcard"><div className="toolbar sticky-tools"><div className="search wide-search"><${Icon} n="search" s=${16}/><input id="gs-q" autoFocus aria-label="Search all records" placeholder="Type a name, ID number, phone, boat or vessel name, patrol or incident reference" value=${q} onChange=${e=>setQ(e.target.value)}/>${q&&html`<button type="button" className="link" onClick=${()=>setQ('')} aria-label="Clear search">Clear</button>`}</div>
  <div className="chips">${kinds.map(k=>html`<button type="button" key=${k[0]} className=${'fchip '+(kind===k[0]?'on':'')} onClick=${()=>setKind(k[0])}>${k[1]}</button>`)}</div></div>
- ${!q.trim()&&html`<p className="muted">Several words narrow the search: for example <b>Hassan 1234</b> or <b>Pate boat</b>. Tap a person or a vessel to see every record they appear in.</p>`}
- ${q.trim()&&!res.length&&html`<p className="muted" id="gs-none">Nothing matches “${q}”.</p>`}
+ <div className="scrollbody">
+ ${!q.trim()&&html`<p className="muted">Type at least 2 letters or digits. Several words narrow the search: for example <b>Hassan 1234</b> or <b>Pate boat</b>. Tap a person or a vessel to see every record they appear in.</p>`}
+ ${q.trim().length>1&&!res.length&&html`<p className="muted" id="gs-none">Nothing matches “${q}”.</p>`}
  ${groups.map(([k,rows])=>{const lim=more[k]?200:8;return html`<div key=${k} className="sgroup"><h3 className="mini-h">${SEARCH_KINDS[k]} (${rows.length})</h3>
-  <ul className="sres">${rows.slice(0,lim).map(r=>html`<li key=${r.kind+r.id}><button type="button" className="sbtn" onClick=${()=>open(r)}><span className="s1"><b><${Mark} text=${r.title} q=${q}/></b><small><${Mark} text=${r.sub} q=${q}/></small>${r.why.length>0&&html`<span className="swhy">${r.why.map((w,i)=>html`<span key=${i}>${w[0]}: <${Mark} text=${w[1]} q=${q}/></span>`)}</span>`}</span><span className="s2">${r.kind==='person'||r.kind==='vessel'?'Show records':'Open'}</span></button></li>`)}</ul>
+  <ul className="sres">${rows.slice(0,lim).map(r=>html`<li key=${r.kind+r.id}><button type="button" className="sritem" onClick=${()=>open(r)}><span className="sr1"><b><${Mark} text=${r.title} q=${q}/></b><small><${Mark} text=${r.sub} q=${q}/></small>${r.why.length>0&&html`<span className="swhy">${r.why.map((w,i)=>html`<span key=${i}>${w[0]}: <${Mark} text=${w[1]} q=${q}/></span>`)}</span>`}</span><span className="sr2">${r.kind==='person'||r.kind==='vessel'?'Show records':'Open'}</span></button></li>`)}</ul>
   ${rows.length>lim&&html`<button type="button" className="btn small" onClick=${()=>setMore(o=>({...o,[k]:true}))}>Show all ${rows.length}</button>`}</div>`;})}
- </${Card}></div>`;
+ </div></${Card}></div>`;
 };
 
 /* phone: the Search tab of the ranger field app */
@@ -91,7 +92,7 @@ const FieldSearch=({t,onPatrol})=>{
   <div className="fa-search"><${Icon} n="search" s=${18}/><input id="fs-q" type="search" aria-label=${t('search')} placeholder=${t('searchPh')} value=${q} onChange=${e=>setQ(e.target.value)}/></div>
   <div className="chips fa-chips">${[['all',t('all')],['patrol',t('patrolsT')],['incident',t('incT')],['person',t('peopleT')],['vessel',t('vesselsT')]].map(k=>html`<button type="button" key=${k[0]} className=${'fchip '+(kind===k[0]?'on':'')} onClick=${()=>setKind(k[0])}>${k[1]}</button>`)}</div>
   ${!q.trim()&&html`<p className="muted small">${t('searchHelp')}</p>`}
-  ${q.trim()&&!res.length&&html`<p className="muted small">${t('noMatch')}</p>`}
+  ${q.trim().length>1&&!res.length&&html`<p className="muted small">${t('noMatch')}</p>`}
   ${res.map(r=>html`<div key=${r.kind+r.id} className="arow tap srow" role="button" tabIndex="0" onClick=${()=>{if(r.kind==='patrol')onPatrol(r.id);else if(r.kind==='incident')setEx(ex===r.id?null:r.id);else setQ(r.q);}}><span><b><${Mark} text=${r.title} q=${q}/></b><small><${Mark} text=${r.sub} q=${q}/></small>${r.why.map((w,i)=>html`<small key=${i}>${w[0]}: <${Mark} text=${w[1]} q=${q}/></small>`)}
    ${r.kind==='incident'&&ex===r.id&&inc&&html`<span className="sdet"><small>${inc.desc}</small>${(inc.personsList||[]).map((p,i)=>html`<small key=${i}>${t('persons2')}: ${p.name}${p.id?' · ID '+p.id:''}${p.phone?' · '+p.phone:''}</small>`)}${cleanVes(inc.vesselsList).map((v,i)=>html`<small key=${i}>${t('vessels')}: ${v.name}${v.id?' · ID '+v.id:''}</small>`)}</span>`}</span><${Chip} t=${r.kind==='patrol'?(((patrols.find(p=>p.id===r.id)||{}).status)||'Patrol'):r.kind==='incident'?t('incT'):r.kind==='person'?t('peopleT'):t('vesselsT')}/></div>`)}</div>`;
 };

@@ -353,10 +353,16 @@ body:has(.fieldshell){padding:0}body:has(.fieldshell)::before{background:var(--s
 /* ---------- tablet rail and large screens ---------- */
 @media (min-width:901px) and (max-width:1180px){
  .app{grid-template-columns:72px minmax(0,1fr)}
- .brand div,.nitem span,.ngroup h3,.me div,.nitem .ico:nth-child(3){display:none}
- .brand{justify-content:center;padding:16px 8px 12px}.nitem{justify-content:center;padding:10px}.me{justify-content:center}
+ .top .menu{display:inline-grid}
+ .side:not(.open) .brand div,.side:not(.open) .nitem span,.side:not(.open) .ngroup h3,.side:not(.open) .me div,.side:not(.open) .nitem .ico:nth-child(3){display:none}
+ .side:not(.open) .brand{justify-content:center;padding:16px 8px 12px}.side:not(.open) .nitem{justify-content:center;padding:10px}.side:not(.open) .me{justify-content:center}
  .ngroup+.ngroup{border-top:1px solid var(--nav-2);margin-top:6px;padding-top:6px}.side nav{padding:4px 8px}
+ /* the menu opens over the page at full width, and closes when a page is chosen */
+ .side.open{position:fixed;left:12px;top:12px;bottom:12px;height:auto;width:290px;z-index:100;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+ .scrim{display:block;position:fixed;inset:0;background:rgba(5,20,25,.4);z-index:95}
 }
+.navtip{position:fixed;left:84px;z-index:300;background:#06161b;color:#fff;border:1px solid #2a4a53;padding:5px 10px;border-radius:8px;font:600 12.5px var(--font-b);white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+@media (max-width:900px),(min-width:1181px){.navtip{display:none}}
 @media (min-width:1180px){.grid2.lead{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
 @media (min-width:1700px){
  body{font-size:15px}.app{grid-template-columns:284px minmax(0,1fr);gap:24px}.pagehead h1{font-size:32px}
@@ -693,9 +699,9 @@ div:has(>.gm-toolbtn)>.gm-leg{top:106px}
 /* ---- search, vessels caught ---- */
 .wide-search{flex:1 1 360px}.wide-search input{flex:1;min-width:0}
 .sgroup{margin-top:18px}.sres{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
-.sbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;padding:10px 14px;cursor:pointer}
-.sbtn:hover,.sbtn:focus-visible{border-color:var(--brand);outline:none}
-.sbtn .s1{display:grid;gap:2px;min-width:0}.sbtn small{color:var(--muted);font-size:12.5px}.sbtn .s2{flex:none;font-size:12.5px;font-weight:600;color:var(--brand)}
+.sritem{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;padding:10px 14px;cursor:pointer}
+.sritem:hover,.sritem:focus-visible{border-color:var(--brand);outline:none}
+.sritem .sr1{display:grid;gap:2px;min-width:0}.sritem small{color:var(--muted);font-size:12.5px}.sritem .sr2{flex:none;font-size:12.5px;font-weight:600;color:var(--brand)}
 .swhy{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink-2)}
 mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 .vesrows{border:1px dashed var(--line);border-radius:10px;padding:8px 10px}.vesrows .mini-h{margin:0 0 4px}
@@ -714,4 +720,44 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
  .card>div>.tscroll,.card .tscroll{max-height:calc(100vh - 190px);min-height:260px;overflow:auto;border-bottom:1px solid var(--line-2)}
  .tscroll .tbl thead th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:0 1px 0 var(--line)}
  .tscroll .tbl{border-collapse:separate;border-spacing:0}
+}
+
+/* ---- search results and cards that scroll inside ---- */
+.sresults{display:grid;gap:8px}
+.sritem{align-items:flex-start;line-height:1.35;height:auto;min-height:0;overflow:visible}
+.sritem .sr1{display:grid;gap:3px}.sritem .sr1>b{overflow-wrap:anywhere}.sritem .sr1>small{overflow-wrap:anywhere}
+.scrollcard{display:flex;flex-direction:column;max-height:calc(100dvh - 160px)}
+.scrollcard>.card-b{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.scrollcard .scrollbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px}
+.sticky-tools{flex:none}
+.sgroup:first-child{margin-top:4px}
+.sgroup .mini-h{position:sticky;top:0;background:var(--surface);padding:6px 0;margin:0;z-index:1}
+
+/* ---- phones and small tablets: the top bar stays, and long lists scroll inside their card ---- */
+@media (max-width:900px){
+ .main{overflow-x:clip!important}
+ .top{flex-wrap:nowrap;gap:8px;padding:8px 0;margin:0;border-bottom:1px solid var(--line-2);z-index:60}
+ .top .menu{flex:none}
+ .toptitle{display:block;flex:1 1 auto;min-width:0;font:700 15px var(--font-b);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .topr{flex:none;flex-wrap:nowrap;gap:6px}
+ .topr .shareloc .btn{padding:0 10px;min-width:40px}.topr .shareloc .lbl{display:none}
+ .topr .chip.chipb{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .topr .btn.primary.small{white-space:nowrap}
+ :root{--topH:62px}
+}
+@media (min-width:901px){.toptitle{display:none}}
+@media (max-width:700px){
+ .scrollcard{max-height:calc(100dvh - var(--topH,62px) - 14px)}
+ /* a card holding a list: its search, filters and export buttons stay put, only the records move */
+ .card:has(>.card-b>div>.tscroll){display:flex;flex-direction:column;max-height:calc(100dvh - var(--topH,62px) - 14px);overflow:hidden}
+ .card:has(>.card-b>div>.tscroll)>.card-b{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ .card:has(>.card-b>div>.tscroll)>.card-b>*{flex:none}
+ .card:has(>.card-b>div>.tscroll)>.card-b>div:has(>.tscroll){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ .card:has(>.card-b>div>.tscroll) .tscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:6px;padding-bottom:8px}
+ .main{scroll-padding-top:var(--topH,62px)}
+}
+@media (max-width:700px){
+ .card:has(>.card-b>div>.tscroll),.scrollcard{position:sticky;top:calc(var(--topH,62px) + 6px)}
+ .sticky-tools .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;max-width:100%}.sticky-tools .chips .fchip{flex:none}
+ .scrollcard{max-height:calc(100dvh - var(--topH,62px) - 20px)}
 }
