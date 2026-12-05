@@ -128,7 +128,7 @@ const App=()=>{
    LOOK.infringements=lk.infringements;LOOK.fees=lk.fees;LOOK.rangers=lk.rangers;LOOK.coxswains=lk.coxswains||[];LOOK.bmu=lk.bmu;LOOK.today=lk.today;try{const z=await api('GET','/zones');ZONES_API.length=0;ZONES_API.push(...z.zones);applyZones(z.zones);applyPlaces(z.landmarks);LOOK.bmu=z.bmu||lk.bmu;}catch(e){}
    applyDocs(docs);cacheSave('docs-'+user.id,docs);cacheSave('look-'+user.id,{lk,room:LOOK.bmu});
    if(['admin','board'].includes(user.role)){try{setPeople((await api('GET','/users')).users);}catch(e){}}
-   if(user.role==='admin'){try{setAudit((await api('GET','/audit?limit=300')).audit.map(a=>[(a.ts||'').replace('T',' ').slice(0,16),a.user_name||'',String(a.action||'').replace(/_/g,' '),a.entity||'',a.entity_id||'']));}catch(e){}}
+   if(user.role==='admin'){try{setAudit((await api('GET','/audit?limit=300')).audit.map(a=>[localDT(a.ts),a.user_name||'',String(a.action||'').replace(/_/g,' '),a.entity||'',a.entity_id||'']));}catch(e){}}
    setReady(true);
   }catch(e){
    /* no signal: open with the last copy kept on this phone, plus anything still waiting to be sent */

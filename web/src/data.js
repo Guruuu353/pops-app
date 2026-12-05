@@ -9,6 +9,7 @@ const useApp=()=>useContext(Ctx);
 const KES=n=>'KES '+Math.round(n).toLocaleString('en-US');
 const KESk=n=>n>=1e6?'KES '+(n/1e6).toFixed(2)+'M':n>=1e4?'KES '+(n/1e3).toFixed(1)+'k':KES(n);
 const pad=n=>String(n).padStart(2,'0');
+const localDT=(s,dateOnly)=>{if(!s)return '';const d=new Date(s);if(isNaN(d))return String(s).replace('T',' ').slice(0,16);const ymd=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());return dateOnly?ymd:ymd+' '+((d.getHours()%12)||12)+':'+pad(d.getMinutes())+' '+(d.getHours()<12?'AM':'PM');};
 const stamp=(d=new Date())=>`${pad(d.getDate())} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]} ${d.getFullYear()}, ${(d.getHours()%12)||12}:${pad(d.getMinutes())} ${d.getHours()<12?'AM':'PM'}`;
 
 /* ---------- Iweni LMMA coordinates, exactly as supplied by the client ---------- */

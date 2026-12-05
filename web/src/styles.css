@@ -537,9 +537,9 @@ label.btn.disabled{opacity:.6;pointer-events:none}
 .sosov{position:fixed;inset:0;z-index:300;background:rgba(10,18,28,.72);display:flex;align-items:flex-end;justify-content:center}
 .sosbox{background:var(--surface);width:min(520px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 24px;display:grid;gap:10px}
 .sosbox h2{margin:0;color:#c0262d}.sosgo{background:#c0262d!important;color:#fff!important;border-color:#c0262d!important;font-size:18px}
-.sosstat{border-radius:12px;padding:12px;background:#fdecec;border:1px solid #f0b4b4}.sosstat.Acknowledged{background:#fff6e0;border-color:#e8cf8c}.sosstat.Resolved{background:#e6f5ec;border-color:#a8d5b8}
+.sosstat{border-radius:12px;padding:12px;background:var(--crit-soft);color:var(--ink);border:1px solid var(--crit)}.sosstat b,.sosstat p,.sosstat small,.sosstat span{color:var(--ink)}.sosstat.Acknowledged{background:var(--warn-soft);border-color:var(--warn)}.sosstat.Resolved{background:var(--good-soft);border-color:var(--good)}
 .where{border-radius:12px;padding:10px 12px;display:grid;gap:2px;border:1px solid var(--line)}.where small{color:var(--ink-2)}.where b{font-size:17px}.where span{font-size:12.5px;color:var(--ink-2)}
-.where.in{background:#e6f5ec;border-color:#a8d5b8}.where.out{background:#fff6e0;border-color:#e8cf8c}.where.slim{display:flex;gap:8px;align-items:center;margin-inline:16px;padding:6px 10px}.where.slim b{font-size:14px}
+.where.in{background:var(--good-soft);border-color:var(--good);color:var(--ink)}.where.out{background:var(--warn-soft);border-color:var(--warn);color:var(--ink)}.where.slim{display:flex;gap:8px;align-items:center;margin-inline:16px;padding:6px 10px}.where.slim b{font-size:14px}
 a.big{display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
 
 /* notifications panel: fixed so it is never clipped, full width on phones */
@@ -764,3 +764,24 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
  .side.open .sidefoot{padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
  .side.open nav{flex:1 1 auto;min-height:0;overflow-y:auto}
 }
+
+/* ---- turn 13: Swahili header, settings rows, roles on phones, SOS colours ---- */
+.fa-top{min-width:0}.fa-brand{min-width:0;flex:0 1 auto}.fa-brand .bt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fa-st{min-width:0;flex:0 1 auto}.netpill{white-space:nowrap;flex:none}.syncpill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:120px}
+.fa-nav button{min-width:0;padding:0 2px;overflow:hidden}
+@media (max-width:420px){.fa-top{padding-inline:10px;gap:6px}.fa-brand{font-size:14px;gap:6px}.netpill .lbl{display:none}.netpill{padding:5px 8px}.syncpill{max-width:96px;font-size:10.5px;padding:3px 8px}.sosbtn{padding:8px 12px}.fa-nav button{font-size:10.5px}}
+@media (max-width:350px){.fa-brand .bt{display:none}}
+.mx-one{display:none}.mxl{list-style:none;padding:0;margin:10px 0 0;display:grid}.mxl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line-2)}
+@media (max-width:700px){
+ .mx-one{display:block}.mx-one select{width:100%;margin-top:4px}.mx-wide{display:none!important}
+ .sharelist li{flex-direction:column;align-items:stretch;gap:8px}
+ .sharelist li>*{min-width:0;max-width:100%}.sharelist li>span:first-child{flex:none}
+ .sharelist li input,.sharelist li select{width:100%;max-width:100%}
+ .modesw.compact{justify-items:stretch;text-align:left}.modesw .seg{max-width:none;width:100%}.modesw .segb,.seg .segb{min-width:0;white-space:normal;line-height:1.2}
+ .card,.grid2>*{min-width:0}
+ .card .tscroll.mx-wide{max-height:none}
+}
+.fa .mp .form,.fa .mp-form,.mp-form{grid-template-columns:minmax(0,1fr)!important}.mp-form>*,.fa-form>*,.mp-form .field,.mp-form .wide{min-width:0;max-width:100%}.mp-form p,.fa-form p{overflow-wrap:anywhere}
+.tm12{width:100%;min-width:0}.tm12 select{padding-inline:8px}
+.fa-form,.fa-pad,.fa-form.mp{min-width:0;overflow-x:clip}
+@media (max-width:420px){.fa-brand .bt{display:none}.syncpill{max-width:130px}}
