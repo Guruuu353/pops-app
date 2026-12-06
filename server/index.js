@@ -527,7 +527,7 @@ function createApp({ dbFile, webDir, adminEmail, adminPassword }) {
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
-    res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'same-origin');
+    res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
     try {
       if (url.pathname.startsWith('/api/')) {
         const rt = routes.find((r) => r.m === req.method && r.re.test(url.pathname));

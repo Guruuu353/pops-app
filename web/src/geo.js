@@ -235,7 +235,7 @@ const GeoMap=({layers=['zones','patrols'],items=[],tracks=[],sel,onSel,points=[]
   const P=ll=>ll.map(p=>S(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ');
   const tz=Math.min(Math.round(z),TILES[base].max),sc=Math.pow(2,z-tz),n=Math.pow(2,tz),tcx=mx(view.lon,tz),tcy=my(view.lat,tz);
   const x0=Math.floor((tcx-W/2/sc)/256),x1=Math.floor((tcx+W/2/sc)/256),y0=Math.floor((tcy-H/2/sc)/256),y1=Math.floor((tcy+H/2/sc)/256);
-  const tl2=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(y<0||y>=n)continue;const wx=((x%n)+n)%n;tl2.push(html`<img key=${base+tz+'/'+x+'/'+y} className="gm-tile" alt="" draggable="false" src=${tileUrl(base,tz,wx,y)} style=${{left:(x*256-tcx)*sc+W/2,top:(y*256-tcy)*sc+H/2,width:256*sc+.6,height:256*sc+.6}} onLoad=${()=>setTl(t=>({...t,ok:t.ok+1}))} onError=${e=>{e.target.style.visibility='hidden';setTl(t=>({...t,bad:t.bad+1}));}}/>`);}
+  const tl2=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(y<0||y>=n)continue;const wx=((x%n)+n)%n;tl2.push(html`<img key=${base+tz+'/'+x+'/'+y} className="gm-tile" alt="" referrerpolicy="strict-origin-when-cross-origin" draggable="false" src=${tileUrl(base,tz,wx,y)} style=${{left:(x*256-tcx)*sc+W/2,top:(y*256-tcy)*sc+H/2,width:256*sc+.6,height:256*sc+.6}} onLoad=${()=>setTl(t=>({...t,ok:t.ok+1}))} onError=${e=>{e.target.style.visibility='hidden';setTl(t=>({...t,bad:t.bad+1}));}}/>`);}
   /* graticule, labels kept clear of the controls and the scale bar */
   const degPx=WORLD(z)/360;const stepUse=niceDeg.filter(d=>d*degPx>=110).pop()||(degPx*niceDeg[0]<110?niceDeg[0]:niceDeg[niceDeg.length-1]);
   const west=lonOf(cxw-W/2,z),east=lonOf(cxw+W/2,z),north=latOf(cyw-H/2,z),south=latOf(cyw+H/2,z);

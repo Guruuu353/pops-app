@@ -34,6 +34,16 @@ const GUIDE=[
   'Tourism and Finance are one place. Visitor entries show their guests, nationality, activity and boats.',
   'Prices can be per person, per group or per boat (speedboat, dhow, power boat). The Super Admin or the Tourism and Finance Officer sets the amounts in Prices.',
   'Reconcile a payment and it is sent to the Board Chairperson as a finance entry. The person who made the entry cannot approve it.']],
+ ['cox','Coxswain: recording and verifying boat trips',[
+  'Open Boats and Equipment and pick your boat. Tap Add log entry to record a trip. A trip is made of legs. Out and back is two legs: Outward (from the base to the destination) and Return (back to the base).',
+  'For each leg enter From, To, the time you left and the time you reached. Tap Add another leg for a stop on the way or a longer trip, and the leg with the extra stop keeps its own times.',
+  'Boat hours are counted per leg, from the time you left to the time you reached. The waiting time at the destination is shown but is not counted as running time.',
+  'If the boat has hour meters, type the meter reading at the end of the trip (last leg). POps checks it is not lower than the previous reading and updates the engine hours. If there is no meter, leave it empty and POps adds the leg run time.',
+  'Save as draft keeps the entry without changing engine hours. Submit entry counts as your check of the trip and updates the hours.',
+  'Log setup lets you choose out and back or one way as the starting layout, the home base, the landing sites that appear as suggestions, and whether to ask for refuel and defects.',
+  'A patrol that used your boat and has legs written on it appears under Trips from patrols. Tap Review and add, check the legs and times against what really happened, correct them and submit. The patrol then shows Verified by your name.',
+  'Records that were typed from paper or imported count as reported hours until verified. They never raise an Overworked warning on their own. Hours from GPS, the hour meter or legs you verified are measured hours.',
+  'Print or export the weekly vessel log as PDF or CSV. Each row says Leg 1 of 2 and so on, so the paper sheet matches the app.']],
  ['notes','Notifications',[
   'The bell opens a panel that stays in view on phones. Tap an item to open the patrol, incident, boat or approval it is about.',
   'Mark all read quietly removes ordinary items. SOS alerts stay until resolved.']]

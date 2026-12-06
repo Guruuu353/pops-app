@@ -785,3 +785,33 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 .tm12{width:100%;min-width:0}.tm12 select{padding-inline:8px}
 .fa-form,.fa-pad,.fa-form.mp{min-width:0;overflow-x:clip}
 @media (max-width:420px){.fa-brand .bt{display:none}.syncpill{max-width:130px}}
+
+/* ---- turn 15: forms fit small screens, globe and live-map controls, footers ---- */
+.drawer-b{overflow-x:hidden}.drawer-b>*,.modal-b>*{min-width:0;max-width:100%}
+.pp-wrap{min-width:0;max-width:100%;position:relative}
+.pp-fit{display:none;font-size:12px;color:var(--ink-2);margin:0 0 6px}
+@media (max-width:900px){.pp-fit{display:block}}
+.form-foot{flex-wrap:wrap}.form-foot>*{flex:0 1 auto}
+.drawer>footer{flex-wrap:wrap}
+@media (max-width:700px){
+ .form-foot>*{flex:1 1 140px}.drawer>footer>*,.drawer>footer .btnrow{flex:1 1 auto}.drawer>footer .btnrow{display:flex;gap:8px;flex-wrap:wrap}.drawer>footer .btnrow>*{flex:1 1 auto}
+ .globe-top{right:64px}.globe-top .gm-pill{padding:8px 12px;font-size:13px}
+ .globe-hint{bottom:138px;right:10px}.globe-card{margin-right:0;bottom:138px}
+ .gm-livebtn{right:62px;top:58px;left:auto}
+}
+@media print{.paper{zoom:1!important}}#printroot .paper{zoom:1!important}
+
+/* turn 16: trip legs editor */
+.legs{grid-column:1/-1;display:grid;gap:10px}
+.leg{border:1px solid var(--line,#d9dfe3);border-radius:10px;padding:10px;background:var(--card,#fff)}
+.leg-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.leg-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.leg-w{font-size:.85em;opacity:.8;margin-top:6px}
+
+/* turn 16: drawer forms grid items may shrink; sub-tabs scroll */
+.pforms{grid-template-columns:minmax(0,1fr)}
+.pforms>*{min-width:0;max-width:100%}
+.pforms .tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+.pforms .tabs>*{flex:0 0 auto}
+.drawer-b .tabs{overflow-x:auto;flex-wrap:nowrap}
+.drawer-b .tabs>*{flex:0 0 auto}

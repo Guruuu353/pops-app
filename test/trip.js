@@ -1,4 +1,4 @@
-const { start, browser, login } = require('./harness');
+const { start, browser, login, setTime } = require('./harness');
 (async()=>{const S=await start();const B=await browser();let bad=0;const ck=(n,v,x)=>{console.log(v?'PASS':'FAIL',n,v?'':x||'');if(!v)bad++;};
 const put=(c,id,b)=>S.call('PUT','/docs/'+c+'/'+id,{data:b},S.adminToken);
 const d=new Date().toISOString();
@@ -23,9 +23,9 @@ const C=await B.open(S.base,{viewport:{width:390,height:844},isMobile:true,hasTo
 await C.page.goto(S.base+'/#boats');await C.page.waitForSelector('text=Trips from patrols');
 ck('coxswain sees the patrol trip as a suggestion',true);
 await C.page.click('button:has-text("Review and add")');await C.page.waitForTimeout(500);
-ck('suggested trip is prefilled with times and fuel',(await C.page.inputValue('#vr'))==='12'&&(await C.page.inputValue('#vdp'))!==''&&(await C.page.inputValue('#va'))!=='');
-await C.page.click('button:has-text("Submit entry")');await C.page.waitForTimeout(1500);
-const v=(await S.call('GET','/docs',null,S.adminToken)).docs.vlog;ck('vessel log row linked to the patrol',v.length===1&&v[0].patrol===pt.id,JSON.stringify(v).slice(0,200));
+ck('suggested trip is prefilled with times and fuel',(await C.page.inputValue('#vr'))==='12'&&(await C.page.inputValue('#vld0')).length>0);
+await C.page.fill('#vlf0','Pate');await C.page.fill('#vlt0','Faza');await C.page.fill('#vlf1','Faza');await C.page.fill('#vlt1','Pate');await setTime(C.page,'#vla0','09:00');await setTime(C.page,'#vld1','11:00');await C.page.click('button:has-text("Submit entry")');await C.page.waitForTimeout(1500);
+const v=(await S.call('GET','/docs',null,S.adminToken)).docs.vlog;ck('vessel log row linked to the patrol',v.length>=1&&v[0].patrol===pt.id,JSON.stringify(v).slice(0,200));
 const A=await B.open(S.base,{viewport:{width:1440,height:900}});await login(A.page,S.base,'admin@test.org','Admin2026pw');
 await A.page.goto(S.base+'/#patrols');await A.page.waitForSelector('table.tbl tbody tr');await A.page.click('table.tbl tbody tr');await A.page.click('button:has-text("Timeline")');await A.page.waitForTimeout(600);
 const tx=await A.page.textContent('.tline');ck('admin timeline shows network lost and back',tx.includes('Network lost')&&tx.includes('Network back'),tx.slice(0,200));

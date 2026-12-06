@@ -1,0 +1,33 @@
+// Turn 14: boats. Reported trip times are not "overworked", trips open their patrol, engines and history can be fixed
+const { start, browser, login } = require('./harness');
+(async () => {
+  const S = await start(); const B = await browser(); let bad = 0;
+  const check = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' :: ' + (x || ''))); if (!c) bad++; };
+  const iso = (d) => { const x = new Date(Date.now() - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  for (let i = 1; i <= 8; i++) await S.call('PUT', '/docs/patrols/PT-IMP' + i, { data: { id: 'PT-IMP' + i, iso: iso(i), date: iso(i), leader: 'User ranger', rangers: ['User ranger'], status: 'Completed', boat: 'Test Boat', start: '08:00', end: '14:00', area: 'Pate', manual: true } }, S.adminToken);
+  const A = await B.open(S.base, { viewport: { width: 1440, height: 900 } }); const p = A.page;
+  await login(p, S.base, 'admin@test.org', 'Admin2026pw');
+  await p.goto(S.base + '/#boats'); await p.waitForSelector('button:has-text("Add boat")');
+  await p.click('button:has-text("Add boat")'); await p.fill('#abn', 'Test Boat'); await p.fill('#abh1', '1.8'); await p.click('.modal button:has-text("Add boat")'); await p.waitForTimeout(800);
+  let body = await p.textContent('body');
+  check('48 h of reported trip times is not called overworked', !body.includes('Overworked') && body.includes('Reported, not measured'), body.includes('Overworked') ? 'Overworked shown' : 'no reported notice');
+  check('hours say they are reported, distance and fuel show a dash', body.includes('Reported trip times, not measured') && body.includes('No GPS route recorded'));
+  await p.click('#boat-allpat'); await p.waitForSelector('#pat-boatf'); await p.waitForTimeout(500);
+  check('open all patrols filters by the boat', (await p.locator('.tbl tbody tr').count()) === 8 && (await p.textContent('#pat-boatf')).includes('Test Boat'));
+  await p.goBack().catch(() => {}); await p.goto(S.base + '/#boats'); await p.waitForTimeout(600);
+  await p.click('.tbl tbody tr >> nth=0'); await p.waitForTimeout(600);
+  check('tapping a trip opens that patrol', /^PT-IMP\d/.test((await p.locator('.drawer h2, .drawer .dr-title, [role=dialog] h2').first().innerText().catch(() => '')) || (await p.textContent('body')).match(/PT-IMP\d/)[0]));
+  await p.goto(S.base + '/#boats'); await p.waitForSelector('button:has-text("Edit engine")');
+  await p.click('button:has-text("Edit engine")'); await p.fill('#egh', '12.5'); await p.fill('#ega', '2'); await p.click('#eg-save'); await p.waitForTimeout(600);
+  body = await p.textContent('body'); check('edit engine corrects hours', body.includes('12.5') && body.includes('10.5'));
+  await p.click('#bt-reset'); await p.fill('#rsE1', '0'); p.once('dialog', (d) => d.accept()); await p.click('#rs-go'); await p.waitForTimeout(700);
+  body = await p.textContent('body'); check('reset clears history and sets the meter', body.includes('History cleared and meter set'));
+  await p.click('button:has-text("Boat settings")'); await p.fill('#bsn', 'Renamed Boat'); await p.click('.modal button:has-text("Save")'); await p.waitForTimeout(800);
+  const pats = (await S.call('GET', '/docs', null, S.adminToken)).docs.patrols || [];
+  check('renaming the boat renames its patrols', pats.filter((x) => x.boat === 'Renamed Boat').length === 8, pats.map((x) => x.boat).join(','));
+  for (let i = 1; i <= 8; i++) await S.call('PUT', '/docs/patrols/PT-GPS' + i, { data: { id: 'PT-GPS' + i, iso: iso(i), date: iso(i), leader: 'User ranger', rangers: ['User ranger'], status: 'Completed', boat: 'Renamed Boat', start: '08:00', end: '12:00', secs: 14400, area: 'Pate' } }, S.adminToken);
+  const A2 = await B.open(S.base, { viewport: { width: 1440, height: 900 } }); await login(A2.page, S.base, 'admin@test.org', 'Admin2026pw'); await A2.page.goto(S.base + '/#boats'); await A2.page.waitForSelector('text=Work done and fuel'); await A2.page.waitForTimeout(600);
+  check('GPS-measured heavy use is still flagged overworked', (await A2.page.textContent('body')).includes('Overworked'));
+  check('no console errors', A.errs.length === 0, A.errs.join(' / '));
+  await B.br.close(); S.server.close(); console.log(bad ? 'FAILED ' + bad : 'ALL TURN 14 OK'); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

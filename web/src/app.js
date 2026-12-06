@@ -77,6 +77,7 @@ const App=()=>{
  const [fin,setFin,loadFin]=useColl('fin',[],0,wr('fin'));
  const [tour,setTour,loadTour]=useColl('tour',[],0,wr('tour'));
  const [fleet,setFleet,loadFleet]=useColl('fleet',{},0,wr('fleet'));
+ window.FLEET_CFG=n=>((fleet[n]&&fleet[n].meta&&fleet[n].meta.logCfg)||{});
  const [vlog,setVlog,loadVlog]=useColl('vlog',[],0,wr('vlog'));
  const [projects,setProjects,loadProj]=useColl('projects',[],0,wr('projects'));
  const [work,setWork,loadWork]=useColl('projwork',[],0,wr('projwork'));
