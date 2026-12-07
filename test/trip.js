@@ -24,7 +24,7 @@ await C.page.goto(S.base+'/#boats');await C.page.waitForSelector('text=Trips fro
 ck('coxswain sees the patrol trip as a suggestion',true);
 await C.page.click('button:has-text("Review and add")');await C.page.waitForTimeout(500);
 ck('suggested trip is prefilled with times and fuel',(await C.page.inputValue('#vr'))==='12'&&(await C.page.inputValue('#vld0')).length>0);
-await C.page.fill('#vlf0','Pate');await C.page.fill('#vlt0','Faza');await C.page.fill('#vlf1','Faza');await C.page.fill('#vlt1','Pate');await setTime(C.page,'#vla0','09:00');await setTime(C.page,'#vld1','11:00');await C.page.click('button:has-text("Submit entry")');await C.page.waitForTimeout(1500);
+await C.page.fill('#vlf0','Pate');await C.page.fill('#vlt0','Faza');await C.page.fill('#vlf1','Faza');await C.page.fill('#vlt1','Pate');await setTime(C.page,'#vld0','07:00');await setTime(C.page,'#vla0','09:00');await setTime(C.page,'#vld1','11:00');await setTime(C.page,'#vla1','12:00');await C.page.click('button:has-text("Submit entry")');await C.page.waitForTimeout(1500);
 const v=(await S.call('GET','/docs',null,S.adminToken)).docs.vlog;ck('vessel log row linked to the patrol',v.length>=1&&v[0].patrol===pt.id,JSON.stringify(v).slice(0,200));
 const A=await B.open(S.base,{viewport:{width:1440,height:900}});await login(A.page,S.base,'admin@test.org','Admin2026pw');
 await A.page.goto(S.base+'/#patrols');await A.page.waitForSelector('table.tbl tbody tr');await A.page.click('table.tbl tbody tr');await A.page.click('button:has-text("Timeline")');await A.page.waitForTimeout(600);
