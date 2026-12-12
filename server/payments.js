@@ -212,7 +212,7 @@ function create({ db, env = process.env, audit }) {
   }
   async function sync(rec) {
     const s = rec.status;
-    if (['success', 'reversed', 'mismatch'].includes(s)) return rec;
+    if (['success', 'reversed', 'mismatch', 'awaiting'].includes(s)) return rec;
     if (rec.method === 'cash' || rec.method === 'bank' || rec.method === 'mpesa-manual') return rec;
     if (s === 'failed' && rec.provider_status !== 'abandoned') return rec;
     if (s === 'initialized' && Date.parse(rec.created_at) < Date.now() - 1800e3) { failInit(rec.reference, 'Never started'); return find(rec.reference) || rec; }
@@ -222,14 +222,44 @@ function create({ db, env = process.env, audit }) {
   }
 
   /* ---------- manual (cash / bank / M-Pesa till) entries by staff ---------- */
+  const METHOD_WORD = { cash: 'Cash', bank: 'Bank', 'mpesa-manual': 'M-Pesa' };
+  // Cash is received in the hand, so it is receipted at once. Bank and till (paybill) money must be seen in the
+  // account first, so those entries wait as "awaiting" until finance or the administrator approves them.
   function recordManual(user, inp) {
     const method = ['cash', 'bank', 'mpesa-manual'].includes(inp.method) ? inp.method : null; if (!method) throw bad('Choose how the money was received.');
+    const code = cleanText(inp.paymentRef, 60);
+    if (code && method !== 'cash') {
+      const dup = one("SELECT receipt_no, status FROM payments WHERE lower(instrument)=lower(?) AND status IN ('success','awaiting') AND method=?", METHOD_WORD[method] + ' ref ' + code, method);
+      if (dup) throw bad('That reference was already recorded' + (dup.receipt_no ? ' (receipt ' + dup.receipt_no + ')' : ' and is waiting for approval') + '.');
+    }
+    if (method !== 'cash' && !code) throw bad('Enter the bank or M-Pesa reference so the payment can be matched to the statement.');
     const def = define({ ...inp, source: inp.source === 'fees' ? 'fees' : 'donate' }, { staff: true });
     const ref = insert(def, { email: inp.email ? emailOk(inp.email) : '', method, phone: inp.phone ? cleanText(inp.phone, 24) : '', origin: 'staff', user, projectId: inp.projectId || null, country: inp.country || null });
-    const t = now(); const code = cleanText(inp.paymentRef, 60);
-    run("UPDATE payments SET status='success',provider_status='manual',paid_at=?,verified_at=?,updated_at=?,amount_paid=expected_amount,channel=?,instrument=? WHERE reference=?", t, t, t, method, code ? ({ cash: 'Cash', bank: 'Bank', 'mpesa-manual': 'M-Pesa' }[method]) + ' ref ' + code : null, ref);
-    assignReceipt(ref, t); audit(user, 'payment_recorded', 'payment', ref, { method, amount: def.amount });
+    const t = now(); const instrument = code ? METHOD_WORD[method] + ' ref ' + code : null;
+    if (method === 'cash') {
+      run("UPDATE payments SET status='success',provider_status='manual',paid_at=?,verified_at=?,updated_at=?,amount_paid=expected_amount,channel=?,instrument=? WHERE reference=?", t, t, t, method, instrument, ref);
+      assignReceipt(ref, t); audit(user, 'payment_recorded', 'payment', ref, { method, amount: def.amount });
+    } else {
+      run("UPDATE payments SET status='awaiting',provider_status='manual',updated_at=?,channel=?,instrument=? WHERE reference=?", t, method, instrument, ref);
+      audit(user, 'payment_awaiting_approval', 'payment', ref, { method, amount: def.amount, code });
+    }
     return find(ref);
+  }
+  function approveManual(user, ref) {
+    const r = find(ref); if (!r) throw new PayError(404, 'Payment not found.');
+    if (r.status === 'success') return r;
+    if (r.status !== 'awaiting') throw bad('Only a payment that is waiting for approval can be approved.');
+    if (r.entered_by && user && String(r.entered_by) === String(user.id) && user.role !== 'admin') throw bad('Someone else must approve a payment you entered.');
+    const t = now();
+    run("UPDATE payments SET status='success',paid_at=?,verified_at=?,updated_at=?,amount_paid=expected_amount,visit_ok_at=NULL WHERE reference=? AND status='awaiting'", t, t, t, ref);
+    assignReceipt(ref, t); audit(user, 'payment_approved', 'payment', ref, {});
+    return find(ref);
+  }
+  function rejectManual(user, ref, note) {
+    const r = find(ref); if (!r) throw new PayError(404, 'Payment not found.');
+    if (r.status !== 'awaiting') throw bad('Only a payment that is waiting for approval can be declined.');
+    run("UPDATE payments SET status='failed',failure_note=?,updated_at=? WHERE reference=? AND status='awaiting'", cleanText(note, 200) || 'Declined: not found in the account.', now(), ref);
+    audit(user, 'payment_declined', 'payment', ref, { note }); return find(ref);
   }
 
   /* ---------- receipt view ---------- */
@@ -260,7 +290,7 @@ function create({ db, env = process.env, audit }) {
     if (method) { w.push('method=?'); a.push(method); }
     if (from) { w.push("date(datetime(COALESCE(paid_at,created_at),'+3 hours')) >= ?"); a.push(from); }
     if (to) { w.push("date(datetime(COALESCE(paid_at,created_at),'+3 hours')) <= ?"); a.push(to); }
-    if (text) { w.push("(lower(COALESCE(receipt_no,'')||' '||reference||' '||COALESCE(payer_name,'')||' '||COALESCE(email,'')||' '||COALESCE(phone,'')) LIKE ?)"); a.push('%' + String(text).toLowerCase() + '%'); }
+    if (text) { w.push("(lower(COALESCE(receipt_no,'')||' '||reference||' '||COALESCE(payer_name,'')||' '||COALESCE(email,'')||' '||COALESCE(phone,'')||' '||COALESCE(metadata,'')) LIKE ?)"); a.push('%' + String(text).toLowerCase() + '%'); }
     return q(`SELECT * FROM payments ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY COALESCE(paid_at,created_at) DESC LIMIT ${Math.min(+limit || 1000, 5000)}`, ...a).map(row);
   }
   function row(r) {
@@ -274,6 +304,7 @@ function create({ db, env = process.env, audit }) {
     const month = (r) => EAT(r.paid_at).toISOString().slice(0, 7);
     return { rows, total: rows.reduce((a, r) => a + r.amount, 0), count: rows.length, by_month: by(month), by_source: by((r) => r.source), by_method: by((r) => r.method_label), by_origin: by((r) => (r.origin === 'staff' ? 'Recorded by staff' : 'Website')),
       unreconciled: rows.filter((r) => !r.fin_ref).length, unverified_visits: rows.filter((r) => r.source === 'fees' && !r.visit_ok_at).length,
+      awaiting: (one("SELECT COUNT(*) c FROM payments WHERE status='awaiting'") || { c: 0 }).c,
       pending: (one("SELECT COUNT(*) c FROM payments WHERE status IN ('pending','initialized') AND created_at > ?", new Date(Date.now() - 864e5).toISOString()) || { c: 0 }).c, review: (one("SELECT COUNT(*) c FROM payments WHERE status='mismatch'") || { c: 0 }).c };
   }
 
@@ -295,6 +326,6 @@ function create({ db, env = process.env, audit }) {
     } catch (e) { log('webhook error', { type, e: e.message }); return [500, 'Temporary error']; }
   }
 
-  return { ORG, CURRENCIES, DEFAULT_CATALOG, PayError, bad, publicConfig, catalog, rates, define, startMpesa, startCard, recordManual, find, sync, view, qrSvg, pdfFor, list, report, row, webhook, rateLimit, validRef, emailOk, cleanText, siteUrl, now, todayEat, EAT, apply };
+  return { ORG, CURRENCIES, DEFAULT_CATALOG, PayError, bad, publicConfig, catalog, rates, define, startMpesa, startCard, recordManual, approveManual, rejectManual, find, sync, view, qrSvg, pdfFor, list, report, row, webhook, rateLimit, validRef, emailOk, cleanText, siteUrl, now, todayEat, EAT, apply };
 }
 module.exports = { create, DEFAULT_CATALOG, CURRENCIES, PayError };

@@ -35,6 +35,16 @@ const ampm=t=>{if(!t||!/^\d+:\d+/.test(t))return '';const a=t.split(':').map(Num
 const mask=v=>v?'•••• '+String(v).replace(/\s/g,'').slice(-3):'';
 const piiOk=(role,settings)=>['admin','ranger','fisheries'].includes(role)||(role==='bmu'&&!!(settings&&settings.piiBmu));
 const sumParts=p=>Object.values(p.parts||{}).reduce((a,b)=>a+(+b||0),0);
+/* Boat choice for a patrol: our own boats, or "Other boat" (borrowed or hired). Other boats keep a name and ID on the patrol only.
+   They never enter the vessel log, engine hours, fuel or service tracking. */
+const OTHER_BOAT='__other';
+const isOtherBoat=f=>!!f&&(!!f.boatExt||(!!f.boat&&!BOATS.some(b=>b.name===f.boat)));
+const BoatPick=({id,f,patch,label,none})=>{
+ const other=isOtherBoat(f);
+ const pick=v=>{if(v===OTHER_BOAT){patch({boat:other?f.boat:'',boatExt:true,boatId:f.boatId||''});return;}const b=BOATS.find(x=>x.name===v);const o={boat:v,boatExt:false,boatId:''};if(b&&b.cox)o.cox=b.cox;patch(o);};
+ return html`<${Field} label=${label||'Boat'} id=${id}><${Sel} id=${id} value=${other?OTHER_BOAT:(f.boat||'')} onChange=${pick} opts=${[['',none||'Not by boat'],...BOATS.map(b=>b.name),[OTHER_BOAT,'Other boat (not ours)…']]}/></${Field}>
+ ${other&&html`<${Field} label="Other boat name" id=${id+'-on'}><${Inp} id=${id+'-on'} value=${f.boat||''} onChange=${v=>patch({boat:v,boatExt:true})} placeholder="Name of the boat"/></${Field}><${Field} label="Boat ID or registration" id=${id+'-oi'}><${Inp} id=${id+'-oi'} value=${f.boatId||''} onChange=${v=>patch({boatId:v})} placeholder="Registration, sail or ID number"/></${Field}><p className="wide muted small">Not one of our boats. It is written on this patrol only and does not appear in the vessel log, engine hours or fuel tracking.</p>`}`;
+};
 const hpOf=b=>{const x=BOATS.find(k=>k.name===b);if(!x)return '';if(x.hp)return String(x.hp);const m=x.engine&&String(x.engine).match(/(\d+)\s*HP/i);return m?m[1]+' HP':'';};
 const boatType=b=>{const x=BOATS.find(k=>k.name===b);return (x&&x.type)||'';};
 const staffOf=n=>{const pool=[...(typeof PEOPLE!=='undefined'?PEOPLE:[]),...(LOOK.rangers||[]),...(LOOK.coxswains||[])];const u=pool.find(s=>s.name===n&&(s.phone||s.title||s.role))||pool.find(s=>s.name===n)||{};return {title:u.title||(ROLES[u.role]?ROLES[u.role].label:''),no:'',phone:u.phone||''};};
@@ -109,7 +119,7 @@ const Sig=({src})=>src?html`<img className="pp-sig" src=${src} alt="Signature"/>
 
 /* A patrol that was completed but found nothing is an affirmative "nil return", not a blank form */
 const nilOf=p=>!!p&&!(p.enc||[]).length&&!(p.seiz||[]).length&&!(p.obsList||[]).length&&!(p.incList||[]).length&&!(+p.inc>0)&&!(+p.obs>0)&&!String(p.observations||'').trim()&&p.status!=='Draft'&&p.status!=='Planned';
-const NilStamp=({p})=>nilOf(p)?html`<div className="pp-nil"><b>NIL RETURN</b><span>Patrol completed. No fisher checks, infringements, seizures, incidents or observations were recorded.${p.nil?' Confirmed by the patrol leader.':''}</span></div>`:null;
+const NilStamp=({p})=>nilOf(p)?html`<div className="nil-wm" aria-hidden="true">NIL RETURN<small>PATROL DONE · NOTHING RECORDED</small></div><div className="pp-nil"><b>NIL RETURN</b><span>Patrol completed. No fisher checks, infringements, seizures, incidents or observations were recorded.${p.nil?' Confirmed by the patrol leader.':''}</span></div>`:null;
 const FormCapture=({p:p0,pii})=>{const p=fillForm(p0);
  const rows=[...(p.enc||[])];while(rows.length<8)rows.push(null);
  return html`<div className="paper land" data-doc="capture"><${PapHead} form="Annex 1 · Form 1A" title="Patrol data capture form" sub="For use during patrol"/><${NilStamp} p=${p}/>

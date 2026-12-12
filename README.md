@@ -107,3 +107,14 @@ The public website used to be static pages plus a PHP backend with its own datab
 **Other fixes in this update**: map no longer repeats continents and has full screen everywhere, nil-return patrols, print preview before printing forms, reports and vessel logs, "null" removed from report tables, vessel log period taken from the entered records, and all `.com` references changed to `.org`.
 
 **Not testable without live accounts**: real Paystack/M-Pesa charges, WhatsApp opening on a phone, and SMTP delivery. Test with a Paystack test key first, then switch to the live key.
+
+## Round 2 changes
+
+- Online payments: clicking a payment opens its detail (fixed a reserved-prop bug).
+- Taking payments mirrors the public fees form. Prices come from the fee prices admin edits in Settings, and the public fees page now reads the same prices.
+- Bank, till and manual M-Pesa entries go to an "Awaiting approval" queue; an admin or finance user (not the person who entered it) approves or declines. Cash is instant. Duplicate references are blocked, and a pasted M-Pesa/bank SMS autofills the form. **Fully automatic bank/till matching needs Daraja C2B or a bank API and is not included.**
+- Verify payments: scan a receipt QR code (camera or photo), or search by receipt, name, phone or boat. The camera path needs HTTPS and was not testable offline.
+- Hours show as "2 h 05 min"; distances show metres under 1 km, then km.
+- Other boats (name + ID) on manual, planned, edited and live patrols. They never appear in the vessel log, hours, fuel or service. Boat settings and delete already exist for our boats.
+- Nil returns: stamp plus a diagonal "NIL RETURN" watermark on Form 1A and the patrol report.
+- Public site: five-star picker fixed, projects hidden until shown from the portal, cards with status and progress, project photo upload, scroll animations (off for reduced-motion).

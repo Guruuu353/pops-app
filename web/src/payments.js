@@ -1,5 +1,5 @@
 /* ============ Payments & Receipts, and the public Website module ============ */
-const PAYSTAT={success:['Paid','good'],pending:['Waiting for PIN','warn'],initialized:['Starting','warn'],failed:['Failed','crit'],reversed:['Refunded','crit'],mismatch:['Needs review','crit']};
+const PAYSTAT={awaiting:['Awaiting approval','warn'],success:['Paid','good'],pending:['Waiting for PIN','warn'],initialized:['Starting','warn'],failed:['Failed','crit'],reversed:['Refunded','crit'],mismatch:['Needs review','crit']};
 const payDT=iso=>{if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleString('en-GB',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});};
 const payAmt=(a,c)=>(c||'KES')+' '+(+a).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 const PAYCC=[['Kenya','254'],['Uganda','256'],['Tanzania','255'],['Rwanda','250'],['Burundi','257'],['Ethiopia','251'],['Somalia','252'],['South Sudan','211'],['Zambia','260'],['South Africa','27'],['Nigeria','234'],['United Kingdom','44'],['Ireland','353'],['USA / Canada','1'],['Germany','49'],['France','33'],['Italy','39'],['Spain','34'],['Netherlands','31'],['Switzerland','41'],['Sweden','46'],['UAE','971'],['India','91'],['China','86'],['Australia','61']];
@@ -23,15 +23,17 @@ const PaySend=({p,r,onSent})=>{
 };
 
 /* one payment: receipt details and the actions staff need */
-const PayDrawer=({ref,onClose,onChanged,canBook})=>{
+const PayDrawer=({pref,onClose,onChanged,canBook})=>{
  const {role,toast}=useApp();const [d,setD]=useState(null);const [err,setErr]=useState('');const [note,setNote]=useState('');
- const load=useCallback(async()=>{try{setD(await api('GET','/payments/'+encodeURIComponent(ref)));}catch(e){setErr(e.message);}},[ref]);
- useEffect(()=>{setD(null);setErr('');if(ref)load();},[ref]);
+ const load=useCallback(async()=>{try{setD(await api('GET','/payments/'+encodeURIComponent(pref)));}catch(e){setErr(e.message);}},[pref]);
+ useEffect(()=>{setD(null);setErr('');if(pref)load();},[pref]);
  useEffect(()=>{if(!d||d.payment.status!=='pending'&&d.payment.status!=='initialized')return;const t=setInterval(load,4000);return()=>clearInterval(t);},[d&&d.payment.status]);
  const p=d&&d.payment,r=d&&d.receipt;
  const confirm=async()=>{try{const o=await api('POST','/payments/'+p.reference+'/verify-visit',{note});toast(o.already?'Already confirmed':'Receipt confirmed');await load();onChanged&&onChanged();}catch(e){toast(e.message);}};
+ const approve=async()=>{try{const o=await api('POST','/payments/'+p.reference+'/approve',{});toast('Approved. Receipt '+o.payment.receipt_no);await load();onChanged&&onChanged();}catch(e){toast(e.message);}};
+ const decline=async()=>{const n=prompt('Why is it being declined?','Not found in the account');if(n===null)return;try{await api('POST','/payments/'+p.reference+'/decline',{note:n});toast('Declined');await load();onChanged&&onChanged();}catch(e){toast(e.message);}};
  const recon=async()=>{try{const o=await api('POST','/payments/'+p.reference+'/reconcile',{});toast(o.already?'Already in the ledger':'Sent to the ledger for Board approval');await load();onChanged&&onChanged();}catch(e){toast(e.message);}};
- const body=!ref?null:err?html`<${Notice} tone="warn" title="Could not open">${err}</${Notice}>`:!d?html`<p className="muted">Loading…</p>`:html`<div>
+ const body=!pref?null:err?html`<${Notice} tone="warn" title="Could not open">${err}</${Notice}>`:!d?html`<p className="muted">Loading…</p>`:html`<div>
   <div className="btnrow"><${Chip} t=${(PAYSTAT[p.status]||[p.status,'neutral'])[0]} tone=${(PAYSTAT[p.status]||[0,'neutral'])[1]}/> ${p.origin==='staff'&&html`<${Chip} t="Recorded by staff" tone="info"/>`}${p.visit_ok_at&&html`<${Chip} t="Confirmed by team" tone="good"/>`}${p.fin_ref&&html`<${Chip} t=${'In ledger '+p.fin_ref} tone="neutral"/>`}</div>
   <h3 style=${{margin:'10px 0 2px'}}>${payAmt(p.amount,p.currency)}</h3>
   ${p.original&&html`<p className="muted small">Donor chose ${payAmt(p.original.amount,p.original.currency)} at ${(+p.original.rate).toFixed(2)} KES per ${p.original.currency}</p>`}
@@ -42,77 +44,115 @@ const PayDrawer=({ref,onClose,onChanged,canBook})=>{
    ${!p.visit_ok_at&&p.source!=='fees'&&html`<div className="btnrow"><${Btn} onClick=${confirm}>Mark receipt as verified</${Btn}></div>`}
    ${canBook&&!p.fin_ref&&html`<div className="btnrow"><${Btn} kind="primary" onClick=${recon}>Send to ledger (for Board approval)</${Btn}></div>`}
    <${PaySend} p=${p} r=${r}/></div>`}
+  ${p.status==='awaiting'&&html`<div className="card" style=${{marginTop:12}}><h4>Approve this payment</h4><p className="muted small">Find ${p.instrument||'the reference'} for ${payAmt(p.amount,p.currency)} on the ${p.method==='bank'?'bank statement':'M-Pesa till statement'}. Approve only when you can see it. A receipt is then issued.</p>${canBook?html`<div className="btnrow"><${Btn} kind="primary" onClick=${approve}>I can see it. Approve and issue receipt</${Btn}><${Btn} onClick=${decline}>Not found. Decline</${Btn}></div>`:html`<p className="muted">Only administrator or finance can approve.</p>`}</div>`}
   ${p.status==='pending'&&html`<${Notice} tone="info" title="Waiting for the customer">They should see an M-Pesa prompt and enter their PIN. This screen updates by itself.</${Notice}>`}
   ${p.failure_note&&html`<${Notice} tone="warn" title="Note">${p.failure_note}</${Notice}>`}</div>`;
- return html`<${Drawer} open=${!!ref} onClose=${onClose} title=${p&&p.receipt_no?'Receipt '+p.receipt_no:'Payment'} sub=${p?payAmt(p.amount,p.currency):''} wide=${true}>${body}</${Drawer}>`;
+ return html`<${Drawer} open=${!!pref} onClose=${onClose} title=${p&&p.receipt_no?'Receipt '+p.receipt_no:'Payment'} sub=${p?payAmt(p.amount,p.currency):''} wide=${true}>${body}</${Drawer}>`;
 };
 
-/* take a payment: M-Pesa prompt to the customer's phone, or record cash / bank */
+/* take a payment: same steps as the website form (visitors, visit details, payer, how they pay) */
+const SMS_PARSE=t=>{t=String(t||'');const code=(t.match(/\b([A-Z0-9]{10})\b(?=\s*(Confirmed|confirmed))/)||t.match(/\b([A-Z]{2,3}[A-Z0-9]{7,9})\b/)||[])[1]||'';const amt=(t.match(/(?:Ksh|KES|KSh)\.?\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1];const nm=(t.match(/from\s+([A-Za-z][A-Za-z .'-]{2,40}?)\s+(?:\+?\d{9,13}|on\s)/i)||[])[1];const ph=(t.match(/(\+?254\d{9}|0[17]\d{8})/)||[])[1];return {code,amount:amt?amt.replace(/,/g,''):'',name:nm?nm.trim().replace(/\s+/g,' '):'',phone:ph||''};};
 const PayTake=({onDone,canBook})=>{
  const {toast,projects}=useApp();const [cfg,setCfg]=useState(null);
- const [mode,setMode]=useState('stk');const [src,setSrc]=useState('fees');
- const [f,setF]=useState({name:'',phone:'',email:'',boat:'',visit:isoToday(),cur:'KES',amount:'',desc:'',ref:'',method:'cash',project:''});
- const [qty,setQty]=useState({});const [busy,setBusy]=useState(false);const [cur,setCur]=useState(null);const [res,setRes]=useState(null);
+ const [how,setHow]=useState('stk');const [src,setSrc]=useState('fees');
+ const [f,setF]=useState({name:'',phone:'',email:'',boat:'',visit:isoToday(),cur:'KES',amount:'',desc:'',ref:'',project:''});
+ const [qty,setQty]=useState({});const [busy,setBusy]=useState(false);const [cur,setCur]=useState(null);const [res,setRes]=useState(null);const [sms,setSms]=useState('');
  useEffect(()=>{api('GET','/payments/catalog').then(setCfg).catch(e=>toast(e.message));},[]);
  const set=k=>v=>setF(o=>({...o,[k]:v}));
  const cats=cfg?Object.entries(cfg.catalog):[];const rate=cfg?cfg.rates.USD:130;
- const feeTotal=cats.reduce((a,[id,c])=>a+(+qty[id]||0)*(c.currency==='USD'?Math.round(c.price*rate):c.price),0);
+ const groups=[];cats.forEach(([id,c])=>{let g=groups.find(x=>x.name===c.group);if(!g){g={name:c.group,rows:[]};groups.push(g);}g.rows.push([id,c]);});
+ const kes=c=>c.currency==='USD'?Math.round(c.price*rate):c.price;
+ const feeTotal=cats.reduce((a,[id,c])=>a+(+qty[id]||0)*kes(c),0);
  const donKes=cfg?(f.cur==='KES'?Math.round(+f.amount||0):Math.round((+f.amount||0)*cfg.rates[f.cur])):0;
  const total=src==='fees'?feeTotal:donKes;
- useEffect(()=>{if(!cur||res&&res.status!=='pending')return;const t=setInterval(async()=>{try{const o=await api('GET','/payments/'+cur);setRes(o.payment);if(o.payment.status!=='pending'&&o.payment.status!=='initialized'){clearInterval(t);onDone&&onDone();}}catch(e){}},3500);return()=>clearInterval(t);},[cur,res&&res.status]);
+ const bump=(id,d)=>setQty(o=>({...o,[id]:Math.max(0,Math.min(100,(+o[id]||0)+d))}));
+ useEffect(()=>{if(!cur||!res||res.status!=='pending'&&res.status!=='initialized')return;const t=setInterval(async()=>{try{const o=await api('GET','/payments/'+cur);setRes(o.payment);if(o.payment.status!=='pending'&&o.payment.status!=='initialized'){clearInterval(t);onDone&&onDone();}}catch(e){}},3500);return()=>clearInterval(t);},[cur,res&&res.status]);
+ const readSms=()=>{const o=SMS_PARSE(sms);if(!o.code&&!o.amount){toast('Could not read that message. Type the details instead.');return;}setF(x=>({...x,ref:o.code||x.ref,name:x.name||o.name,phone:x.phone||o.phone}));if(src==='donate'&&o.amount)setF(x=>({...x,cur:'KES',amount:o.amount}));toast('Details filled in from the message. Check them.');};
  const submit=async()=>{
   if(!f.name.trim()){toast('Enter the payer’s name');return;}
   const body={source:src,payerName:f.name.trim(),phone:f.phone,email:f.email,projectId:f.project||null};
-  if(src==='fees'){const c=cats.filter(([id])=>+qty[id]>0).map(([id])=>({id,quantity:+qty[id]}));if(!c.length){toast('Choose at least one category');return;}if(!f.boat.trim()){toast('Enter the boat or vessel name');return;}Object.assign(body,{categories:JSON.stringify(c),boatName:f.boat,visitDate:f.visit});}
+  if(src==='fees'){const c=cats.filter(([id])=>+qty[id]>0).map(([id])=>({id,quantity:+qty[id]}));if(!c.length){toast('Choose at least one visitor category');return;}if(!f.boat.trim()){toast('Enter the boat or vessel name');return;}Object.assign(body,{categories:JSON.stringify(c),boatName:f.boat,visitDate:f.visit});}
   else{if(!(+f.amount>0)){toast('Enter the amount');return;}Object.assign(body,{amount:+f.amount,currency:f.cur,description:f.desc||'Donation to Patte Conservation'});}
   setBusy(true);
   try{
-   if(mode==='stk'){if(!f.phone.trim()){toast('Enter the M-Pesa number');setBusy(false);return;}const o=await api('POST','/payments/stk',body);setCur(o.reference);setRes({status:'pending',reference:o.reference,display:o.display_text});}
-   else{const o=await api('POST','/payments/manual',{...body,method:f.method,paymentRef:f.ref});setCur(o.payment.reference);setRes(o.payment);toast('Payment recorded. Receipt '+o.payment.receipt_no);onDone&&onDone();}
+   if(how==='stk'){if(!f.phone.trim()){toast('Enter the M-Pesa number');setBusy(false);return;}const o=await api('POST','/payments/stk',body);setCur(o.reference);setRes({status:'pending',reference:o.reference,display:o.display_text});}
+   else{if(how!=='cash'&&!f.ref.trim()){toast('Enter the '+(how==='bank'?'bank':'M-Pesa')+' reference');setBusy(false);return;}const o=await api('POST','/payments/manual',{...body,method:how==='till'?'mpesa-manual':how,paymentRef:f.ref});setCur(o.payment.reference);setRes(o.payment);toast(o.payment.status==='awaiting'?'Saved. Waiting for approval.':'Payment recorded. Receipt '+o.payment.receipt_no);onDone&&onDone();}
   }catch(e){toast(e.message);}
   setBusy(false);
  };
- const reset=()=>{setCur(null);setRes(null);setQty({});setF(o=>({...o,name:'',phone:'',email:'',amount:'',boat:'',desc:'',ref:''}));};
+ const reset=()=>{setCur(null);setRes(null);setQty({});setSms('');setF(o=>({...o,name:'',phone:'',email:'',amount:'',boat:'',desc:'',ref:''}));};
+ const approve=async()=>{try{const o=await api('POST','/payments/'+res.reference+'/approve',{});setRes(o.payment);toast('Approved. Receipt '+o.payment.receipt_no);onDone&&onDone();}catch(e){toast(e.message);}};
  if(!cfg)return html`<p className="muted">Loading prices…</p>`;
- if(cur&&res)return html`<div><${Card} title=${res.status==='success'?'Payment received':res.status==='pending'?'Waiting for the customer':'Payment did not go through'}>
-   ${res.status==='pending'&&html`<${Notice} tone="info" title="M-Pesa request sent">${res.display||'The customer should see an M-Pesa prompt and enter their PIN.'} This page updates by itself.</${Notice}>`}
+ if(cur&&res)return html`<div><${Card} title=${res.status==='success'?'Payment received':res.status==='awaiting'?'Waiting for approval':res.status==='pending'||res.status==='initialized'?'Waiting for the customer':'Payment did not go through'}>
+   ${(res.status==='pending'||res.status==='initialized')&&html`<${Notice} tone="info" title="M-Pesa request sent">${res.display||'The customer should see an M-Pesa prompt and enter their PIN.'} This page updates by itself.</${Notice}>`}
+   ${res.status==='awaiting'&&html`<${Notice} tone="info" title="Check the account first">Look for ${res.instrument||'the reference'} on the ${how==='bank'?'bank statement':'M-Pesa till statement'}. Approve when you see ${payAmt(res.amount,res.currency)} there. No receipt is issued until then.</${Notice}>`}
    ${res.status==='success'&&html`<p><b>${payAmt(res.amount,res.currency)}</b> received. Receipt <b>${res.receipt_no}</b>.</p>`}
    ${['failed','reversed','mismatch'].includes(res.status)&&html`<${Notice} tone="warn" title="Not completed">${res.failure_note||'The customer cancelled, the PIN was wrong or there was not enough balance.'}</${Notice}>`}
-   <div className="btnrow">${res.status==='success'&&html`<${Btn} kind="primary" onClick=${()=>payOpenPdf(res)}>Preview PDF receipt</${Btn}>`}<${Btn} onClick=${reset}>New payment</${Btn}></div>
+   <div className="btnrow">${res.status==='awaiting'&&canBook&&html`<${Btn} kind="primary" onClick=${approve}>I can see it. Approve and issue receipt</${Btn}>`}${res.status==='success'&&html`<${Btn} kind="primary" onClick=${()=>payOpenPdf(res)}>Preview PDF receipt</${Btn}>`}<${Btn} onClick=${reset}>New payment</${Btn}></div>
    ${res.status==='success'&&html`<${PaySend} p=${res}/>`}</${Card}></div>`;
- return html`<div className="grid2"><${Card} title=${mode==='stk'?'Send an M-Pesa request':'Record cash or bank payment'} sub=${mode==='stk'?'The customer gets a prompt on their phone and enters their PIN. No need to use the website form.':'For money already received. A numbered receipt is issued.'}>
-  ${canBook&&html`<${Tabs} value=${mode} onChange=${setMode} tabs=${[['stk','M-Pesa request'],['manual','Cash / bank / till']]}/>`}
-  <${Tabs} value=${src} onChange=${setSrc} tabs=${[['fees','Conservation fees'],['donate','Donation or other']]}/>
-  <div className="form">
-   <${Field} label="Payer name" id="pt-n"><${Inp} id="pt-n" value=${f.name} onChange=${set('name')}/></${Field}>
-   <${Field} label=${mode==='stk'?'M-Pesa phone (07… or 254…)':'Phone (optional)'} id="pt-p"><${Inp} id="pt-p" type="tel" value=${f.phone} onChange=${set('phone')} placeholder="0712 345 678"/></${Field}>
-   <${Field} label="Email (receipt copy, optional)" id="pt-e"><${Inp} id="pt-e" type="email" value=${f.email} onChange=${set('email')}/></${Field}>
-   ${mode==='manual'&&html`<${Field} label="Received as" id="pt-m"><${Sel} id="pt-m" value=${f.method} onChange=${set('method')} opts=${[['cash','Cash'],['bank','Bank transfer'],['mpesa-manual','M-Pesa till / paybill']]}/></${Field}><${Field} label="Bank / M-Pesa reference (optional)" id="pt-r"><${Inp} id="pt-r" value=${f.ref} onChange=${set('ref')}/></${Field}>`}
-   ${src==='fees'?html`<${Field} label="Boat / vessel" id="pt-b"><${Inp} id="pt-b" value=${f.boat} onChange=${set('boat')}/></${Field}><${Field} label="Visit date" id="pt-d"><${Inp} id="pt-d" type="date" value=${f.visit} onChange=${set('visit')}/></${Field}>`
-    :html`<${Field} label="Currency" id="pt-c"><${Sel} id="pt-c" value=${f.cur} onChange=${set('cur')} opts=${Object.keys(cfg.currencies)}/></${Field}><${Field} label=${'Amount ('+f.cur+')'} id="pt-a"><${Inp} id="pt-a" type="number" value=${f.amount} onChange=${set('amount')}/></${Field}><${Field} label="Purpose" id="pt-pp" wide=${true}><${Inp} id="pt-pp" value=${f.desc} onChange=${set('desc')} placeholder="Donation to Patte Conservation"/></${Field}>
-    ${(projects||[]).length>0&&html`<${Field} label="For project (optional)" id="pt-pr" wide=${true}><${Sel} id="pt-pr" value=${f.project} onChange=${set('project')} opts=${[['','General fund'],...(projects||[]).map(x=>[x.id,x.name])]}/></${Field}>`}`}
-  </div>
-  ${src==='fees'&&html`<div className="tscroll"><table className="tbl"><thead><tr><th>Category</th><th>Price</th><th style=${{width:90}}>Qty</th></tr></thead><tbody>${cats.map(([id,c])=>html`<tr key=${id}><td>${c.label}<small className="muted"> · ${c.group}</small></td><td>${c.currency} ${c.price.toLocaleString('en-US')}</td><td><input aria-label=${'Quantity '+c.label} type="number" min="0" max="100" value=${qty[id]||''} onChange=${e=>setQty(o=>({...o,[id]:e.target.value}))} style=${{width:70}}/></td></tr>`)}</tbody></table></div>`}
-  <p style=${{margin:'12px 0 4px',fontSize:18}}><b>Total ${KES(total)}</b>${src==='donate'&&f.cur!=='KES'&&html`<small className="muted"> · ${f.cur} ${f.amount||0} at ${cfg.rates[f.cur]} KES</small>`}${src==='fees'&&feeTotal>0&&html`<small className="muted"> · USD prices at ${rate} KES</small>`}</p>
-  <div className="btnrow"><${Btn} kind="primary" disabled=${busy||total<(src==='fees'?1:100)} onClick=${submit}>${busy?'Please wait…':mode==='stk'?'Send M-Pesa request':'Record payment and issue receipt'}</${Btn}></div></${Card}>
-  <${Card} title="How this works"><ul className="plain"><li>The amount is worked out by the server from the price list, not from this screen.</li><li>The payment appears in the website ledger and Online payments list at once, and can be sent to the ledger for Board approval.</li><li>After payment you can preview, print, WhatsApp (any country) or email the receipt.</li></ul></${Card}></div>`;
+ const HOW=[['stk','M-Pesa request','Customer gets a prompt on their phone'],...(canBook?[['cash','Cash','Receipt issued at once'],['till','M-Pesa till / paybill','Approve after you see it on the statement'],['bank','Bank transfer','Approve after you see it on the statement']]:[])];
+ return html`<div className="grid2"><div>
+  <${Card} title="1. What is being paid for" sub="Prices are the ones set in Public Website > Settings, the same as on the website.">
+   <${Tabs} value=${src} onChange=${setSrc} tabs=${[['fees','Conservation fees'],['donate','Donation or other']]}/>
+   ${src==='fees'?groups.map(g=>html`<div key=${g.name} className="paygroup"><h4>${g.name}</h4>${g.rows.map(([id,c])=>html`<div key=${id} className="payrow"><span>${c.label}<small className="muted"> ${c.currency} ${c.price.toLocaleString('en-US')}${c.currency==='USD'?' ≈ KES '+kes(c).toLocaleString('en-US'):''}</small></span><span className="stepper"><button type="button" aria-label=${'Fewer '+c.label} onClick=${()=>bump(id,-1)}>−</button><b aria-live="polite">${qty[id]||0}</b><button type="button" aria-label=${'More '+c.label} onClick=${()=>bump(id,1)}>+</button></span></div>`)}</div>`)
+   :html`<div className="form"><${Field} label="Currency" id="pt-c"><${Sel} id="pt-c" value=${f.cur} onChange=${set('cur')} opts=${Object.keys(cfg.currencies)}/></${Field}><${Field} label=${'Amount ('+f.cur+')'} id="pt-a"><${Inp} id="pt-a" type="number" value=${f.amount} onChange=${set('amount')}/></${Field}><${Field} label="Purpose" id="pt-pp" wide=${true}><${Inp} id="pt-pp" value=${f.desc} onChange=${set('desc')} placeholder="Donation to Patte Conservation"/></${Field}>${(projects||[]).length>0&&html`<${Field} label="For project (optional)" id="pt-pr" wide=${true}><${Sel} id="pt-pr" value=${f.project} onChange=${set('project')} opts=${[['','General fund'],...(projects||[]).map(x=>[x.id,x.name])]}/></${Field}>`}</div>`}</${Card}>
+  ${src==='fees'&&html`<${Card} title="2. Visit details"><div className="form"><${Field} label="Boat / vessel" id="pt-b"><${Inp} id="pt-b" value=${f.boat} onChange=${set('boat')} placeholder="Name of the boat"/></${Field}><${Field} label="Visit date" id="pt-d"><${Inp} id="pt-d" type="date" value=${f.visit} onChange=${set('visit')}/></${Field}></div></${Card}>`}
+  <${Card} title=${src==='fees'?'3. Payer details':'2. Payer details'}><div className="form"><${Field} label="Full name" id="pt-n"><${Inp} id="pt-n" value=${f.name} onChange=${set('name')}/></${Field}><${Field} label=${how==='stk'?'M-Pesa phone (07… or 254…)':'Phone (optional)'} id="pt-p"><${Inp} id="pt-p" type="tel" value=${f.phone} onChange=${set('phone')} placeholder="0712 345 678"/></${Field}><${Field} label="Email (receipt copy, optional)" id="pt-e" wide=${true}><${Inp} id="pt-e" type="email" value=${f.email} onChange=${set('email')}/></${Field}></div></${Card}></div>
+ <div><${Card} title=${src==='fees'?'4. How they pay':'3. How they pay'}>
+  <div className="howpay" role="radiogroup" aria-label="How they pay">${HOW.map(([k,t,s])=>html`<button key=${k} type="button" role="radio" aria-checked=${how===k} className=${'howbtn'+(how===k?' on':'')} onClick=${()=>setHow(k)}><b>${t}</b><small>${s}</small></button>`)}</div>
+  ${(how==='till'||how==='bank')&&html`<div style=${{marginTop:12}}><${Field} label=${how==='bank'?'Bank reference or transaction number':'M-Pesa confirmation code'} id="pt-r"><${Inp} id="pt-r" value=${f.ref} onChange=${set('ref')} placeholder=${how==='bank'?'e.g. FT26343ABCD':'e.g. QJK1ABC2DE'}/></${Field}>
+   <details className="paste"><summary>Paste the M-Pesa or bank message to fill this in</summary><textarea rows="3" value=${sms} onChange=${e=>setSms(e.target.value)} placeholder="Paste the confirmation SMS here"/><${Btn} onClick=${readSms} disabled=${!sms.trim()}>Read message</${Btn}></details>
+   <${Notice} tone="info" title="Needs approval">This is saved as waiting. Once you see the money on the ${how==='bank'?'bank statement':'till statement'}, approve it and the receipt is issued. A reference can only be used once.</${Notice}></div>`}
+  <p style=${{margin:'16px 0 4px',fontSize:20}}><b>Total ${KES(total)}</b>${src==='donate'&&f.cur!=='KES'&&html`<small className="muted"> · ${f.cur} ${f.amount||0} at ${cfg.rates[f.cur]} KES</small>`}${src==='fees'&&feeTotal>0&&html`<small className="muted"> · USD prices at ${rate} KES</small>`}</p>
+  <div className="btnrow"><${Btn} kind="primary" disabled=${busy||total<(src==='fees'?1:100)} onClick=${submit}>${busy?'Please wait…':how==='stk'?'Send M-Pesa request':how==='cash'?'Record cash and issue receipt':'Save and wait for approval'}</${Btn}></div></${Card}>
+  <${Card} title="How this works"><ul className="plain"><li>The total is worked out by the server from the price list, not from this screen.</li><li>M-Pesa requests and cash are receipted straight away. Bank and till payments wait for approval.</li><li>After payment you can preview, print, WhatsApp (any country) or email the receipt.</li></ul></${Card}></div></div>`;
 };
 
-/* verify a receipt (QR link, receipt number or code) and let the visitor proceed */
+/* verify a receipt: scan the QR code, or type a number, name, phone or boat */
+const loadJsQR=()=>window.jsQR?Promise.resolve(window.jsQR):new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';s.onload=()=>window.jsQR?ok(window.jsQR):no(new Error('Scanner not available'));s.onerror=()=>no(new Error('Could not load the scanner. Check the internet connection.'));document.head.appendChild(s);});
+const readQrFrom=async(src,w,h)=>{ // returns the text of a QR code in an image or video frame, or ''
+ if('BarcodeDetector' in window){try{const d=new BarcodeDetector({formats:['qr_code']});const r=await d.detect(src);if(r&&r[0])return r[0].rawValue||'';return '';}catch(e){/* fall back */}}
+ const jq=await loadJsQR();const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);const id=x.getImageData(0,0,w,h);const q=jq(id.data,w,h,{inversionAttempts:'attemptBoth'});return q?q.data:'';
+};
+const PayScan=({onText,onClose})=>{
+ const vid=useRef(null);const [msg,setMsg]=useState('Starting the camera…');const [err,setErr]=useState('');
+ useEffect(()=>{let stream=null,stop=false,t=null;
+  (async()=>{
+   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setErr('This browser cannot open the camera here. Use “Take or choose a photo” instead.');return;}
+   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});}catch(e){setErr('The camera is blocked. Allow camera access for this site, or use “Take or choose a photo”.');return;}
+   if(stop){stream.getTracks().forEach(x=>x.stop());return;}
+   const v=vid.current;v.srcObject=stream;await v.play().catch(()=>{});setMsg('Point the camera at the QR code on the receipt.');
+   const tick=async()=>{if(stop)return;try{if(v.videoWidth){const txt=await readQrFrom(v,v.videoWidth,v.videoHeight);if(txt){stop=true;stream.getTracks().forEach(x=>x.stop());onText(txt);return;}}}catch(e){setErr(e.message);return;}t=setTimeout(tick,250);};tick();
+  })();
+  return()=>{stop=true;clearTimeout(t);if(stream)stream.getTracks().forEach(x=>x.stop());};},[]);
+ const photo=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;setMsg('Reading the photo…');try{const bmp=await createImageBitmap(f);const txt=await readQrFrom(bmp,bmp.width,bmp.height);if(txt)onText(txt);else{setErr('No QR code found in that photo. Try again closer, with good light.');}}catch(x){setErr(x.message||'Could not read the photo.');}};
+ return html`<${Modal} open=${true} onClose=${onClose} title="Scan receipt QR code">
+  <div style=${{background:'#000',borderRadius:12,overflow:'hidden',minHeight:200}}><video ref=${vid} playsInline muted style=${{width:'100%',display:'block',maxHeight:'55vh',objectFit:'cover'}}/></div>
+  <p className="muted" aria-live="polite">${err||msg}</p>
+  <label className="btn" style=${{display:'inline-block',cursor:'pointer'}}>Take or choose a photo<input type="file" accept="image/*" capture="environment" onChange=${photo} style=${{display:'none'}}/></label>
+  <${Btn} onClick=${onClose}>Cancel</${Btn}></${Modal}>`;
+};
 const PayVerify=({onChanged,gate})=>{
- const [q,setQ]=useState('');const [rows,setRows]=useState(null);const [busy,setBusy]=useState(false);const [open,setOpen]=useState(null);const [note,setNote]=useState('');
- const find=async()=>{if(!q.trim())return;setBusy(true);try{const o=await api('GET','/payments/lookup?q='+encodeURIComponent(q.trim()));setRows(o.matches);}catch(e){toast(e.message);}setBusy(false);};
- const ok=async p=>{try{const o=await api('POST','/payments/'+p.reference+'/verify-visit',{note});toast(o.already?'This receipt was already confirmed':'Confirmed. They may proceed.');setNote('');await find();onChanged&&onChanged();}catch(e){toast(e.message);}};
- return html`<div><${Card} title="Verify a receipt" sub="Paste the link from the QR code, or type the receipt number (PC-2026-000123) or the visitor’s name.">
-  <div style=${{display:'flex',gap:8,flexWrap:'wrap'}}><input aria-label="Receipt number, link or name" style=${{flex:'1 1 240px'}} value=${q} onChange=${e=>setQ(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&find()} placeholder="PC-2026-000123 or https://…/verify/?no=…"/><${Btn} kind="primary" onClick=${find} disabled=${busy}>Check</${Btn}></div>
-  ${rows&&!rows.length&&html`<${Notice} tone="warn" title="No valid receipt found">Check the number or code. Do not let the visitor proceed until it is confirmed or they pay.</${Notice}>`}
+ const [q,setQ]=useState('');const [rows,setRows]=useState(null);const [busy,setBusy]=useState(false);const [open,setOpen]=useState(null);const [note,setNote]=useState('');const [scan,setScan]=useState(false);
+ const run=async text=>{if(!text||!text.trim())return;setBusy(true);try{const o=await api('GET','/payments/lookup?q='+encodeURIComponent(text.trim()));setRows(o.matches);}catch(e){toast(e.message);}setBusy(false);};
+ const find=()=>run(q);
+ const scanned=t=>{setScan(false);setQ(t);run(t);};
+ const ok=async p=>{try{const o=await api('POST','/payments/'+p.reference+'/verify-visit',{note});toast(o.already?'This receipt was already confirmed':'Confirmed. They may proceed.');setNote('');await run(q);onChanged&&onChanged();}catch(e){toast(e.message);}};
+ const [today,setToday]=useState([]);
+ useEffect(()=>{api('GET','/payments').then(o=>setToday(((o.payments||[]).filter(p=>p.status==='success'&&p.source==='fees'&&!p.visit_ok_at)).slice(0,30))).catch(()=>{});},[rows]);
+ return html`<div><${Card} title="Verify a receipt" sub="Scan the QR code on the receipt, or search by receipt number, name, phone or boat.">
+  <div className="btnrow"><${Btn} kind="primary" icon="eye" onClick=${()=>setScan(true)}>Scan QR code</${Btn}></div>
+  <div style=${{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}><input aria-label="Receipt number, link, name, phone or boat" style=${{flex:'1 1 240px'}} value=${q} onChange=${e=>setQ(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&find()} placeholder="PC-2026-000123, name, phone or boat"/><${Btn} onClick=${find} disabled=${busy}>Search</${Btn}></div>
+  ${rows&&!rows.length&&html`<${Notice} tone="warn" title="No valid receipt found">Check the number or try the name, phone or boat. Do not let the visitor proceed until it is confirmed or they pay.</${Notice}>`}
   ${(rows||[]).map(p=>html`<div key=${p.reference} className="card" style=${{marginTop:12,borderLeft:'4px solid '+(p.status==='success'?(p.visit_ok_at?'#b7791f':'#15803d'):'#b3261e')}}>
    <div className="btnrow"><${Chip} t=${p.status==='success'?(p.visit_ok_at?'Already confirmed':'Valid and paid'):(PAYSTAT[p.status]||[p.status])[0]} tone=${p.status==='success'?(p.visit_ok_at?'warn':'good'):'crit'}/></div>
    <h3 style=${{margin:'8px 0 2px'}}>${p.receipt_no||'No receipt'} · ${payAmt(p.amount,p.currency)}</h3>
    <${KV} rows=${[['Paid by',p.payer_name||'—'],['Boat',p.vessel||'—'],['Visit date',p.visit_date||'—'],['Visitors',(p.items||[]).map(i=>i.group+' '+i.label+' ×'+i.qty).join('; ')||p.purpose||'—'],['Paid',payDT(p.paid_at)],...(p.visit_ok_at?[['Confirmed',payDT(p.visit_ok_at)+' by '+p.visit_ok_name]]:[])]}/>
    ${p.status==='success'&&!p.visit_ok_at&&html`<${Field} label="Note (optional)" id=${'vn'+p.reference}><${Inp} id=${'vn'+p.reference} value=${note} onChange=${setNote} placeholder="e.g. 3 adults, 1 child checked"/></${Field}><div className="btnrow"><${Btn} kind="primary" onClick=${()=>ok(p)}>Confirm and let them proceed</${Btn}>${!gate&&html`<${Btn} onClick=${()=>setOpen(p.reference)}>Open full record</${Btn}>`}</div>`}
    ${p.status==='success'&&p.visit_ok_at&&html`<${Notice} tone="warn" title="Check before admitting">This receipt was already used on ${payDT(p.visit_ok_at)}. Ask for a new receipt if this is a different visit.</${Notice}>`}</div>`)}</${Card}>
-  ${open&&html`<${PayDrawer} ref=${open} onClose=${()=>setOpen(null)} onChanged=${onChanged} canBook=${false}/>`}</div>`;
+  ${!rows&&today.length>0&&html`<${Card} title="Paid and not yet confirmed" sub="Tap one to check it."><${Table} rows=${today} onRow=${p=>{setQ(p.receipt_no);run(p.receipt_no);}} cols=${[{h:'Receipt',k:'receipt_no'},{h:'Boat',k:'vessel'},{h:'Visit',k:'visit_date'},{h:'Visitors',r:p=>(p.items||[]).reduce((a,i)=>a+i.qty,0)}]}/></${Card}>`}
+  ${scan&&html`<${PayScan} onText=${scanned} onClose=${()=>setScan(false)}/>`}
+  ${open&&html`<${PayDrawer} pref=${open} onClose=${()=>setOpen(null)} onChanged=${onChanged} canBook=${false}/>`}</div>`;
 };
 
 /* finance history and reports built from every online and staff-recorded payment */
@@ -129,7 +169,7 @@ const PayReports=({canBook})=>{
   ${rep&&html`<div className="kpis"><${Kpi} label="Collected" value=${KES(rep.total)} note=${rep.count+' receipts'}/><${Kpi} label="Not yet in ledger" value=${rep.unreconciled} tone=${rep.unreconciled?'warn':''}/><${Kpi} label="Visits not confirmed" value=${rep.unverified_visits}/><${Kpi} label="Waiting / needs review" value=${rep.pending+' / '+rep.review} tone=${rep.review?'crit':''}/></div>
   <div className="grid3"><div><h4>By month</h4><${Table} cols=${[{h:'Month',k:0},{h:'Receipts',k:1},{h:'Total',k:2}]} rows=${rowsFor(rep.by_month)}/></div><div><h4>By type</h4><${Table} cols=${[{h:'Type',r:r=>r[0]==='fees'?'Conservation fees':'Donations'},{h:'Receipts',k:1},{h:'Total',k:2}]} rows=${rowsFor(rep.by_source)}/></div><div><h4>By method</h4><${Table} cols=${[{h:'Method',k:0},{h:'Receipts',k:1},{h:'Total',k:2}]} rows=${rowsFor(rep.by_method)}/></div></div>`}</${Card}>
   <${Card} title="Receipts in this period"><${Table} exp="Patte receipts" find=${true} onRow=${p=>setOpen(p.reference)} rows=${rows} cols=${[{h:'Receipt',k:'receipt_no'},{h:'Paid',r:p=>payDT(p.paid_at)},{h:'Payer',k:'payer_name'},{h:'Type',r:p=>p.source==='fees'?'Fees':'Donation'},{h:'Method',k:'method_label'},{h:'Amount',r:p=>KES(p.amount)},{h:'Ledger',r:p=>p.fin_ref||'—'}]} empty="No paid receipts in this period."/></${Card}>
-  <${PayDrawer} ref=${open} onClose=${()=>setOpen(null)} onChanged=${load} canBook=${canBook}/></div>`;
+  <${PayDrawer} pref=${open} onClose=${()=>setOpen(null)} onChanged=${load} canBook=${canBook}/></div>`;
 };
 
 const Payments=()=>{
@@ -138,18 +178,19 @@ const Payments=()=>{
  const load=useCallback(async()=>{setBusy(true);try{const o=await api('GET','/payments?status='+st+(src?'&source='+src:'')+(q?'&q='+encodeURIComponent(q):''));setRows(o.payments);}catch(e){toast(e.message);}setBusy(false);},[st,src,q]);
  useEffect(()=>{const t=setTimeout(load,q?350:0);return()=>clearTimeout(t);},[st,src,q]);
  useEffect(()=>{if(tab!=='list')return;const t=setInterval(load,20000);return()=>clearInterval(t);},[tab,st,src,q]);
- const paid=rows.filter(r=>r.status==='success');const review=rows.filter(r=>r.status==='mismatch').length;
+ const paid=rows.filter(r=>r.status==='success');const waitN=rows.filter(r=>r.status==='awaiting').length;const review=rows.filter(r=>r.status==='mismatch').length;
  const tabs=[['list','Online payments'],...(canTake?[['take','Take a payment']]:[]),['verify','Verify a receipt'],['rep','Finance history & reports']];
  return html`<div><${PageHead} title="Payments & Receipts" sub="Website payments, M-Pesa requests and receipts. The same records feed the Ledger and Reports."/>
   ${review>0&&html`<${Notice} tone="warn" title=${review+' payment'+(review>1?'s':'')+' need review'}>The amount Paystack received did not match what was started. Check with Paystack before issuing a receipt.</${Notice}>`}
+  ${waitN>0&&html`<${Notice} tone="warn" title=${waitN+' bank or till payment'+(waitN>1?'s':'')+' waiting for approval'}>Open each one, check it on the statement, then approve. <button className="link" onClick=${()=>{setTab('list');setSt('awaiting');}}>Show them</button></${Notice}>`}
   <${Tabs} value=${tab} onChange=${setTab} tabs=${tabs}/>
   ${tab==='list'&&html`<${Card} title="Online payments" sub=${paid.length+' paid · '+KES(paid.reduce((a,r)=>a+r.amount,0))+' shown'} right=${html`<${Btn} onClick=${load} disabled=${busy}>${busy?'Refreshing…':'Refresh'}</${Btn}>`}>
-    <div className="form"><${Field} label="Search" id="pl-q"><${Inp} id="pl-q" value=${q} onChange=${setQ} placeholder="Name, phone, receipt, email"/></${Field}><${Field} label="Status" id="pl-s"><${Sel} id="pl-s" value=${st} onChange=${setSt} opts=${[['all','All'],['success','Paid'],['pending','Waiting'],['failed','Failed'],['mismatch','Needs review'],['reversed','Refunded']]}/></${Field}><${Field} label="Type" id="pl-t"><${Sel} id="pl-t" value=${src} onChange=${setSrc} opts=${[['','All'],['fees','Conservation fees'],['donate','Donations']]}/></${Field}></div>
+    <div className="form"><${Field} label="Search" id="pl-q"><${Inp} id="pl-q" value=${q} onChange=${setQ} placeholder="Name, phone, receipt, email"/></${Field}><${Field} label="Status" id="pl-s"><${Sel} id="pl-s" value=${st} onChange=${setSt} opts=${[['all','All'],['awaiting','Awaiting approval'],['success','Paid'],['pending','Waiting'],['failed','Failed'],['mismatch','Needs review'],['reversed','Refunded']]}/></${Field}><${Field} label="Type" id="pl-t"><${Sel} id="pl-t" value=${src} onChange=${setSrc} opts=${[['','All'],['fees','Conservation fees'],['donate','Donations']]}/></${Field}></div>
     <${Table} onRow=${p=>setOpen(p.reference)} rows=${rows} size=${25} cols=${[{h:'When',r:p=>payDT(p.paid_at||p.created_at)},{h:'Receipt',r:p=>p.receipt_no||'—'},{h:'Payer',k:'payer_name'},{h:'Type',r:p=>p.source==='fees'?'Fees · '+(p.vessel||''):'Donation'},{h:'Method',r:p=>p.method_label+(p.origin==='staff'?' (staff)':'')},{h:'Amount',r:p=>html`<b>${KES(p.amount)}</b>${p.original?html`<small className="muted"> ${p.original.currency} ${p.original.amount}</small>`:''}`},{h:'Status',r:p=>html`<${Chip} t=${(PAYSTAT[p.status]||[p.status])[0]} tone=${(PAYSTAT[p.status]||[0,'neutral'])[1]}/>`},{h:'Visit',r:p=>p.source==='fees'&&p.status==='success'?(p.visit_ok_at?'Confirmed':'Not yet'):'—'},{h:'Ledger',r:p=>p.fin_ref?'Yes':p.status==='success'?'No':''}]} empty="No payments yet."/></${Card}>`}
   ${tab==='take'&&html`<${PayTake} canBook=${canBook} onDone=${load}/>`}
   ${tab==='verify'&&html`<${PayVerify} onChanged=${load}/>`}
   ${tab==='rep'&&html`<${PayReports} canBook=${canBook}/>`}
-  <${PayDrawer} ref=${open} onClose=${()=>setOpen(null)} onChanged=${load} canBook=${canBook}/></div>`;
+  <${PayDrawer} pref=${open} onClose=${()=>setOpen(null)} onChanged=${load} canBook=${canBook}/></div>`;
 };
 
 /* ranger / field phone: today's visitors, verify a receipt, send an M-Pesa request */
@@ -206,7 +247,8 @@ const WebFeedback=({canEdit})=>{
 };
 const WebProjects=({canEdit})=>{
  const {projects,setProjects,log}=useApp();const [ed,setEd]=useState(null);
- const w=p=>p.web||{};
+ const w=p=>p.web||{};const [upl,setUpl]=useState(false);
+ const pickImg=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;setUpl(true);try{const r=await uploadFile(file);set('image')(r.url);}catch(x){toast(x.message);}setUpl(false);};
  const save=()=>{setProjects(l=>l.map(x=>x.id===ed.id?{...x,web:{...ed.web}}:x));log('Changed what the website shows for a project','Website',ed.name);toast('Saved. The website updates within a minute.');setEd(null);};
  const set=k=>v=>setEd(o=>({...o,web:{...o.web,[k]:v}}));
  return html`<${Card} title="Projects on the website" sub="Choose which projects the public can see and what is said about them. Budgets, staff and internal notes are never shown."><${Table} rows=${projects||[]} empty="No projects yet." cols=${[{h:'Project',k:'name'},{h:'Status',k:'status'},{h:'On website',r:p=>html`<${Chip} t=${w(p).show?'Shown':'Hidden'} tone=${w(p).show?'good':'neutral'}/>`},{h:'Public title',r:p=>w(p).title||'—'},{h:'',r:p=>canEdit?html`<${Btn} onClick=${()=>setEd({id:p.id,name:p.name,web:{show:false,title:'',summary:p.desc||'',status:'',progress:'',order:'',image:'',showPartner:false,...w(p)}})}>Edit</${Btn}>`:''}]}/>
@@ -215,7 +257,7 @@ const WebProjects=({canEdit})=>{
    <${Field} label="Public title" id="wp-t" wide=${true}><${Inp} id="wp-t" value=${ed.web.title||''} onChange=${set('title')} placeholder=${ed.name}/></${Field}>
    <${Field} label="Public summary (2–3 sentences)" id="wp-s" wide=${true}><textarea id="wp-s" rows="4" value=${ed.web.summary||''} onChange=${e=>set('summary')(e.target.value)}/></${Field}>
    <div className="form"><${Field} label="Status shown" id="wp-st"><${Sel} id="wp-st" value=${ed.web.status||''} onChange=${set('status')} opts=${[['','—'],'Planned','Ongoing','Completed']}/></${Field}><${Field} label="Progress % (optional)" id="wp-p"><${Inp} id="wp-p" type="number" value=${ed.web.progress==null?'':ed.web.progress} onChange=${set('progress')}/></${Field}><${Field} label="Order on page (1 = first)" id="wp-o"><${Inp} id="wp-o" type="number" value=${ed.web.order||''} onChange=${set('order')}/></${Field}></div>
-   <${Field} label="Photo address (optional)" id="wp-i" wide=${true}><${Inp} id="wp-i" value=${ed.web.image||''} onChange=${set('image')} placeholder="Paste an https address, or upload under Blog and copy it"/></${Field}>
+   <${Field} label="Project photo" id="wp-i" wide=${true}>${ed.web.image&&html`<img src=${ed.web.image} alt="Project" style=${{maxWidth:260,borderRadius:8,display:'block',marginBottom:6}}/>`}<input id="wp-i" type="file" accept="image/*" onChange=${pickImg}/>${upl&&html`<span className="muted small"> Uploading…</span>`}${ed.web.image&&html`<div><${Btn} kind="small" onClick=${()=>set('image')('')}>Remove photo</${Btn}></div>`}<${Inp} id="wp-iu" value=${/^\/api\/files\//.test(ed.web.image||'')?'':(ed.web.image||'')} onChange=${set('image')} placeholder="Or paste an https picture address"/></${Field}>
    <div className="row"><${Toggle} on=${!!ed.web.showPartner} onChange=${set('showPartner')} label="Show the partner name"/><span> Show the partner name</span></div></${Drawer}>`}</${Card}>`;
 };
 const WebSettings=({canEdit})=>{

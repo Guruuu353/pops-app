@@ -564,6 +564,8 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     audit(user, 'stk_sent', 'payment', out.reference, { amount: def.amount, source: def.source }); return { ...out, receipt_url: undefined };
   }));
   R('POST', '/api/payments/manual', true, ({ user, body }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can record cash or bank payments'); const rec = pay.recordManual(user, body); return full(rec.reference, null); }));
+  R('POST', '/api/payments/:ref/approve', true, ({ user, params }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can approve payments'); const rec = pay.approveManual(user, params.ref); return full(rec.reference, null); }));
+  R('POST', '/api/payments/:ref/decline', true, ({ user, params, body }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can decline payments'); const rec = pay.rejectManual(user, params.ref, body.note); return full(rec.reference, null); }));
   R('GET', '/api/payments/:ref', true, ({ user, params, req }) => wrapPay(async () => { need(user, PAY_CHECK); const o = await full(params.ref, req); if (user.role === 'ranger' || user.role === 'officer') { o.payment.email = ''; o.payment.phone = ''; o.receipt.payer.email = ''; o.receipt.payer.phone = ''; } return o; }));
   R('GET', '/api/payments/:ref/pdf', true, ({ user, params, req }) => wrapPay(async () => {
     need(user, PAY_CHECK); const rec = pay.find(params.ref); if (!rec || rec.status !== 'success') throw nf('Receipt not available');

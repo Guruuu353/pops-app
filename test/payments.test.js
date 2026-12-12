@@ -57,6 +57,14 @@ const call = (port, host, method, p, body, hdr = {}) => new Promise((ok, no) => 
   r = await call(P, PORTAL, 'GET', '/api/payments/' + ref4, null, H2); assert.equal(r.json.payment.status, 'success'); assert.equal(r.json.payment.origin, 'staff');
   r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'cash', source: 'donate', amount: 2500, payerName: 'Cash donor', paymentRef: 'BK-1' }, H2); assert.equal(r.status, 200, JSON.stringify(r.json)); assert(r.json.receipt.receipt_no);
   const cashRef = r.json.payment.reference;
+  // bank / till: waits for approval, no receipt until approved, duplicate reference refused
+  r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'bank', source: 'donate', amount: 7000, payerName: 'Bank donor', paymentRef: 'TRX900' }, H2); assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.payment.status, 'awaiting'); assert(!r.json.payment.receipt_no);
+  const bankRef = r.json.payment.reference;
+  r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'bank', source: 'donate', amount: 7000, payerName: 'Again', paymentRef: 'trx900' }, H2); assert.equal(r.status, 422);
+  r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'mpesa-manual', source: 'donate', amount: 500, payerName: 'No ref' }, H2); assert.equal(r.status, 422);
+  r = await call(P, PORTAL, 'POST', `/api/payments/${bankRef}/approve`, {}, H2); assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.payment.status, 'success'); assert(r.json.receipt.receipt_no);
+  r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'mpesa-manual', source: 'donate', amount: 800, payerName: 'Till payer', paymentRef: 'QJK1TILL01' }, H2); const tillRef = r.json.payment.reference;
+  r = await call(P, PORTAL, 'POST', `/api/payments/${tillRef}/decline`, { note: 'Not on statement' }, H2); assert.equal(r.json.payment.status, 'failed');
   r = await call(P, PORTAL, 'GET', '/api/payments/lookup?q=' + encodeURIComponent(`https://patteconservation.org/verify/?no=${no}&code=${code}`), null, H2); assert.equal(r.json.matches.length, 1);
   r = await call(P, PORTAL, 'POST', `/api/payments/${ref3}/verify-visit`, { note: 'checked at jetty' }, H2); assert(r.json.payment.visit_ok_at);
   r = await call(P, PORTAL, 'POST', `/api/payments/${ref3}/reconcile`, {}, H2); assert(r.json.fin_ref); r = await call(P, PORTAL, 'POST', `/api/payments/${ref3}/reconcile`, {}, H2); assert(r.json.already);

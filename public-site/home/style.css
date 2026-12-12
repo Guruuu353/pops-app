@@ -581,14 +581,10 @@ header.scrolled {
   cursor: pointer;
   transition: color 0.3s ease;
 }
-.stars span:hover,
+.stars:not(.selectable-stars) span:hover,
 .stars span.selected,
 .stars span.hovered {
   color: #ffd700;
-}
-.stars span:hover ~ span,
-.stars span.hovered ~ span {
-  color: #ddd;
 }
 #rating-text {
   font-size: 1rem;
@@ -984,3 +980,11 @@ header.scrolled {
 .form-note.ok{color:#15803d;font-weight:600}
 .feedback-section .form-note{color:#ffd9d9}.feedback-section .form-note.ok{color:#c8f7d8}
 .hp{position:absolute !important;left:-9999px !important;width:1px;height:1px;opacity:0}
+
+/* Five-star picker: every star up to the chosen one stays gold (earlier rule greyed the following stars) */
+.stars.selectable-stars span{color:#ccc;display:inline-block;transition:color .2s,transform .2s}
+.stars.selectable-stars:hover span{color:#ccc}
+.stars.selectable-stars span.selected,.stars.selectable-stars span.hovered{color:#ffb400!important}
+.stars.selectable-stars:hover span.selected:not(.hovered){color:#ccc!important}
+.stars.selectable-stars:hover span.hovered{color:#ffb400!important}
+.stars.selectable-stars span:hover{transform:scale(1.2)}

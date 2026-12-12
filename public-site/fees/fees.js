@@ -7,15 +7,22 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   let USD_TO_KES = 129.5;
+  let CATALOG = null;
   // The server owns the exchange rate; fetch it so the totals shown here match what is charged.
   fetch("/api/config.php")
     .then((r) => r.json())
     .then((c) => {
       if (c && c.usd_kes_rate) {
         USD_TO_KES = Number(c.usd_kes_rate);
-        renderTouristRows();
-        updateTotal();
       }
+      // Prices are set by the team in the portal (Public Website > Settings); show exactly those.
+      if (c && c.catalog) {
+        CATALOG = c.catalog;
+        syncPriceCells();
+        selectedCategories.forEach((cat) => applyCatalog(cat));
+      }
+      renderTouristRows();
+      updateTotal();
     })
     .catch(() => {});
 
@@ -167,7 +174,35 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPaymentSummary();
   }
 
+
+  const money = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  function applyCatalog(cat) {
+    const c = CATALOG && cat && CATALOG[cat.id];
+    if (!c) return cat;
+    cat.price = Number(c.price);
+    cat.currency = c.currency;
+    const suffix = /^ACT_/.test(cat.id) ? " (+ conservation fees)" : "";
+    cat.label = String(cat.label).replace(/—.*$/, "— " + c.currency + " " + money(c.price) + suffix);
+    return cat;
+  }
+  function syncPriceCells() {
+    document.querySelectorAll(".pay-btn").forEach((btn) => {
+      const cat = categoryFromPayNowButton(btn);
+      const c = cat && CATALOG && CATALOG[cat.id];
+      if (!c) return;
+      const text = c.currency + " " + money(c.price);
+      btn.dataset.amount = text;
+      const span = btn.parentElement && btn.parentElement.querySelector("span");
+      if (span) span.textContent = /^ACT_/.test(cat.id) ? text + " (plus conservation fees)" : text;
+    });
+  }
+
   function categoryFromPayNowButton(btn) {
+    const cat = baseCategoryFromButton(btn);
+    return cat ? applyCatalog(cat) : null;
+  }
+
+  function baseCategoryFromButton(btn) {
     const name = btn.dataset.name || "";
     const amountStr = btn.dataset.amount || "";
 
