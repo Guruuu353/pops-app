@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Verify Receipt — Patte Conservation</title>
+  <link rel="icon" type="image/png" href="/home/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/receipt/receipt.css" />
+  <style>
+    .vbox{border-radius:16px;padding:22px;text-align:center;margin-bottom:14px}
+    .vbox.ok{background:var(--ok-bg);color:var(--ok)}.vbox.no{background:var(--bad-bg);color:var(--bad)}
+    .vbox .big{font:700 30px "Playfair Display",Georgia,serif;margin:6px 0}
+    .vbox .mark{font-size:38px}
+    .list{margin:0;padding-left:18px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/home/logo.png" alt="" width="36" height="36" /><span>Patte Conservation</span></a>
+    <nav><a href="/fees/">Fees</a></nav>
+  </header>
+  <main class="wrap" id="app" aria-live="polite"><section class="panel center"><div class="spinner"></div><h1>Checking receipt…</h1></section></main>
+  <script>
+  (function () {
+    var app = document.getElementById("app");
+    var p = new URLSearchParams(location.search);
+    function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+    function dt(i){var d=new Date(i);return isNaN(d)?"":d.toLocaleString("en-KE",{timeZone:"Africa/Nairobi",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false})+" EAT"}
+    function visit(y){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(y||"");return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString("en-KE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):(y||"")}
+    function kv(l,v){return v?'<div class="kv"><small>'+esc(l)+'</small><b>'+esc(v)+'</b></div>':""}
+    function bad(msg){app.innerHTML='<div class="vbox no"><div class="mark">✕</div><div class="big">Not valid</div><div>'+esc(msg)+'</div></div><p class="muted center small" style="text-align:center">If you believe this is a mistake, ask the visitor for their payment reference and look it up on the receipt page.</p>'}
+    fetch("/api/verify-receipt.php?no="+encodeURIComponent(p.get("no")||"")+"&code="+encodeURIComponent(p.get("code")||""),{cache:"no-store"})
+      .then(function(r){return r.json().catch(function(){return null})})
+      .then(function(j){
+        if(!j||!j.valid){bad((j&&j.message)||"This receipt could not be verified.");return}
+        var items=(j.items||[]).map(function(i){return "<li>"+esc(i.label)+" × "+esc(i.qty)+"</li>"}).join("");
+        app.innerHTML='<div class="vbox ok"><div class="mark">✓</div><div class="big">Valid receipt</div><div>Payment confirmed — '+esc(j.receipt_no)+'</div></div>'+
+          '<article class="receipt"><div class="r-sec" style="border-top:0"><div class="grid">'+
+          kv("Amount paid",j.currency+" "+Number(j.amount).toLocaleString("en-KE",{minimumFractionDigits:2}))+kv("Paid on",dt(j.paid_at))+kv("Paid by",j.payer)+
+          (j.booking?kv("Boat / vessel",j.booking.vessel)+kv("Visit date",visit(j.booking.visit_date))+kv("Visitors / units",String(j.pax)):kv("Type","Donation"))+
+          '</div></div>'+(items?'<div class="r-sec"><h2>Covers</h2><ul class="list">'+items+'</ul></div>':"")+'</article>';
+      }).catch(function(){bad("Could not reach the server. Please check your connection and try again.")});
+  })();
+  </script>
+</body>
+</html>

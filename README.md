@@ -3,17 +3,17 @@
 The approved POps demo screens (all modules, installable Ranger PWA, paper-style forms and documents, vessel log, real maps) running on a real backend. No demo or sample content: every list starts empty and is filled by real users.
 
 ## Run locally
-    export POPS_ADMIN_EMAIL=you@patteconservation.com POPS_ADMIN_PASSWORD='choose-a-long-one'
+    export POPS_ADMIN_EMAIL=you@patteconservation.org POPS_ADMIN_PASSWORD='choose-a-long-one'
     bash web/build.sh            # builds web/dist (bash + node only)
     node --no-warnings server/index.js   # http://localhost:8080  (Node 22+)
 
 First login creates the admin from those variables. Admin then creates users (name, email, role, county, sub-county, temporary password; they must change it at first login) and projects.
 
 ## Deploy on the VPS (Docker + Caddy)
-1. Point `portal.patteconservation.com` to the VPS. The API shares this domain (`/api`).
+1. Point `portal.patteconservation.org` to the VPS. The API shares this domain (`/api`).
 2. Edit `Caddyfile` if the domain differs; copy `.env.example` to `.env` and set the admin email/password.
 3. `docker compose up -d --build`. Data lives in the `pops-data` volume (SQLite). Back it up regularly.
-The public site patteconservation.com is separate and stays where it is.
+The public site patteconservation.org is separate and stays where it is.
 
 ## Roles
 Super Admin, Board Chairperson, Marine Ranger, Coxswain, Conservation Officer, Fisheries Officer, BMU Representative, Tourism and Finance Officer (one role; entry type tourist or finance chosen per entry).
@@ -79,3 +79,31 @@ Figure 1 / KML of the zones, the remaining log pages, the default ranger, and th
 - **Tourism and Finance**: typed vessel name and registration, From and To BMU (with "other"), BMU area with "other", receipt photo or PDF on visitor and finance entries, new "Boat movements between BMUs" report.
 - **Documents**: logo sits clear of the header rule, tables page (10/25/50/100) with search, imported patrols fill Form 1A and the report from the matching entry-log rows and paper-log notes.
 - Tests: `node --no-warnings test/turn4.js`.
+
+
+## Update 5 (Dec 2026): one system for the portal and the public website
+
+The public website used to be static pages plus a PHP backend with its own database. That backend now lives inside the portal server, so there is **one container, one database and one set of records**. PHP and Apache are no longer needed.
+
+**What you do not have to change**
+- The public pages look and behave as before. Every address the pages and Paystack call is unchanged: `/mpesaapi/initialize.php`, `/cardpayment/checkout.php`, `/mpesaapi/webhook.php`, `/api/receipt.php`, `/api/verify-receipt.php`, `/receipt/pdf`. The Paystack webhook stays `https://patteconservation.org/mpesaapi/webhook.php`. (The `.php` is only a name now; Node answers it.)
+- Receipt numbers (`PC-2026-000123`), verification codes and QR links keep working.
+
+**How it runs**
+- `patteconservation.org` and `www.` show the public website (and its payment and receipt endpoints). Any other address, for example `portal.patteconservation.org`, shows the portal. `/admin/` on the public address sends people to the portal.
+- Point DNS for all three names at the server. `Caddyfile` already lists them. `docker compose up -d --build` is all that is needed; the website files are inside the image.
+- Settings are environment variables (`.env.example`): Paystack keys, `SITE_URL`, `PORTAL_URL`, currency rates, optional SMTP.
+
+**Moving over from the PHP site**
+1. Deploy this version and set the Paystack keys. Keep the PHP site running until the portal answers on `patteconservation.org`.
+2. Copy the old `payments.sqlite` to the server and run `docker compose exec pops node --no-warnings server/import-php-payments.js /data/old-payments.sqlite /data/pops.sqlite`. It is safe to repeat.
+3. Switch DNS or the proxy to this container, then retire PHP.
+
+**In the portal**
+- *Payments & Receipts*: online payments, take a payment (M-Pesa request to any phone, or record cash, bank or till), verify a receipt, confirm a visit so a receipt cannot be reused, send a receipt by WhatsApp (any country), email or link, finance history and reports with CSV, and sending payments to the ledger for Board approval. Admin and Tourism & Finance can take payments; rangers can send M-Pesa requests and verify receipts from the phone app (the Pay tab).
+- *Public Website* (Admin): blog with draft and publish, which projects the public sees and what is said about them, approve testimonials, read feedback, milestones, impact, visitor information, donation currency rates and fee prices.
+- Donations accept KES, USD, EUR and GBP. The server converts at the stored rate and the receipt shows both amounts.
+
+**Other fixes in this update**: map no longer repeats continents and has full screen everywhere, nil-return patrols, print preview before printing forms, reports and vessel logs, "null" removed from report tables, vessel log period taken from the entered records, and all `.com` references changed to `.org`.
+
+**Not testable without live accounts**: real Paystack/M-Pesa charges, WhatsApp opening on a phone, and SMTP delivery. Test with a Paystack test key first, then switch to the live key.

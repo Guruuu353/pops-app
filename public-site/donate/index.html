@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <link rel="icon" type="image/x-icon" href="../home/logo.png" />
+    <title>Donate — Patte Conservation</title>
+    <link rel="stylesheet" href="../home/style.css" />
+    <link rel="stylesheet" href="donate.css" type="text/css" media="all" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+    <header>
+      <div class="logo">
+        <a href="/">
+          <img src="../home/logo.png" alt="Patte Conservation Logo" />
+          <h2>Patte Conservation</h2>
+        </a>
+      </div>
+
+      <div class="hamburger" id="hamburger">&#9776;</div>
+
+      <div class="nav-links sidebar" id="sidebar">
+        <div class="close-btn" id="closeBtn">&times;</div>
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+        <a href="/project/">Projects</a>
+        <a href="/fees/">Conservation Fees</a>
+        <a href="/donate/">Donate</a>
+        <a href="/blog/">Blog</a>
+        <div class="dropdown">
+          <a href="#" class="dropdown-toggle">Our Community</a>
+          <div class="dropdown-menu">
+            <a href="/partner/">Partners</a>
+            <a href="/team/">Team</a>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-links desktop-links">
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+        <a href="/project/">Projects</a>
+        <a href="/fees/">Conservation Fees</a>
+        <a class="active" href="/donate/">Donate</a>
+        <a href="/blog/">Blog</a>
+        <div class="dropdown">
+          <a href="#" class="dropdown-toggle">Our Community</a>
+          <div class="dropdown-menu">
+            <a href="/partner/">Partners</a>
+            <a href="/team/">Team</a>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- ═══════════════════════════ HERO ═══════════════════════════ -->
+    <div class="hero-headline">
+      <h1>Support Patte Conservation</h1>
+    </div>
+
+    <!-- ═══════════════════════════ DONATION SECTION ═══════════════════════════ -->
+    <section class="donation-section">
+
+      <!-- Intro -->
+      <div class="donation-headline">
+        <i class="fa-regular fa-heart"></i>
+        <h1>Support Our Ocean</h1>
+        <hr />
+        <p>
+          Together, we can protect our marine ecosystems and empower coastal
+          communities. Your gift makes a direct impact in sustaining coral reefs,
+          mangroves, fisheries, and the people who depend on them.
+        </p>
+      </div>
+
+      <!-- Impact cards -->
+      <h2>How Your Donation Helps</h2>
+      <div class="donation-lists">
+        <div class="donation-list">
+          <i id="eye" class="fa-solid fa-eye"></i>
+          <h3>Marine Advocacy &amp; Awareness</h3>
+          <p>
+            Help us amplify community voices in protecting marine resources and
+            influence better policies for our oceans.
+          </p>
+        </div>
+        <div class="donation-list">
+          <i id="users" class="fa-solid fa-users"></i>
+          <h3>LMMA Management</h3>
+          <p>
+            Provide rangers with tools, equipment, patrol boats, and fuel to
+            safeguard our marine areas from illegal activities.
+          </p>
+        </div>
+        <div class="donation-list">
+          <i id="trees" class="fa-solid fa-tree"></i>
+          <h3>Mangrove &amp; Coral Restoration</h3>
+          <p>
+            Support hands-on habitat restoration that rebuilds fish populations,
+            protects our shores, and strengthens climate resilience.
+          </p>
+        </div>
+        <div class="donation-list">
+          <i id="education-cap" class="fa-solid fa-graduation-cap"></i>
+          <h3>Environmental Education</h3>
+          <p>
+            Bring conservation programs into schools, inspiring the next
+            generation of ocean guardians.
+          </p>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════ PAYMENT MODAL ═══════════════════════ -->
+      <div id="paymentModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="feeTitle">
+        <div class="modal-content">
+
+          <!-- Close button -->
+          <button class="modal-close-btn" aria-label="Close donation modal">&times;</button>
+
+          <!-- Header -->
+          <div class="modal-header">
+            <div class="modal-header-icon"><i class="fa-solid fa-heart"></i></div>
+            <h2 id="feeTitle">Make a Donation</h2>
+            <p id="feeSubtitle">Support Marine Conservation</p>
+          </div>
+
+          <!-- Payment method selector -->
+          <div class="method-buttons" role="tablist" aria-label="Payment method">
+            <div class="method active" data-method="card" role="tab" aria-selected="true" tabindex="0">
+              <i class="fa-solid fa-credit-card"></i>
+              <span>Card</span>
+            </div>
+            <div class="method" data-method="mpesa" role="tab" aria-selected="false" tabindex="0">
+              <i class="fa-solid fa-mobile-screen-button"></i>
+              <span>M-Pesa</span>
+            </div>
+            <div class="method method--crypto" data-method="crypto" role="tab" aria-selected="false" tabindex="0">
+              <i class="fa-brands fa-bitcoin"></i>
+              <span>Crypto</span>
+            </div>
+          </div>
+
+          <!-- ── CARD FORM ── -->
+          <form id="card" class="payment-form show" novalidate>
+            <input type="hidden" name="amount"      id="cardAmount" />
+            <input type="hidden" name="description" id="cardDescription" />
+
+            <div class="form-group">
+              <label for="cardName">Full Name</label>
+              <input id="cardName" type="text" name="payerName" placeholder="Your full name (shown on your receipt)" autocomplete="name" maxlength="100" required />
+            </div>
+
+            <div class="form-group">
+              <label for="cardEmail">Email Address</label>
+              <input
+                id="cardEmail"
+                type="email"
+                name="email"
+                placeholder="your@email.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="donation-note">
+              <i class="fa-solid fa-lock"></i>
+              Payments are processed securely via our payment gateway.
+            </div>
+
+            <button type="submit" class="payBtn">
+              <i class="fa-solid fa-heart"></i> Donate Now
+            </button>
+          </form>
+
+          <!-- ── M-PESA FORM ── -->
+          <form id="mpesa" class="payment-form" novalidate>
+            <input type="hidden" name="amount"      id="mpesaAmount" />
+            <input type="hidden" name="description" id="mpesaDescription" />
+
+            <div class="form-group">
+              <label for="mpesaName">Full Name</label>
+              <input id="mpesaName" type="text" name="payerName" placeholder="Your full name (shown on your receipt)" autocomplete="name" maxlength="100" required />
+            </div>
+
+            <div class="form-group">
+              <label for="mpesaEmail">Email Address</label>
+              <input
+                id="mpesaEmail"
+                type="email"
+                name="email"
+                placeholder="your@email.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="mpesaPhone">M-Pesa Phone Number</label>
+              <div class="phone-input-wrap">
+                <span class="phone-prefix">🇰🇪 +254</span>
+                <input
+                  id="mpesaPhone"
+                  type="tel"
+                  name="phone"
+                  placeholder="7XXXXXXXX"
+                  autocomplete="tel"
+                  required
+                />
+              </div>
+              <p class="field-hint">
+                <i class="fa-solid fa-circle-info"></i>
+                You will receive an STK push to authorise the payment.
+              </p>
+            </div>
+
+            <button type="submit" class="payBtn payBtn--mpesa">
+              <i class="fa-solid fa-mobile-screen-button"></i> Send M-Pesa Prompt
+            </button>
+          </form>
+
+          <!-- ── CRYPTO PANEL ── -->
+          <div id="crypto" class="payment-form crypto-panel">
+            <div class="crypto-notice">
+              <i class="fa-solid fa-circle-info"></i>
+              <div>
+                <strong>Manual Crypto Donation</strong>
+                <p>
+                  Send any amount directly to one of our wallets below. Crypto
+                  donations are processed manually — please email
+                  <a href="mailto:iwenilmma@gmail.com">iwenilmma@gmail.com</a>
+                  with your transaction hash so we can acknowledge your gift.
+                </p>
+              </div>
+            </div>
+
+            <button id="openWalletBtn" class="payBtn payBtn--crypto">
+              <i class="fa-brands fa-bitcoin"></i> View Wallet Addresses
+            </button>
+          </div>
+
+          <!-- Payment summary -->
+          <div class="payment-summary">
+            <div class="amount-row">
+              <span>Donation amount:</span>
+              <span id="feeAmount" class="amount-value">—</span>
+            </div>
+          </div>
+
+        </div><!-- /.modal-content -->
+      </div><!-- /#paymentModal -->
+
+      <!-- ═══════════════════════ WALLET MODAL ═══════════════════════ -->
+      <div id="walletModal" class="modal-wallet" role="dialog" aria-modal="true" aria-label="Crypto wallet addresses">
+        <div class="wallet-content">
+          <button class="modal-close-btn wallet-close-btn" data-close-modal="walletModal" aria-label="Close wallet modal">&times;</button>
+          <h2 class="wallet-modal-title"><i class="fa-brands fa-bitcoin"></i> Crypto Wallet Addresses</h2>
+          <p class="wallet-modal-sub">Copy an address or scan the QR code to donate.</p>
+
+          <div class="wallet-grid">
+            <div class="wallets">
+              <h3>Bitcoin (BTC)</h3>
+              <p class="walletText">bc1qpfp72hg2p8h4qfpm5ghf8kap75l36q4hgyz3j8</p>
+              <div class="wallet-actions">
+                <button class="copyWalletBtn"><i class="fa-solid fa-copy"></i> Copy</button>
+                <button class="viewQRBtn" data-qr="/fees/bitcoin_qr.png"><i class="fa-solid fa-qrcode"></i> QR</button>
+                <button class="downloadQRBtn" data-qr="/fees/bitcoin_qr.png"><i class="fa-solid fa-download"></i></button>
+              </div>
+            </div>
+
+            <div class="wallets">
+              <h3>Ethereum (ETH)</h3>
+              <p class="walletText">0xBdd4e533ca96Feb2b6a5abbd8441BE0fD8d1f13E</p>
+              <div class="wallet-actions">
+                <button class="copyWalletBtn"><i class="fa-solid fa-copy"></i> Copy</button>
+                <button class="viewQRBtn" data-qr="/fees/ethereum_qr.png"><i class="fa-solid fa-qrcode"></i> QR</button>
+                <button class="downloadQRBtn" data-qr="/fees/ethereum_qr.png"><i class="fa-solid fa-download"></i></button>
+              </div>
+            </div>
+
+            <div class="wallets">
+              <h3>USDT (Tron TRC-20)</h3>
+              <p class="walletText">TTq9wQEr1pHx5rwXifQA9yHhacUoS1hX95</p>
+              <div class="wallet-actions">
+                <button class="copyWalletBtn"><i class="fa-solid fa-copy"></i> Copy</button>
+                <button class="viewQRBtn" data-qr="/fees/usdt_qr.png"><i class="fa-solid fa-qrcode"></i> QR</button>
+                <button class="downloadQRBtn" data-qr="/fees/usdt_qr.png"><i class="fa-solid fa-download"></i></button>
+              </div>
+            </div>
+
+            <div class="wallets">
+              <h3>USDC (Tron TRC-20)</h3>
+              <p class="walletText">TTq9wQEr1pHx5rwXifQA9yHhacUoS1hX95</p>
+              <div class="wallet-actions">
+                <button class="copyWalletBtn"><i class="fa-solid fa-copy"></i> Copy</button>
+                <button class="viewQRBtn" data-qr="/fees/usdc_qr.png"><i class="fa-solid fa-qrcode"></i> QR</button>
+                <button class="downloadQRBtn" data-qr="/fees/usdc_qr.png"><i class="fa-solid fa-download"></i></button>
+              </div>
+            </div>
+
+            <div class="wallets">
+              <h3>Solana (SOL)</h3>
+              <p class="walletText">5CPL5Js5Lk8uet7fCTwXFmeqnjqAXZuhyWAcHWADgbjj</p>
+              <div class="wallet-actions">
+                <button class="copyWalletBtn"><i class="fa-solid fa-copy"></i> Copy</button>
+                <button class="viewQRBtn" data-qr="/fees/solana_qr.png"><i class="fa-solid fa-qrcode"></i> QR</button>
+                <button class="downloadQRBtn" data-qr="/fees/solana_qr.png"><i class="fa-solid fa-download"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════ QR MODAL ═══════════════════════ -->
+      <div id="qrModal" class="modal-wallet" role="dialog" aria-modal="true" aria-label="QR code">
+        <div class="qr-content">
+          <button class="modal-close-btn wallet-close-btn" data-close-modal="qrModal" aria-label="Close QR modal">&times;</button>
+          <h3><i class="fa-solid fa-qrcode"></i> Scan QR Code</h3>
+          <img id="qrImage" src="" alt="Crypto wallet QR code" />
+        </div>
+      </div>
+
+      <!-- ═══════════════════════ CUSTOM DONATION FORM ═══════════════════════ -->
+      <div class="custom-donation">
+        <h2>Every Donation Counts</h2>
+        <p>
+          Enter any amount you'd like to donate. Every contribution, no matter
+          the size, makes a difference in protecting our oceans.
+        </p>
+
+        <!-- Currency: the donor chooses; the server converts to Kenya shillings at the published rate -->
+        <div class="currency-switch" id="currencySwitch" role="group" aria-label="Donation currency">
+          <button type="button" class="cur-btn" data-cur="KES">KES · Kenya shilling</button>
+          <button type="button" class="cur-btn active" data-cur="USD">USD · US dollar</button>
+          <button type="button" class="cur-btn" data-cur="EUR">EUR · Euro</button>
+          <button type="button" class="cur-btn" data-cur="GBP">GBP · Pound</button>
+        </div>
+        <p class="cur-note" id="curNote"></p>
+
+        <!-- Quick-amount buttons -->
+        <div class="donation-buttons" id="presetButtons">
+          <button class="pay-btn" data-amount="USD 10">Donate $10</button>
+          <button class="pay-btn" data-amount="USD 50">Donate $50</button>
+          <button class="pay-btn" data-amount="USD 100">Donate $100</button>
+          <button class="pay-btn" data-amount="USD 250">Donate $250</button>
+        </div>
+
+        <!-- Custom amount + info -->
+        <div class="donation-divider"><span>or enter a custom amount</span></div>
+
+        <div class="donation-form">
+          <div class="amount-input">
+            <label for="donationAmount" id="amountLabel">Donation Amount (USD)</label>
+            <div class="amount-input-wrap">
+              <span class="currency-symbol" id="currencySymbol">$</span>
+              <input
+                type="number"
+                id="donationAmount"
+                min="1"
+                step="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="donor-info">
+            <div class="form-group">
+              <label for="donorName">Full Name</label>
+              <input type="text" id="donorName" placeholder="Your full name" />
+            </div>
+            <div class="form-group">
+              <label for="donorEmail">Email Address</label>
+              <input type="email" id="donorEmail" placeholder="your@email.com" />
+            </div>
+          </div>
+
+          <button id="customDonateBtn" class="custom-donate-btn">
+            <i class="fa-solid fa-heart"></i> Donate Now
+          </button>
+        </div>
+      </div>
+
+      <!-- Recognition -->
+      <div class="recognition">
+        <h2>Recognition</h2>
+        <p>Every wave of change begins with someone who cares.</p>
+        <p>
+          Your contribution helps protect fragile marine life and support the
+          communities that call the ocean home.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+    <footer class="footer-section">
+      <div class="footer-contents">
+        <div class="footer-content">
+          <div class="footer-context">
+            <div class="footer-logo">
+              <img src="../home/logo.png" alt="Patte Conservation" />
+              <h2>Patte Conservation</h2>
+            </div>
+            <p>
+              Iweni Locally Managed Marine Area — Fostering sustainable and
+              equitable marine ecosystems that benefit both the environment and
+              local communities through collaborative management by the
+              communities of Pate, Shanga Ishakani and Shanga Rubu.
+            </p>
+            <div class="footer-icons">
+              <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+              <a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter"></i></a>
+              <a href="https://www.instagram.com/patteconservation" target="_blank" aria-label="Instagram">
+                <i class="fa-brands fa-instagram"></i>
+              </a>
+              <a href="https://www.youtube.com/@patteconservation" target="_blank" aria-label="YouTube">
+                <i class="fa-brands fa-youtube"></i>
+              </a>
+            </div>
+          </div>
+
+          <div class="footer-links">
+            <h2>Quick Links:</h2>
+            <a href="/about/">About Us</a>
+            <a href="/project/">Our Projects</a>
+            <a href="/fees/">Conservation Fees</a>
+            <a href="/donate/">Donations</a>
+            <a href="/partner/">Our Community</a>
+          </div>
+
+          <div class="footer-contactInfo">
+            <h2>Contact Info:</h2>
+            <p><i class="fa-solid fa-location-dot"></i>Pate Island, Lamu County Kenya</p>
+            <p><i class="fa-solid fa-phone"></i>+254111293337 / +254113077378</p>
+            <p><i class="fa-regular fa-envelope"></i>iwenilmma@gmail.com</p>
+          </div>
+        </div>
+
+        <hr />
+
+        <div class="footer-copyright">
+          <p>&copy; 2025 Patte Conservation. All rights reserved. | Iweni Locally Managed Marine Area</p>
+          <p>Supporting sustainable marine conservation since 2018</p>
+        </div>
+      </div>
+
+      <p class="footer-text">
+        ᨒ Protecting our oceans for future generations through community action ᨒ
+      </p>
+    </footer>
+
+    <script src="../home/script.js" defer></script>
+    <script src="./donate.js"></script>
+  </body>
+</html>

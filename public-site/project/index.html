@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link rel="icon" type="image/x-icon" href="../home/logo.png" />
+    <title>Project Patte Conservation</title>
+    <link rel="stylesheet" href="../home/style.css" />
+    <link rel="stylesheet" href="project.css" type="text/css" media="all" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header>
+      <!--Logo-->
+      <div class="logo">
+        <a href="/">
+          <img src="../home/logo.png" alt="Patte Conservation Logo" />
+          <h2>Patte Conservation</h2>
+        </a>
+      </div>
+
+      <!--Sidebar icon for mobile view-->
+      <div class="hamburger" id="hamburger">&#9776;</div>
+
+      <!--Sidebar for mobile-->
+      <div class="nav-links sidebar" id="sidebar">
+        <div class="close-btn" id="closeBtn">&times;</div>
+
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+        <a href="/project/">Projects</a>
+        <a href="/fees/">Conservation Fees</a>
+        <a href="/donate/">Donate</a>
+        <a href="/blog/">Blog</a>
+        <div class="dropdown">
+          <a href="#" class="dropdown-toggle">Our Community</a>
+          <div class="dropdown-menu">
+            <a href="/partner/">Partners</a>
+            <a href="/team/">Team</a>
+          </div>
+        </div>
+      </div>
+
+      <!--Links-->
+      <nav class="nav-links desktop-links">
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+        <a class="active" href="/project/">Projects</a>
+        <a href="/fees/">Conservation Fees</a>
+        <a href="/donate/">Donate</a>
+        <a href="/blog/">Blog</a>
+        <div class="dropdown">
+          <a href="#" class="dropdown-toggle">Our Community</a>
+          <div class="dropdown-menu">
+            <a href="/partner/">Partners</a>
+            <a href="/team/">Team</a>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <div class="hero-headline">
+      <h1>Projects</h1>
+    </div>
+
+    <section class="lmma-section">
+      <div class="lmma-content">
+        <h1>Iweni Locally Managed Marine Area</h1>
+        <p>
+          The LMMA project focuses on protecting and restoring the marine
+          ecosystem surrounding Patte Island through community-led management.
+          The initiative aims to improve fisheries, enhance biodiversity, and
+          secure sustainable livelihoods for the local communities.
+        </p>
+        <button class="view-map-btn" id="openMapBtn">
+          <i class="fa-regular fa-eye"></i> View Map
+        </button>
+
+        <!-- Modal -->
+        <div id="mapModal" class="modal">
+          <span class="close" id="closeMapBtn">&times;</span>
+          <img src="LMMA Map.jpg" class="modal-content" />
+        </div>
+      </div>
+    </section>
+
+    <section class="dyn" id="dyn-projects" hidden></section>
+    <section class="project-section">
+      <div class="project-headline">
+        <h1>Our Project</h1>
+        <hr />
+        <p>
+          Protecting marine ecosystems through community-driven conservation
+          initiatives
+        </p>
+      </div>
+
+      <div class="project-content">
+        <h2>Ongoing Projects</h2>
+        <div class="projects">
+          <div class="project">
+            <h3>Coral Restoration</h3>
+            <img src="project_1.jpg" alt="Coral Restoration" />
+            <p>
+              In partnership with The Ocean Trust Organization, our community
+              actively restores coral reefs through hands-on restoration
+              activities, sharing skills, knowledge, and tools.
+            </p>
+          </div>
+          <div class="project">
+            <h3>Awareness Campaigns</h3>
+            <img src="project_2.jpg" alt="Awareness Campaigns" />
+            <p>
+              Educational campaigns focused on environmental conservation,
+              sustainable fishing practices, and the importance of marine
+              ecosystem protection.
+            </p>
+          </div>
+          <div class="project">
+            <h3>Eco-Tourism</h3>
+            <img src="project_3.png" alt="Eco-Tourism" />
+            <p>
+              Sustainable eco-tourism activities including snorkeling, diving,
+              and sea adventures that support local communities while protecting
+              marine environments.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!--Future Plans-->
+      <div class="plans-content">
+
+        <h2>Future Plans</h2>
+        <div class="plans">
+          <div class="plan">
+            <h3>Marine Life Advocacy</h3>
+            <p>
+              Expanding our advocacy efforts to protect marine life and promote
+              sustainable fishing practices throughout the region.
+            </p>
+            <ul>
+              <li>Policy advocacy for marine protection</li>
+              <li>Community education programs</li>
+              <li>Sustainable Fisheries Management</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-section">
+      <div class="footer-contents">
+        <div class="footer-content">
+          <div class="footer-context">
+            <div class="footer-logo">
+              <img src="/home/logo.png" />
+              <h2>Patte Conservation</h2>
+            </div>
+            <p>
+              Iweni Locally Managed Marine Area - Fostering sustainable and
+              equitable marine ecosystems that benefit both the environment and
+              local communities through collaborative management by the
+              communities of Pate, Shanga Ishakani and Shanga Rubu.
+            </p>
+            <div class="footer-icons">
+              <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+              <a href="#"><i class="fa-brands fa-twitter"></i></a>
+              <a href="https://www.instagram.com/patteconservation" target="_blank"><i class="fa-brands fa-instagram"></i></a>
+              <a href="https://www.youtube.com/@patteconservation" target="_blank"><i class="fa-brands fa-youtube"></i></a>
+            </div>
+          </div>
+
+          <div class="footer-links">
+            <h2>Quick Links:</h2>
+            <a href="/about/">About Us</a>
+            <a href="/project/">Our Projects</a>
+            <a href="/fees/">Conservation Fees</a>
+            <a href="/donate/">Donations</a>
+            <a href="/partner/">Our Community</a>
+          </div>
+
+          <div class="footer-contactInfo">
+            <h2>Contact Info:</h2>
+            <p>
+              <i class="fa-solid fa-location-dot"></i>Pate Island, Lamu County
+              Kenya
+            </p>
+            <p><i class="fa-solid fa-phone"></i>+254111293337 / +25411 3077378</p>
+            <p>
+              <i class="fa-regular fa-envelope"></i>iwenilmma@gmail.com
+            </p>
+          </div>
+        </div>
+
+        <hr />
+
+        <div class="footer-copyright">
+          <p>
+            &copy; 2025 Patte Conservation. All rights reserved. | Iweni Locally
+            Managed Marine Area
+          </p>
+          <p>Supporting sustainable marine conservation since 2018</p>
+        </div>
+      </div>
+
+      <p class="footer-text">
+        ᨒ Protecting our oceans for future generations through community action
+        ᨒ
+      </p>
+    </footer>
+
+    <script src="../home/script.js" defer></script>
+    <link rel="stylesheet" href="/home/dynamic.css" />
+  <script src="/home/dynamic.js" defer></script>
+</body>
+</html>

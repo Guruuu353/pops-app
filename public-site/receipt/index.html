@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Payment Receipt — Patte Conservation</title>
+  <link rel="icon" type="image/png" href="/home/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="receipt.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Patte Conservation home">
+      <img src="/home/logo.png" alt="" width="36" height="36" />
+      <span>Patte Conservation</span>
+    </a>
+    <nav><a href="/fees/">Fees</a><a href="/donate/">Donate</a></nav>
+  </header>
+
+  <main id="app" class="wrap" aria-live="polite">
+    <section class="panel center" id="loading">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Loading your receipt…</h1>
+    </section>
+  </main>
+
+  <noscript><p class="wrap panel">Please enable JavaScript to view your receipt.</p></noscript>
+  <script src="receipt.js"></script>
+</body>
+</html>

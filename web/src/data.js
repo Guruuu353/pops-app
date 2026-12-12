@@ -54,6 +54,8 @@ const MODS=[
  {id:'partners',label:'Stakeholders & Partners',icon:'partners',group:'Organisation',fn:'Partner management'},
  {id:'boats',label:'Boats & Equipment',icon:'boat',group:'Organisation',fn:'Assets, boats and maintenance'},
  {id:'tourism',label:'Tourism & Finance',icon:'finance',group:'Income',fn:'Visitors, boat fees, payments, donations and approval by the Board Chair'},
+ {id:'payments',label:'Payments & Receipts',icon:'finance',group:'Income',fn:'Website payments, M-Pesa requests, receipts and verification'},
+ {id:'website',label:'Public Website',icon:'partners',group:'Admin',fn:'Blog, testimonials, feedback and what the public sees'},
  {id:'import',label:'Import Paper Logs',icon:'reports',group:'Admin',fn:'Type or paste historical paper logs'},
  {id:'reports',label:'Reports & Documents',icon:'reports',group:'Insight',fn:'Reporting and document archive'},
  {id:'permissions',label:'Settings & Permissions',icon:'settings',group:'Admin',fn:'Roles and system settings'},
@@ -62,9 +64,9 @@ const MODS=[
 ];
 const ROLES={
  admin:{label:'Super Admin',sub:'CBO Manager / LMMA Manager',user:'',ini:'',
-  mods:{dashboard:'w',search:'w','live-map':'w',patrols:'w',incidents:'w','iweni-lmma':'w',projects:'w',coral:'w',staff:'w',bmus:'w',partners:'w',boats:'w',tourism:'w',finance:'w',reports:'w',import:'w',permissions:'w',audit:'r'}},
+  mods:{dashboard:'w',search:'w','live-map':'w',patrols:'w',incidents:'w','iweni-lmma':'w',projects:'w',coral:'w',staff:'w',bmus:'w',partners:'w',boats:'w',tourism:'w',finance:'w',payments:'w',website:'w',reports:'w',import:'w',permissions:'w',audit:'r'}},
  board:{label:'Board Chairperson',sub:'Governance and oversight',user:'',ini:'',approver:true,
-  mods:{dashboard:'r','live-map':'r',incidents:'r','iweni-lmma':'r',projects:'r',bmus:'r',partners:'r',tourism:'r',finance:'r',reports:'r'}},
+  mods:{dashboard:'r','live-map':'r',incidents:'r','iweni-lmma':'r',projects:'r',bmus:'r',partners:'r',tourism:'r',finance:'r',payments:'r',website:'r',reports:'r'}},
  ranger:{label:'Marine Ranger',sub:'Field operations',user:'',ini:'',
   mods:{dashboard:'s',search:'s','live-map':'s',patrols:'s',incidents:'s'}},
  cox:{label:'Coxswain',sub:'Boat operations',user:'',ini:'',
@@ -76,7 +78,7 @@ const ROLES={
  bmu:{label:'BMU Representative',sub:'Restricted read-only access',user:'',ini:'',
   mods:{dashboard:'r','live-map':'r',patrols:'r','iweni-lmma':'r',reports:'r'}},
  tourfin:{label:'Tourism and Finance Officer',sub:'Tourism and finance entries',user:'',ini:'TF',
-  mods:{dashboard:'s',tourism:'w',finance:'w',reports:'s'}}
+  mods:{dashboard:'s',tourism:'w',finance:'w',payments:'w',reports:'s'}}
 };
 const BMUS=[{id:'pate',name:'Pate BMU'},{id:'ishakani',name:'Shanga Ishakani BMU'},{id:'rubu',name:'Shanga Rubu BMU'}];
 /* neighbouring BMUs. Used when a patrol is joint, in forms, and as map markers once an admin enters a position. */

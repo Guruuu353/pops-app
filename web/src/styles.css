@@ -821,3 +821,14 @@ mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
 .paper,#printroot{--bg:#fff;--surface:#fff;--surface-2:#F3F8F9;--ink:#111;--ink-2:#444;--muted:#555;--line:#999;--line-2:#ccc;--neutral-soft:#EEF2F3;--brand:#0A6B7C;--brand-soft:#DCEFF3}
 .paper input,.paper select,.paper textarea{background:#fff;color:#111}
 @media print{html,body,body.printing{background:#fff!important;color:#111!important}body.printing #printroot,body.printing #printroot *{color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}body.printing #printroot .pp-t th{background:#EEF2F3!important;color:#111!important}}
+
+/* payments and website screens */
+ul.plain{margin:0;padding-left:18px;display:grid;gap:8px}
+.paysend{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.paysend h4{margin:0 0 8px}
+.card h4{margin:14px 0 6px}
+textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:inherit;resize:vertical}
+
+.pp-nil{display:flex;gap:10px;align-items:center;margin:8px 0;padding:6px 10px;border:1.5px solid #555;border-radius:4px;font-size:11px;max-width:560px}
+.pp-nil b{letter-spacing:.12em;font-size:11px;border:1.5px solid currentColor;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.nilbox{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin:12px 0;background:var(--surface-2)}.nilbox p{margin:6px 0 10px;font-size:14px}.fa button.big:disabled{opacity:.45}

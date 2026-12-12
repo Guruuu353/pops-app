@@ -22,6 +22,7 @@ const makeDocPdf=({title,sub,blocks,foot})=>{
   if(b.t==='gap'){y-=b.n||6;return;}
   if(b.t==='h'){need(34);y-=6;rect(M,y-18,AW,18,'0.86 0.94 0.96');ops.push('0.04 0.30 0.36 rg');txt(M+6,y-13,pdfClean(b.s),10.5,true);ops.push('0 0 0 rg');y-=24;return;}
   if(b.t==='p'){para(b.s||'-',9,false);y-=4;return;}
+  if(b.t==='stamp'){need(34);const h=26;ops.push('0.35 0.35 0.35 RG 1 w '+M+' '+(y-h).toFixed(1)+' '+AW+' '+h+' re S');txt(M+8,y-17,'NIL RETURN',10,true);txt(M+92,y-17,pdfClean(b.s),8.5,false);y-=h+8;return;}
   if(b.t==='note'){ops.push('0.4 0.4 0.4 rg');para(b.s,8,false);ops.push('0 0 0 rg');y-=4;return;}
   if(b.t==='kv'){const half=(AW-10)/2;const rows=b.rows.filter(r=>r);const cols=b.cols===1?1:2;const cw=cols===1?AW:half;
    for(let i=0;i<rows.length;i+=cols){const grp=rows.slice(i,i+cols).map(r=>({k:pdfClean(r[0]),v:pdfWrap(r[1]===''||r[1]==null?'-':String(r[1]),cw-4,9,false)}));const h=Math.max(...grp.map(g=>7.5+g.v.length*11.5))+5;need(h);
@@ -62,6 +63,7 @@ const buildPatrolBlocks=async(p0,incidents,pii)=>{
  const where=p.inLmma===true?'Inside the Iweni LMMA':p.inLmma===false?'Outside the Iweni LMMA':'';
  blocks.push({t:'h',s:'1. Patrol summary'});
  blocks.push({t:'kv',rows:[['Patrol reference',p.id],['Status',p.status||''],['Patrol date',p.date],['Start / end time',T12(p.start)+' to '+(p.end&&p.end!=='—'?T12(p.end):'not ended')],['Patrol length',dur],['Objective',p.objective],['Patrol leader',p.leader],['Leader phone',pii?p.leaderPhone:mask(p.leaderPhone)],['Rangers',(p.rangers||[]).join(', ')],['BMU',p.bmuLine||bmuName(p.bmu)],['Mode',p.mode==='joint'?'Joint patrol'+((p.jointWith||[]).length?' with '+p.jointWith.map(bmuName).join(', '):''):'Single patrol'],['Area patrolled',(p.areas||[p.area]).filter(Boolean).join(', ')],['Location',where],['Distance',patrolKm(p)?patrolKm(p).toFixed(2)+' km':''],['Fuel used (litres)',p.fuel],['Source',p.source||(p.manual?'Manual entry':'Live patrol on phone')],['Entered by',p.enteredBy||''],['Last edited',dtLocal(p.edited)]]});
+ {const incs0=(incidents||[]).filter(i=>i.patrol===p.id);if(nilOf(p)&&!incs0.length)blocks.push({t:'stamp',s:'Patrol completed. Nothing to report: no fisher checks, seizures, incidents or observations.'});}
  if(p.boat||(p.boatLegs&&p.boatLegs.length)){
   blocks.push({t:'h',s:'2. Boat and trip'});
   blocks.push({t:'kv',rows:[['Boat',p.boat||(p.vessel||{}).name],['Boat type and engine',[(p.vessel||{}).type,(p.vessel||{}).hp].filter(Boolean).join(', ')],['Coxswain',p.cox]]});

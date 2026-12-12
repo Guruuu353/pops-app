@@ -1,10 +1,31 @@
+# One container serves BOTH the portal and the public website (patteconservation.org).
+# Put the values below in a .env file next to this file (see .env.example).
 services:
   pops:
     build: .
     restart: unless-stopped
     environment:
-      POPS_ADMIN_EMAIL: ${POPS_ADMIN_EMAIL:-admin@patteconservation.com}
+      POPS_ADMIN_EMAIL: ${POPS_ADMIN_EMAIL:-admin@patteconservation.org}
       POPS_ADMIN_PASSWORD: ${POPS_ADMIN_PASSWORD:-}
+      # Public website and portal addresses
+      SITE_URL: ${SITE_URL:-https://patteconservation.org}
+      PORTAL_URL: ${PORTAL_URL:-https://portal.patteconservation.org}
+      SITE_HOSTS: ${SITE_HOSTS:-patteconservation.org,www.patteconservation.org}
+      # Paystack (M-Pesa and cards)
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      PAYSTACK_WEBHOOK_SECRET: ${PAYSTACK_WEBHOOK_SECRET:-}
+      PAYSTACK_FALLBACK_EMAIL: ${PAYSTACK_FALLBACK_EMAIL:-}
+      # Donation currency rates (can also be changed in the portal: Public Website > Settings)
+      USD_KES_RATE: ${USD_KES_RATE:-}
+      EUR_KES_RATE: ${EUR_KES_RATE:-}
+      GBP_KES_RATE: ${GBP_KES_RATE:-}
+      # Optional: email receipts straight from the portal
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_SECURE: ${SMTP_SECURE:-starttls}
     volumes:
       - pops-data:/data
     ports:
@@ -12,4 +33,3 @@ services:
 
 volumes:
   pops-data: {}
-

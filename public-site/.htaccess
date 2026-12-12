@@ -1,0 +1,45 @@
+# Patte Conservation — Apache rules (container image has mod_rewrite + mod_headers enabled)
+Options -Indexes -MultiViews
+DirectoryIndex index.html index.php
+ServerSignature Off
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Pages and JS/CSS are small; always revalidate so fixes reach visitors quickly.
+  <FilesMatch "\.(html|js|css|php)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpe?g|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # ── 1. Old ".html" addresses -> clean addresses (permanent) ──────────────
+  RewriteRule ^home/(index\.html)?$                       /            [R=301,L]
+  RewriteRule ^(about|team|project|partner|blog|fees|donate)/\1\.html$  /$1/  [R=301,L]
+  RewriteRule ^(about|team|project|partner|blog|fees|donate)/index\.html$ /$1/ [R=301,L]
+  RewriteRule ^project/projects\.html$                    /project/    [R=301,L]
+  RewriteRule ^donation-success\.html$                    /            [R=301,L]
+  # Receipt links that were already sent to customers (Paystack callback used /fees/receipt.html?reference=...)
+  RewriteRule ^fees/receipt\.html$                        /receipt/    [R=301,L,QSA]
+
+  # ── 2. Missing trailing slash: /fees -> /fees/ (honours HTTPS from the reverse proxy) ──
+  RewriteCond %{HTTP:X-Forwarded-Proto} =https
+  RewriteRule ^(about|team|project|partner|blog|fees|donate|receipt|verify)$ https://%{HTTP_HOST}/$1/ [R=301,L]
+  RewriteRule ^(about|team|project|partner|blog|fees|donate|receipt|verify)$ /$1/ [R=301,L]
+
+  # ── 3. Friendly API routes ────────────────────────────────────────────────
+  RewriteRule ^receipt/pdf/?$ api/receipt-pdf.php [L,QSA]
+  RewriteRule ^admin/?$       admin/payments.php  [L]
+</IfModule>
+
+# ── Never serve internals ───────────────────────────────────────────────────
+<FilesMatch "(^\.|\.(sqlite|sqlite-wal|sqlite-shm|log|save|bak|md|env|json|lock|sql)$)">
+  Require all denied
+</FilesMatch>

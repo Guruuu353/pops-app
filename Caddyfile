@@ -1,4 +1,4 @@
-portal.patteconservation.org {
+# Both names go to the same container. The server shows the website or the portal depending on the address.
+patteconservation.org, www.patteconservation.org, portal.patteconservation.org {
         reverse_proxy 127.0.0.1:8086
 }
-

@@ -13,7 +13,7 @@ const PW_RULE = (p) => (typeof p === 'string' && p.length >= 8 && /[A-Za-z]/.tes
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const bad = (m) => new HttpError(400, m), forbid = (m = 'Not allowed') => new HttpError(403, m), nf = (m = 'Not found') => new HttpError(404, m);
 
-function createApp({ dbFile, webDir, adminEmail, adminPassword }) {
+function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
   const db = open(dbFile);
   const boot = seed(db, { adminEmail, adminPassword });
   const secret = db.getSetting('secret');
@@ -518,7 +518,106 @@ function createApp({ dbFile, webDir, adminEmail, adminPassword }) {
     const meta = one('SELECT * FROM files WHERE id=?', params.id); if (!meta) throw nf('File not found');
     return { raw: fs.readFileSync(path.join(filesDir, params.id)), mime: meta.mime };
   });
+  // ---------- payments, receipts and the public website (shared with patteconservation.org) ----------
+  const pay = require('./payments').create({ db, env: process.env, audit });
+  const webc = require('./website').create({ db, audit, pay });
+  const mail = require('./mail');
+  const PAY_VIEW = ['admin', 'board', 'tourfin'], PAY_STK = ['admin', 'tourfin', 'ranger'], PAY_BOOK = ['admin', 'tourfin'], PAY_CHECK = ['admin', 'tourfin', 'ranger', 'officer', 'board'];
+  const need = (u, roles, msg) => { if (!roles.includes(u.role)) throw forbid(msg || 'Your role cannot do this'); };
+  const payErr = (e) => (e instanceof pay.PayError ? new HttpError(e.code, e.message) : e);
+  const wrapPay = async (fn) => { try { return await fn(); } catch (e) { throw payErr(e); } };
+  const full = async (ref, req) => { const rec = pay.find(ref); if (!rec) throw nf('Payment not found'); const r = await pay.sync(rec); const v = pay.view(r, req, { staff: true }); if (v.status === 'success') v.qr_svg = pay.qrSvg(v.verify_url); return { payment: pay.row(r), receipt: v }; };
+
+  R('GET', '/api/payments', true, ({ user, query }) => {
+    if (user.role === 'ranger' || user.role === 'officer') { // gate staff: only today's and tomorrow's paid visits, to check visitors in
+      const t = pay.todayEat(), tm = new Date(Date.parse(t) + 864e5).toISOString().slice(0, 10);
+      return { payments: pay.list({ status: 'success', source: 'fees', limit: 500 }).filter((p) => p.visit_date === t || p.visit_date === tm).map((p) => ({ ...p, email: '', phone: '' })), scope: 'visits' };
+    }
+    need(user, PAY_VIEW); return { payments: pay.list({ status: query.status || 'all', from: query.from, to: query.to, source: query.source, method: query.method, text: query.q, limit: query.limit }) };
+  });
+  R('GET', '/api/payments/catalog', true, ({ user }) => { need(user, [...PAY_VIEW, ...PAY_STK]); return pay.publicConfig(); });
+  R('GET', '/api/payments/report', true, ({ user, query }) => { need(user, PAY_VIEW); const r = pay.report({ from: query.from, to: query.to }); return r; });
+  R('GET', '/api/payments/export', true, ({ user, query }) => {
+    need(user, PAY_VIEW); const rows = pay.list({ status: query.status || 'success', from: query.from, to: query.to, source: query.source, limit: 5000 });
+    const safe = (v) => { v = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }, cell = (v) => '"' + safe(v).replace(/"/g, '""') + '"';
+    const fmt = (iso) => (iso ? new Date(Date.parse(iso) + 3 * 3600e3).toISOString().replace('T', ' ').slice(0, 16) : '');
+    const head = ['Receipt no', 'Status', 'Paid (EAT)', 'Created (EAT)', 'Type', 'Amount KES', 'Method', 'Origin', 'Payer', 'Email', 'Phone', 'Vessel', 'Visit date', 'Visit confirmed', 'Categories / purpose', 'Ledger ref', 'Reference'];
+    const lines = [head.map(cell).join(',')].concat(rows.map((r) => [r.receipt_no, r.status, fmt(r.paid_at), fmt(r.created_at), r.source === 'fees' ? 'Conservation fees' : 'Donation', r.amount.toFixed(2), r.method_label, r.origin === 'staff' ? 'Staff' : 'Website', r.payer_name, r.email, r.phone, r.vessel, r.visit_date, r.visit_ok_at ? fmt(r.visit_ok_at) + ' ' + r.visit_ok_name : '', r.source === 'fees' ? r.items.map((i) => i.group + ' ' + i.label + ' x' + i.qty).join('; ') : r.purpose, r.fin_ref || '', r.reference].map(cell).join(',')));
+    return { raw: Buffer.from('﻿' + lines.join('\r\n')), mime: 'text/csv; charset=utf-8', headers: { 'content-disposition': 'attachment; filename="patte-payments-' + nairobiNow().date + '.csv"' } };
+  });
+  R('GET', '/api/payments/lookup', true, async ({ user, query }) => {
+    need(user, PAY_CHECK); let s = String(query.q || '').trim(); if (!s) throw bad('Enter a receipt number, code or the link from the QR code');
+    const m = /[?&]no=([A-Za-z0-9-]+).*?[?&]code=([A-Za-z0-9]+)/.exec(s) || /[?&]code=([A-Za-z0-9]+).*?[?&]no=([A-Za-z0-9-]+)/.exec(s); let no = null, code = null;
+    if (m) { if (/^PC-\d{4}-\d{6}$/i.test(m[1])) { no = m[1]; code = m[2]; } else { no = m[2]; code = m[1]; } }
+    const ref = /reference=([A-Za-z0-9._=-]+)/.exec(s); if (ref) s = ref[1];
+    let row = null;
+    if (no) row = one('SELECT * FROM payments WHERE receipt_no=? AND verify_code=?', no.toUpperCase(), code.toUpperCase());
+    else row = one("SELECT * FROM payments WHERE (upper(receipt_no)=upper(?) OR reference=?) AND status='success'", s, s);
+    if (!row) { const like = pay.list({ status: 'success', text: s, limit: 10 }); return { matches: like.map((p) => (user.role === 'ranger' || user.role === 'officer' ? { ...p, email: '', phone: '' } : p)) }; }
+    return { matches: [pay.row(row)] };
+  });
+  R('POST', '/api/payments/stk', true, ({ user, body, req }) => wrapPay(async () => {
+    need(user, PAY_STK, 'Only the administrator, finance officer or a ranger can send an M-Pesa request');
+    pay.rateLimit(req, 'staffstk', 40, 600);
+    const def = pay.define(body, { staff: true }), email = body.email ? pay.emailOk(body.email) : '';
+    const out = await pay.startMpesa(def, email, body.phone, { origin: 'staff', user, projectId: body.projectId || null, country: body.country || null });
+    audit(user, 'stk_sent', 'payment', out.reference, { amount: def.amount, source: def.source }); return { ...out, receipt_url: undefined };
+  }));
+  R('POST', '/api/payments/manual', true, ({ user, body }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can record cash or bank payments'); const rec = pay.recordManual(user, body); return full(rec.reference, null); }));
+  R('GET', '/api/payments/:ref', true, ({ user, params, req }) => wrapPay(async () => { need(user, PAY_CHECK); const o = await full(params.ref, req); if (user.role === 'ranger' || user.role === 'officer') { o.payment.email = ''; o.payment.phone = ''; o.receipt.payer.email = ''; o.receipt.payer.phone = ''; } return o; }));
+  R('GET', '/api/payments/:ref/pdf', true, ({ user, params, req }) => wrapPay(async () => {
+    need(user, PAY_CHECK); const rec = pay.find(params.ref); if (!rec || rec.status !== 'success') throw nf('Receipt not available');
+    return { raw: pay.pdfFor(rec, req, true), mime: 'application/pdf', headers: { 'content-disposition': 'inline; filename="Patte-Receipt-' + rec.receipt_no + '.pdf"' } };
+  }));
+  R('POST', '/api/payments/:ref/verify-visit', true, ({ user, params, body }) => {
+    need(user, PAY_CHECK, 'Your role cannot confirm receipts'); const rec = pay.find(params.ref); if (!rec || rec.status !== 'success') throw bad('Only a paid receipt can be confirmed');
+    if (rec.visit_ok_at && !body.again) return { already: true, payment: pay.row(rec) };
+    run('UPDATE payments SET visit_ok_at=?,visit_ok_by=?,visit_ok_name=?,visit_note=? WHERE reference=?', nowIso(), user.id, user.name, pay.cleanText(body.note, 300), rec.reference);
+    audit(user, 'receipt_confirmed', 'payment', rec.reference, { receipt: rec.receipt_no }); return { payment: pay.row(pay.find(rec.reference)) };
+  });
+  R('POST', '/api/payments/:ref/reconcile', true, ({ user, params }) => {
+    need(user, PAY_BOOK, 'Only the administrator or finance officer can send a payment to the ledger');
+    const rec = pay.find(params.ref); if (!rec || rec.status !== 'success') throw bad('Only a paid receipt can be reconciled'); if (rec.fin_ref) return { already: true, fin_ref: rec.fin_ref };
+    const p = pay.row(rec), id = 'FN-' + new Date().getFullYear() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase(), t = nowIso(), day = nairobiNow().date;
+    const entry = { id, date: p.paid_at ? new Date(Date.parse(p.paid_at) + 3 * 3600e3).toISOString().slice(0, 10) : day, type: 'Income', cat: p.source === 'fees' ? 'Tourism income' : 'Donations', desc: (p.source === 'fees' ? 'Website conservation fees · ' + (p.vessel || 'visitor') : 'Donation · ' + (p.payer_name || 'supporter')) + ' · ' + p.method_label, amt: p.amount, ref: p.receipt_no, receipt: p.receipt_no, rcpt: null, by: user.name, status: 'Submitted', online: p.reference };
+    run('INSERT INTO docs(coll,id,data,author_id,created_at,updated_at) VALUES(?,?,?,?,?,?)', 'fin', id, JSON.stringify(entry), user.id, t, t);
+    if (p.source === 'donate') { const did = 'dn-' + crypto.randomBytes(3).toString('hex'); run('INSERT INTO docs(coll,id,data,author_id,created_at,updated_at) VALUES(?,?,?,?,?,?)', 'donors', did, JSON.stringify({ id: did, name: p.payer_name || 'Anonymous', kind: 'One-time', amt: p.amount, status: 'Confirmed', last: entry.date, online: p.reference }), user.id, t, t); }
+    run('UPDATE payments SET fin_ref=?,fin_at=? WHERE reference=?', id, t, rec.reference); audit(user, 'payment_reconciled', 'payment', rec.reference, { fin: id });
+    return { fin_ref: id };
+  });
+  R('POST', '/api/payments/:ref/send', true, ({ user, params, body, req }) => wrapPay(async () => {
+    need(user, PAY_STK, 'Your role cannot send receipts'); const rec = pay.find(params.ref); if (!rec || rec.status !== 'success') throw bad('Only a paid receipt can be sent');
+    const to = pay.emailOk(body.to || rec.email); await sendReceiptMail(rec, to, req);
+    run('UPDATE payments SET sent_log=? WHERE reference=?', JSON.stringify([...(JSON.parse(rec.sent_log || '[]')), { via: 'email', to, by: user.name, at: nowIso() }].slice(-20)), rec.reference); audit(user, 'receipt_emailed', 'payment', rec.reference, { to }); return { ok: true };
+  }));
+  const sendReceiptMail = async (rec, to, req) => {
+    if (!mail.configured()) throw new pay.PayError(503, 'Email sending is not set up on the server yet. Use WhatsApp, print, or the mail button on your device.');
+    const v = pay.view(rec, req, { staff: true }); const cur = v.currency + ' ' + v.amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
+    const text = `Dear ${v.payer.name || 'supporter'},\n\nThank you. Your payment of ${cur} to Patte Conservation was received.\nReceipt number: ${v.receipt_no}\nYou can view or download your receipt here: ${v.receipt_url}\n\nPatte Conservation · ${pay.ORG.phone} · ${pay.ORG.email}`;
+    const html = `<p>Dear ${v.payer.name || 'supporter'},</p><p>Thank you. Your payment of <b>${cur}</b> to Patte Conservation was received.</p><p>Receipt number: <b>${v.receipt_no}</b><br><a href="${v.receipt_url}">View or download your receipt</a></p><p>Patte Conservation · ${pay.ORG.phone} · ${pay.ORG.email}</p>`;
+    await mail.send({ to, subject: `Your Patte Conservation receipt ${v.receipt_no}`, text, html, attachments: [{ name: `Patte-Receipt-${v.receipt_no}.pdf`, type: 'application/pdf', data: pay.pdfFor(rec, req) }] });
+  };
+
+  // website content (admin writes; board may read)
+  const WEB_R = ['admin', 'board'];
+  R('GET', '/api/web/blog', true, ({ user }) => { need(user, WEB_R); return webc.adminBlog(); });
+  R('POST', '/api/web/blog', true, ({ user, body }) => wrapPay(async () => { adminOnly(user); return webc.saveBlog(user, null, body); }));
+  R('PUT', '/api/web/blog/:id', true, ({ user, params, body }) => wrapPay(async () => { adminOnly(user); return webc.saveBlog(user, params.id, body); }));
+  R('DELETE', '/api/web/blog/:id', true, ({ user, params }) => { adminOnly(user); return webc.delBlog(user, params.id); });
+  R('GET', '/api/web/testimonials', true, ({ user }) => { need(user, WEB_R); return webc.adminTestimonials(); });
+  R('PATCH', '/api/web/testimonials/:id', true, ({ user, params, body }) => { adminOnly(user); return webc.setTestimonial(user, params.id, body) || (() => { throw nf(); })(); });
+  R('DELETE', '/api/web/testimonials/:id', true, ({ user, params }) => { adminOnly(user); return webc.delTestimonial(user, params.id); });
+  R('GET', '/api/web/feedback', true, ({ user }) => { need(user, WEB_R); return webc.adminFeedback(); });
+  R('PATCH', '/api/web/feedback/:id', true, ({ user, params, body }) => { adminOnly(user); return webc.setFeedback(user, params.id, body); });
+  R('DELETE', '/api/web/feedback/:id', true, ({ user, params }) => { adminOnly(user); return webc.delFeedback(user, params.id); });
+  R('GET', '/api/web/settings', true, ({ user }) => { need(user, [...WEB_R, 'tourfin']); return webc.getSettings(); });
+  R('PUT', '/api/web/settings', true, ({ user, body }) => { if (!['admin', 'tourfin'].includes(user.role)) throw forbid('Only the administrator or finance officer can change these settings'); if (user.role === 'tourfin') body = { rates: body.rates, catalog: body.catalog }; return webc.saveSettings(user, body); });
+  R('GET', '/api/web/status', true, ({ user }) => { need(user, [...WEB_R, 'tourfin']); return { paystack: !!(process.env.PAYSTACK_SECRET_KEY && /^sk_(test|live)_/.test(process.env.PAYSTACK_SECRET_KEY)), live: /^sk_live_/.test(process.env.PAYSTACK_SECRET_KEY || ''), email: mail.configured(), siteUrl: process.env.SITE_URL || '', portalUrl: process.env.PORTAL_URL || '' }; });
+
   R('GET', '/api/health', false, () => ({ ok: true, time: nowIso() }));
+
+  const site = require('./site').create({ siteDir: siteDir || path.join(__dirname, '..', 'public-site'), pay, webc, sendReceiptMail, env: process.env,
+    files: (id, k) => { if (k !== fileSig(id)) return null; const meta = one('SELECT * FROM files WHERE id=?', id); if (!meta) return null; return { raw: fs.readFileSync(path.join(filesDir, id)), mime: meta.mime }; } });
 
   // ---------- http ----------
   const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -529,6 +628,8 @@ function createApp({ dbFile, webDir, adminEmail, adminPassword }) {
     const url = new URL(req.url, 'http://x');
     res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
     try {
+      if (site.isSiteHost(req.headers.host)) { if (await site.api(req, res, url)) return; if (url.pathname.startsWith('/api/')) throw nf('Unknown endpoint'); return site.serve(req, res, url); }
+      if (/^\/(mpesaapi|cardpayment)\//.test(url.pathname) || url.pathname.startsWith('/api/public/') || ['/api/receipt.php', '/api/config.php', '/receipt/pdf', '/api/verify-receipt.php'].includes(url.pathname)) { if (await site.api(req, res, url)) return; }
       if (url.pathname.startsWith('/api/')) {
         const rt = routes.find((r) => r.m === req.method && r.re.test(url.pathname));
         if (!rt) throw nf('Unknown endpoint');
@@ -540,8 +641,8 @@ function createApp({ dbFile, webDir, adminEmail, adminPassword }) {
           if (user.must_change && !(req.method === 'POST' && url.pathname === '/api/password') && url.pathname !== '/api/me') throw new HttpError(403, 'Change your temporary password first');
         }
         const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readBody(req) : {};
-        const out = await rt.fn({ user, params, body, query: Object.fromEntries(url.searchParams), ip: req.socket.remoteAddress });
-        if (out && out.raw) { res.writeHead(200, { 'content-type': out.mime, 'cache-control': 'private, max-age=3600' }); return res.end(out.raw); }
+        const out = await rt.fn({ user, params, body, req, query: Object.fromEntries(url.searchParams), ip: req.socket.remoteAddress });
+        if (out && out.raw) { res.writeHead(200, { 'content-type': out.mime, 'cache-control': out.headers ? 'private, no-store' : 'private, max-age=3600', ...(out.headers || {}) }); return res.end(out.raw); }
         return send(res, 200, out);
       }
       // static
@@ -565,7 +666,7 @@ module.exports = { createApp };
 if (require.main === module) {
   const port = +process.env.PORT || 8080;
   const dbFile = process.env.POPS_DB || path.join(__dirname, '..', 'data', 'pops.sqlite');
-  const { server, boot } = createApp({ dbFile, webDir: path.join(__dirname, '..', 'web', 'dist'), adminEmail: process.env.POPS_ADMIN_EMAIL, adminPassword: process.env.POPS_ADMIN_PASSWORD });
+  const { server, boot } = createApp({ dbFile, webDir: path.join(__dirname, '..', 'web', 'dist'), siteDir: path.join(__dirname, '..', 'public-site'), adminEmail: process.env.POPS_ADMIN_EMAIL, adminPassword: process.env.POPS_ADMIN_PASSWORD });
   process.on('uncaughtException', (e) => console.error('uncaught', e));
   process.on('unhandledRejection', (e) => console.error('unhandled', e));
   server.keepAliveTimeout = 65000;

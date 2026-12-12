@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <link rel="icon" type="image/x-icon" href="../home/logo.png" />
+  <title>Our Blogs</title>
+  <link rel="stylesheet" href="blog.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+
+<body>
+  <header>
+    <!--Logo-->
+    <div class="logo">
+      <a href="/">
+        <img src="../home/logo.png" alt="Patte Conservation Logo" />
+        <h2>Patte Conservation</h2>
+      </a>
+    </div>
+
+    <!--Sidebar icon for mobile view-->
+    <div class="hamburger" id="hamburger">&#9776;</div>
+
+    <!--Sidebar for mobile-->
+    <div class="nav-links sidebar" id="sidebar">
+      <div class="close-btn" id="closeBtn">&times;</div>
+
+      <a href="/">Home</a>
+      <a href="/about/">About</a>
+      <a href="/project/">Projects</a>
+      <a href="/fees/">Conservation Fees</a>
+      <a href="/donate/">Donate</a>
+      <a class="active" href="/blog/">Blog</a>
+      <div class="dropdown">
+        <a href="#" class="dropdown-toggle">Our Community</a>
+        <div class="dropdown-menu">
+          <a href="/partner/">Partners</a>
+          <a href="/team/">Team</a>
+        </div>
+      </div>
+    </div>
+
+    <!--Links-->
+    <nav class="nav-links desktop-links">
+      <a href="/">Home</a>
+      <a href="/about/">About</a>
+      <a href="/project/">Projects</a>
+      <a href="/fees/">Conservation Fees</a>
+      <a href="/donate/">Donate</a>
+      <a class="active" href="/blog/">Blog</a>
+      <div class="dropdown">
+        <a href="#" class="dropdown-toggle">Our Community</a>
+        <div class="dropdown-menu">
+          <a href="/partner/">Partners</a>
+          <a href="/team/">Team</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="hero-headline">
+    <h1>Welcome to Our Blog</h1>
+  </div>
+
+  <!-- FIELD UPDATES SECTION -->
+  <section class="dyn" id="dyn-blog" hidden></section>
+  <section class="field-section">
+    <div class="field-headline">
+      <h1>Restoring Coral Reefs in Pate: Our Latest Field Work</h1>
+      <hr />
+      <p>Show real conservation work happening right now.</p>
+    </div>
+    <div class="field-contents">
+      <div class="field-card">
+        <img src="/project/project_1.jpg" alt="Coral Restoration" />
+        <h3>Coral Restoration Activities</h3>
+      </div>
+      <div class="field-card">
+        <img src="mangrove_img1.jpg" alt="Mangrove & Seaweed Planting" />
+        <h3>Mangrove Restoration</h3>
+      </div>
+      <div class="field-card">
+        <img src="lmmameetings.jpg"
+          alt="LMMA Meetings & Progress" />
+        <h3>LMMA Meetings & Progress</h3>
+      </div>
+      <div class="field-card">
+        <img src="ranger_img1.jpg" alt="Marine Monitoring Activities" />
+        <h3>Marine Monitoring Activities</h3>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMUNITY SECTION -->
+  <section class="community-section">
+    <div class="community-headline">
+      <h1>Marine Conservation & Fisher Livelihoods in Pate</h1>
+      <hr />
+      <p>Highlight community involvement and success stories.</p>
+    </div>
+
+    <!-- GRID CONTAINER -->
+    <div class="community-images">
+      <!-- BIG LEFT CARD -->
+      <div class="card card-large">
+        <img src="fisheries-img1.jpg" alt="Community Meeting" />
+        <div class="card-content">
+          <h3>Fisher stories and how conservation affects livelihoods</h3>
+          <p>
+            Local fishers share how marine conservation efforts have improved
+            fish stocks, strengthened food security, and provided more stable
+            incomes for their families.
+          </p>
+        </div>
+      </div>
+
+      <!-- TOP RIGHT CARD -->
+      <div class="card card-small">
+        <img src="/home/sustainableresource_img.png" alt="" />
+        <div class="card-content">
+          <h3>Women and youth involvement in conservation</h3>
+          <p>
+            Women and young people play an active role in coastal protection
+            through mangrove planting, awareness campaigns, and sustainable
+            livelihood projects.
+          </p>
+        </div>
+      </div>
+
+      <!-- BOTTOM RIGHT CARD -->
+      <div class="card card-small">
+        <img src="/blog/community-photo.jpg" alt="" />
+        <div class="card-content">
+          <h3>Elders’ perspectives on changes in marine life</h3>
+          <p>
+            Community elders reflect on long-term changes in marine ecosystems
+            and how traditional knowledge supports modern conservation
+            practices.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULL WIDTH IMAGE BELOW GRID -->
+    <div class="full-width-card">
+      <img src="mangrove_img1.jpg" alt="Mangrove Restoration" />
+      <div class="card-content">
+        <h3>Success stories from ecotourism or alternative livelihoods</h3>
+        <p>
+          Ecotourism, small enterprises, and alternative livelihoods offer new
+          income opportunities while reducing pressure on marine resources.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Education & Awareness Section -->
+  <section class="edu-aware-section">
+    <div class="right-headline">
+      <h2>What Is a Locally Managed Marine Area and Why It Matters</h2>
+    </div>
+    <div class="slider-container">
+      <!-- LEFT IMAGE SLIDER -->
+      <div class="image-slider">
+        <img src="https://mongabay-imgs.s3.amazonaws.com/15/0616-mowbray-mangrove2.jpg" class="slide active" />
+        <img src="https://assets.theoceancleanup.com/scaled/1200x/app/uploads/2020/07/illustration3.png"
+          class="slide" />
+        <img src="https://www.marinebiodiversity.ca/wp-content/uploads/2025/02/tidepools-hands-on-learning.jpg"
+          class="slide" />
+        <img src="https://tse3.mm.bing.net/th/id/OIP.N3bB0lCIa9OyLWTrHZmpBAHaE8?rs=1&pid=ImgDetMain&o=7&rm=3"
+          class="slide" />
+      </div>
+
+      <!-- RIGHT CONTENT -->
+      <div class="slider-content">
+
+        <div class="right-content">
+          <p class="intro-text">
+            A Locally Managed Marine Area (LMMA) is a section of ocean, reef, mangrove, seagrass bed, or coastal waters
+            that is managed mainly by the local community that depends on it for fishing, tourism, culture, and
+            livelihoods.
+            Instead of only the national government controlling the area, local fishers, Beach Management Units (BMUs),
+            elders, conservation groups, and community organizations help create and enforce rules to protect marine
+            resources.
+            What an LMMA Usually Includes
+          </p>
+          <div class="lmma-divider">
+            <div class="lmma-content">
+              <h4>An LMMA can include:</h4>
+              <ul>
+                <li>Coral reefs</li>
+                <li>Mangrove forests</li>
+                <li>Seagrass areas</li>
+                <li>Fish breeding zones</li>
+                <li>Turtle nesting beaches</li>
+                <li>Traditional fishing grounds</li>
+              </ul>
+            </div>
+            <div class="lmma-content">
+              <h4>Communities may set rules such as:</h4>
+              <ul>
+                <li>No-fishing zones</li>
+                <li>Seasonal closures</li>
+                <li>Gear restrictions</li>
+                <li>Mangrove protection</li>
+                <li>Patrols against illegal fishing</li>
+                <li>Limits on destructive fishing methods</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM FULL WIDTH -->
+      <div class="lmma-benefits">
+        <h3>Why LMMAs Matter</h3>
+
+        <div class="benefit-items">
+          <div class="benefit-item">
+            <h4>Protect Fish Stocks</h4>
+            <p>
+              When areas are protected, fish have time to breed and grow.
+              Over time, fish populations increase both inside and outside
+              the protected zones.
+            </p>
+          </div>
+
+          <div class="benefit-item">
+            <h4>Support Local Livelihoods</h4>
+            <p>
+              Healthy oceans support fishing income, eco-tourism,
+              boat activities, seaweed farming, and cultural heritage.
+            </p>
+          </div>
+
+          <div class="benefit-item">
+            <h4>Reduce Illegal Activities</h4>
+            <p>
+              Community patrols and monitoring help stop illegal fishing,
+              destructive gears, mangrove cutting, and wildlife poaching.
+            </p>
+          </div>
+
+          <div class="benefit-item">
+            <h4>Protect Biodiversity</h4>
+            <p>
+              LMMAs help conserve coral reefs, sea turtles,
+              dolphins, dugongs, mangroves, and seabirds.
+            </p>
+          </div>
+
+          <div class="benefit-item">
+            <h4>Build Community Ownership</h4>
+            <p>
+              When local communities participate in decisions,
+              conservation becomes stronger and more respected.
+            </p>
+          </div>
+        </div>
+      </div>
+  </section>
+
+  <!-- Events & Announcement Section -->
+  <section class="event-section">
+    <div class="event-content">
+      <div class="content">
+        <h1>Community Meeting Advances LMMA Planning in Pate</h1>
+        <p>Keep the community and partners informed.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Impact & Milestones -->
+  <section class="impact-section">
+    <!-- Header -->
+    <div class="impact-headline">
+      <h1>What We’ve Achieved So Far — and What’s Next</h1>
+      <hr>
+      <p>Building credibility with donors and partners</p>
+    </div>
+
+    <div class="impact-content">
+      <div class="impact-card">
+        <h3>Annual & Quarterly Progress Updates</h3>
+        <img src="https://www.marinebiodiversity.ca/wp-content/uploads/2025/03/sea-turtle-monitoring.jpg"
+          alt="Make Real Impact: Marine Conservation Needs Your Hands" />
+        <p>
+          Our conservation work is reviewed through regular annual and
+          quarterly updates that track activities, progress, and community
+          participation. These updates help ensure transparency, measure
+          impact, and guide future actions to strengthen marine protection
+          efforts.
+        </p>
+      </div>
+      <div class="impact-card">
+        <h3>Achievements & Lessons Learned</h3>
+        <img src="https://philippinesislandhopping.com/wp-content/uploads/2023/12/marine-con-3.jpg"
+          alt="Conservation Efforts And Sustaining Patte's Marine Life" />
+        <p>
+          Through community-led conservation, we have seen positive changes in
+          marine ecosystems and growing local involvement. Along the way, we
+          continue to learn valuable lessons that improve collaboration,
+          resource management, and long-term sustainability.
+        </p>
+      </div>
+      <div class="impact-card">
+        <h3>Challenges & How We Are Addressing Them</h3>
+        <img src="https://seasave.org/wp-content/uploads/2023/10/manoa-pmdp-2023-1-2.jpg"
+          alt="Exploring Biodiversity, Conservation, and Environmental Challenges" />
+        <p>
+          Like many coastal initiatives, our work faces challenges such as
+          climate impacts, limited resources, and enforcement concerns. By
+          strengthening community partnerships, improving monitoring, and
+          adapting our strategies, we continue to move forward toward lasting
+          conservation outcomes.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-section">
+    <div class="footer-contents">
+      <div class="footer-content">
+        <div class="footer-context">
+          <div class="footer-logo">
+            <img src="/home/logo.png" />
+            <h2>Patte Conservation</h2>
+          </div>
+          <p>
+            Iweni Locally Managed Marine Area - Fostering sustainable and
+            equitable marine ecosystems that benefit both the environment and
+            local communities through collaborative management by the
+            communities of Pate, Shanga Ishakani and Shanga Rubu.
+          </p>
+          <div class="footer-icons">
+            <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="#"><i class="fa-brands fa-twitter"></i></a>
+            <a href="https://www.instagram.com/patteconservation" target="_blank"><i
+                class="fa-brands fa-instagram"></i></a>
+            <a href="https://www.youtube.com/@patteconservation" target="_blank"><i
+                class="fa-brands fa-youtube"></i></a>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <h2>Quick Links:</h2>
+          <a href="/about/">About Us</a>
+          <a href="/project/">Our Projects</a>
+          <a href="/fees/">Conservation Fees</a>
+          <a href="/donate/">Donations</a>
+          <a href="/partner/">Our Community</a>
+        </div>
+
+        <div class="footer-contactInfo">
+          <h2>Contact Info:</h2>
+          <p>
+            <i class="fa-solid fa-location-dot"></i>Pate Island, Lamu County
+            Kenya
+          </p>
+          <p><i class="fa-solid fa-phone"></i>+254111293337 / +25411 3077378</p>
+          <p>
+            <i class="fa-regular fa-envelope"></i>iwenilmma@gmail.com
+          </p>
+        </div>
+      </div>
+
+      <hr />
+
+      <div class="footer-copyright">
+        <p>
+          &copy; 2025 Patte Conservation. All rights reserved. | Iweni Locally
+          Managed Marine Area
+        </p>
+        <p>Supporting sustainable marine conservation since 2018</p>
+      </div>
+    </div>
+
+    <p class="footer-text">
+      ᨒ Protecting our oceans for future generations through community action
+      ᨒ
+    </p>
+  </footer>
+
+  <script src="../home/script.js" defer></script>
+  <link rel="stylesheet" href="/home/dynamic.css" />
+  <script src="/home/dynamic.js" defer></script>
+</body>
+
+</html>

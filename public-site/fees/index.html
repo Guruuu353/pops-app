@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+    <link rel="preconnect" href="https://unpkg.com" />
+    <link rel="icon" type="image/x-icon" href="../home/logo.png" />
+    <title>Conservation Fees</title>
+    <link
+      rel="stylesheet"
+      href="fees.css"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <!-- Google tag (gtag.js) -->
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-EFBG15VZHF"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "G-EFBG15VZHF");
+    </script>
+  </head>
+
+  <body>
+    <header>
+      <div class="logo">
+        <a href="/">
+          <img
+            src="../home/logo.png"
+            alt="Patte Conservation Logo"
+            loading="lazy"
+          />
+          <h2>Patte Conservation</h2>
+        </a>
+      </div>
+
+      <div class="hamburger" id="hamburger">&#9776;</div>
+
+      <div class="nav-links sidebar" id="sidebar">
+        <div class="close-btn" id="closeBtn">&times;</div>
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+        <a href="/project/">Projects</a>
+        <a href="/fees/">Conservation Fees</a>
+        <a href="/donate/">Donate</a>
+        <a href="/blog/">Blog</a>
+        <div class="dropdown">
+          <a href="#" class="dropdown-toggle">Our Community</a>
+          <div class="dropdown-menu">
+            <a href="/partner/">Partners</a>
+            <a href="/team/">Team</a>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-links desktop-links">
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+        <a href="/project/">Projects</a>
+        <a class="active" href="/fees/">Conservation Fees</a>
+        <a href="/donate/">Donate</a>
+        <a href="/blog/">Blog</a>
+        <div class="dropdown">
+          <a href="#" class="dropdown-toggle">Our Community</a>
+          <div class="dropdown-menu">
+            <a href="/partner/">Partners</a>
+            <a href="/team/">Team</a>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <div class="hero-headline">
+      <h1>Conservation Fees</h1>
+    </div>
+
+    <section class="fees-section">
+      <div class="conservation-headline">
+        <h1>Conservation Fees Structure in the Iweni Conservation Area</h1>
+        <hr />
+        <p>
+          Protecting marine ecosystems through community-driven conservation
+          initiatives
+        </p>
+      </div>
+
+      <div class="categories-fees">
+        <h3>Categories and Charges</h3>
+        <div class="fees-table">
+          <table border="1" cellpadding="8" cellspacing="0">
+            <tr
+              style="
+                background: #162d70;
+                color: #fff;
+                font-weight: bold;
+                text-align: center;
+              "
+            >
+              <td>Kenyan Residents / E.A Citizens</td>
+              <td>Charges</td>
+            </tr>
+            <tr>
+              <td>Adult</td>
+              <td class="charge-cell">
+                <span>KES 500</span>
+                <button data-name="Adult" data-amount="KES 500" class="pay-btn">
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>Child / Student</td>
+              <td class="charge-cell">
+                <span>KES 300</span>
+                <button
+                  data-name="Child / Student"
+                  data-amount="KES 300"
+                  class="pay-btn"
+                >
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+
+            <tr style="background: #162d70; color: #fff; font-weight: bold">
+              <td colspan="2">Non-Residents</td>
+            </tr>
+            <tr>
+              <td>Adult</td>
+              <td class="charge-cell">
+                <span>USD 10</span>
+                <button data-name="Adult" data-amount="USD 10" class="pay-btn">
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>Child / Student</td>
+              <td class="charge-cell">
+                <span>USD 6</span>
+                <button
+                  data-name="Child / Student"
+                  data-amount="USD 6"
+                  class="pay-btn"
+                >
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+
+            <tr style="background: #162d70; color: #fff; font-weight: bold">
+              <td>Recreational Diving</td>
+              <td>Fee</td>
+            </tr>
+            <tr>
+              <td>EA Citizen / Kenyan Resident</td>
+              <td class="charge-cell">
+                <span>KES 1,000</span>
+                <button
+                  data-name="EA Citizen / Kenyan Resident"
+                  data-amount="KES 1,000"
+                  class="pay-btn"
+                >
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>Non-Resident</td>
+              <td class="charge-cell">
+                <span>USD 15</span>
+                <button
+                  data-name="Non-Resident"
+                  data-amount="USD 15"
+                  class="pay-btn"
+                >
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+
+            <tr style="background: #162d70; color: #fff; font-weight: bold">
+              <td colspan="2">Other Activities</td>
+            </tr>
+            <tr>
+              <td>Research</td>
+              <td class="charge-cell">
+                <span>KES 10,000 (plus conservation fees)</span>
+                <button
+                  data-name="Research"
+                  data-amount="KES 10,000"
+                  class="pay-btn"
+                >
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>Filming (less than 10 crews)</td>
+              <td class="charge-cell">
+                <span>KES 20,000 (plus conservation fees)</span>
+                <button
+                  data-name="Filming (less than 10 crews)"
+                  data-amount="KES 20,000"
+                  class="pay-btn"
+                >
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>Filming (more than 10 crews)</td>
+              <td class="charge-cell">
+                <span>KES 30,000 (plus conservation fees)</span>
+                <button
+                  data-name="Filming (more than 10 crews)"
+                  data-amount="KES 30,000"
+                  class="pay-btn"
+                >
+                  Pay Now
+                </button>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="fees-details">
+        <ul>
+          <li>
+            <strong>Research: </strong>
+            Researchers must pay a flat fee of KES 10,000 and also adhere to the
+            standard conservation fees. They are required to submit preliminary
+            findings within one day of concluding their research and provide a
+            full report within three months.
+          </li>
+          <li>
+            <strong>Filming: </strong>
+            Filming crews will pay a fee based on the number of crew members.
+            The fee includes a base rate and the standard conservation fees
+            determined by the management committee as illustrated from the table
+            above.
+          </li>
+          <li>
+            <strong>Annual Review: </strong>
+            The conservation fees will be reviewed annually by the management
+            committee to ensure they remain appropriate and sustainable.
+          </li>
+        </ul>
+      </div>
+
+      <!-- Payment Modal -->
+      <div id="paymentModal" class="modal">
+        <div class="park-badge">
+          <span>🌿 Wildlife Conservation Portal</span>
+        </div>
+        <div class="modal-center">
+          <div class="modal-content">
+            <span class="close">&times;</span>
+
+            <h2 id="feeTitle">Pay Conservation Fee</h2>
+            <div class="modal-subtitle">Secure · Verified · Protected</div>
+            <p id="feeSubtitle"></p>
+
+            <!-- PAYMENT METHOD SELECTOR: Card and M-Pesa only -->
+            <div class="method-buttons">
+              <div class="method active" data-method="card">
+                <i class="fa-solid fa-credit-card"></i>
+                <span>Card</span>
+              </div>
+              <div class="method" data-method="mpesa">
+                <i class="fa-solid fa-mobile"></i>
+                <span>M-Pesa</span>
+              </div>
+            </div>
+
+            <!-- Booking Details -->
+            <div class="section-label">Booking Details</div>
+            <div class="field-row">
+              <div class="field">
+                <label
+                  ><i style="color: #162d70" class="fa-solid fa-sailboat"></i>
+                  Boat / Vessel Name</label
+                >
+                <input
+                  type="text"
+                  placeholder="e.g. Safari Queen"
+                  id="boatName"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label
+                  ><i style="color: #162d70" class="fa-solid fa-calendar"></i>
+                  Visit Date</label
+                >
+                <input type="date" id="visitDate" required />
+              </div>
+            </div>
+
+            <!-- Tourist Quantity -->
+            <div class="section-label">Tourists &amp; Activities</div>
+            <div class="quantity-section">
+              <div class="qty-header">
+                <div>
+                  <div class="qty-subtitle">
+                    Add quantity if you're paying for more than 1 pax.
+                  </div>
+                </div>
+              </div>
+              <div class="tourist-row" id="touristRows"></div>
+              <div id="usdNote" class="usd-note" style="display: none">
+                💱 USD amounts will be charged in equivalent KES at current
+                exchange rate via Paystack.
+              </div>
+            </div>
+
+            <div class="section-label">Contact Info</div>
+
+            <!-- CARD FORM -->
+            <form
+              id="card"
+              class="payment-form show"
+              method="POST"
+              action="/cardpayment/checkout.php"
+            >
+              <input type="hidden" name="amount" id="cardAmount" />
+              <input type="hidden" name="description" id="cardDescription" />
+              <div class="form-group">
+                <label>Full Name (Lead Payer)</label>
+                <input
+                  type="text"
+                  name="payerName"
+                  placeholder="e.g. John Kamau"
+                  id="payerName-card"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label>Email Address</label>
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="your@gmail.com"
+                  required
+                />
+              </div>
+              <div class="payment-bottom">
+                <div class="payment-summary-card">
+                  <div class="summary-header">
+                    <i class="fas fa-receipt"></i> Payment Summary
+                  </div>
+                  <div class="summary-list" id="paymentSummaryList-card"></div>
+                  <div class="summary-total-row">
+                    <span class="total-label">Total Amount</span>
+                    <span class="total-amount" id="paymentSummaryTotal-card"
+                      >KES 0</span
+                    >
+                  </div>
+                </div>
+                <div class="payment-action">
+                  <button
+                    type="submit"
+                    class="payBtn"
+                    id="completePayment-card"
+                  >
+                    Complete Payment
+                  </button>
+                </div>
+                <div class="paystack-note">
+                  <span class="lock">🔐</span>
+                  Secured by <strong>Paystack</strong> — your data is encrypted
+                </div>
+              </div>
+            </form>
+
+            <!-- MPESA FORM -->
+            <form
+              id="mpesa"
+              class="payment-form"
+              method="POST"
+              action="/mpesaapi/initialize.php"
+            >
+              <div class="form-group">
+                <label>Full Name (Lead Payer)</label>
+                <input
+                  type="text"
+                  name="payerName"
+                  placeholder="e.g. John Kamau"
+                  id="payerName-mpesa"
+                  required
+                />
+              </div>
+              <div class="form-flex">
+                <div class="form-group">
+                  <label>Email Address</label>
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="your@gmail.com"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>M-Pesa Phone Number</label>
+                <input
+                  id="mpesaPhone"
+                  type="text"
+                  name="phone"
+                  placeholder="01XXXXXXXX"
+                  required
+                />
+                <p>You will receive an STK push to authorize the payment.</p>
+              </div>
+              <input type="hidden" name="amount" id="mpesaAmount" />
+              <input type="hidden" name="description" id="mpesaDescription" />
+              <div class="payment-bottom">
+                <div class="payment-summary-card">
+                  <div class="summary-header">
+                    <i class="fas fa-receipt"></i> Payment Summary
+                  </div>
+                  <div class="summary-list" id="paymentSummaryList-mpesa"></div>
+                  <div class="summary-total-row">
+                    <span class="total-label">Total Amount</span>
+                    <span class="total-amount" id="paymentSummaryTotal-mpesa"
+                      >KES 0</span
+                    >
+                  </div>
+                </div>
+                <div class="payment-action">
+                  <button
+                    type="submit"
+                    class="payBtn"
+                    id="completePayment-mpesa"
+                  >
+                    Complete Payment
+                  </button>
+                </div>
+                <div class="paystack-note">
+                  <span class="lock">🔐</span>
+                  Secured by <strong>Paystack</strong> — your data is encrypted
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <!-- END Payment Modal -->
+
+      <div class="conservation-guidelines">
+        <h2>Conservation Guidelines</h2>
+        <div class="lists">
+          <div class="list">
+            <p>Marine Protected Area Rules</p>
+            <ul>
+              <li>No fishing or collection of marine life</li>
+              <li>Do not touch or stand on coral reefs</li>
+              <li>Use reef-safe sunscreen only</li>
+              <li>Follow designated swimming/diving areas</li>
+              <li>Maintain respectful distance from marine life</li>
+              <li>No littering - take only photos, leave only bubbles</li>
+            </ul>
+          </div>
+          <div class="list">
+            <p>What to Bring</p>
+            <ul>
+              <li>Valid identification document</li>
+              <li>Payment receipt (show to rangers)</li>
+              <li>Reef-safe sunscreen</li>
+              <li>Towel and change of clothes</li>
+              <li>Waterproof camera (optional)</li>
+              <li>Drinking water</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="payment-confirmation">
+        <h2>Payment Confirmation</h2>
+        <p>
+          After successful payment, you'll receive a digital receipt that must
+          be shown to rangers when accessing the marine protected areas. This
+          system helps us track conservation impact and ensure sustainable
+          tourism practices.
+        </p>
+        <div class="payment-method">
+          <div class="card-method">
+            <i class="fa-regular fa-credit-card"></i>
+            <p>Card Payments</p>
+          </div>
+          <div class="card-method">
+            <i class="fa-solid fa-mobile"></i>
+            <p>M-Pesa</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dyn" id="dyn-tourism" hidden></section>
+    <footer class="footer-section">
+      <div class="footer-contents">
+        <div class="footer-content">
+          <div class="footer-context">
+            <div class="footer-logo">
+              <img src="../home/logo.png" loading="lazy" />
+              <h2>Patte Conservation</h2>
+            </div>
+            <p>
+              Iweni Locally Managed Marine Area - Fostering sustainable and
+              equitable marine ecosystems that benefit both the environment and
+              local communities through collaborative management by the
+              communities of Pate, Shanga Ishakani and Shanga Rubu.
+            </p>
+            <div class="footer-icons">
+              <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+              <a href="#"><i class="fa-brands fa-twitter"></i></a>
+              <a
+                href="https://www.instagram.com/patteconservation"
+                target="_blank"
+                ><i class="fa-brands fa-instagram"></i
+              ></a>
+              <a
+                href="https://www.youtube.com/@patteconservation"
+                target="_blank"
+                ><i class="fa-brands fa-youtube"></i
+              ></a>
+            </div>
+          </div>
+          <div class="footer-links">
+            <h2>Quick Links:</h2>
+            <a href="/about/">About Us</a>
+            <a href="/project/">Our Projects</a>
+            <a href="/fees/">Conservation Fees</a>
+            <a href="/donate/">Donations</a>
+            <a href="/partner/">Our Community</a>
+          </div>
+          <div class="footer-contactInfo">
+            <h2>Contact Info:</h2>
+            <p>
+              <i class="fa-solid fa-location-dot"></i>Pate Island, Lamu County
+              Kenya
+            </p>
+            <p>
+              <i class="fa-solid fa-phone"></i>+254111293337 / +25411 3077378
+            </p>
+            <p><i class="fa-regular fa-envelope"></i>iwenilmma@gmail.com</p>
+          </div>
+        </div>
+        <hr />
+        <div class="footer-copyright">
+          <p>
+            &copy; 2025 Patte Conservation. All rights reserved. | Iweni Locally
+            Managed Marine Area
+          </p>
+          <p>Supporting sustainable marine conservation since 2018</p>
+        </div>
+      </div>
+      <p class="footer-text">
+        ᨒ Protecting our oceans for future generations through community action
+        ᨒ
+      </p>
+    </footer>
+
+    <script src="../home/script.js" defer></script>
+    <script src="fees.js"></script>
+    <link rel="stylesheet" href="/home/dynamic.css" />
+  <script src="/home/dynamic.js" defer></script>
+</body>
+</html>

@@ -86,7 +86,7 @@ const INFRINGEMENTS = [
   ['O1', 'Other', 'Other (describe in the notes)', null],
 ].map(([code, category, label, paper]) => ({ code, category, label, paper }));
 
-// Conservation fee schedule from patteconservation.com (confirm before charging).
+// Conservation fee schedule from patteconservation.org (confirm before charging).
 const FEES = [
   { code: 'visit-ke-adult', label: 'Visitor, Kenyan resident, adult', currency: 'KES', amount: 500 },
   { code: 'visit-ke-child', label: 'Visitor, Kenyan resident, child', currency: 'KES', amount: 300 },
