@@ -108,6 +108,12 @@ The public website used to be static pages plus a PHP backend with its own datab
 
 **Not testable without live accounts**: real Paystack/M-Pesa charges, WhatsApp opening on a phone, and SMTP delivery. Test with a Paystack test key first, then switch to the live key.
 
+## Round 3 changes
+
+- Vessel log shows engine meter and trip time as hh:mm:ss with 12-hour clock times; new Trip time column and weekly total.
+- Service schedule by engine hours (Yamaha 70 HP 20/100/300 h preset, editable under Service settings), with alerts and per-step "which services were done" when recording a service.
+- Ranger bottom bar fits six items in one row.
+
 ## Round 2 changes
 
 - Online payments: clicking a payment opens its detail (fixed a reserved-prop bug).

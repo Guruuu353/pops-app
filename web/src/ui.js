@@ -142,7 +142,7 @@ const MapLegend=({layers})=>html`<ul className="mlegend">${LAYERS.filter(l=>laye
 
 /* ============ Update 5: 12-hour clock, file preview, PDF export, scroll buttons ============ */
 /* Times are stored as HH:MM (24 h) so records stay sortable. Everything shown to people is 12 hour. */
-const T12=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');if(!m)return s||'';const h=+m[1];return ((h%12)||12)+':'+m[2]+' '+(h<12?'AM':'PM');};
+const T12=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');if(!m)return s||'';let h=+m[1];const ap=/pm/i.test(s)?'p':/am/i.test(s)?'a':'';if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;return ((h%12)||12)+':'+m[2]+' '+(h<12?'AM':'PM');};
 const Tm12=({id,value,onChange,label})=>{
  const m=/^(\d{1,2}):(\d{2})/.exec(value||'');
  const [loc,setLoc]=useState(()=>m?{h:String((+m[1]%12)||12),m:m[2],a:+m[1]<12?'AM':'PM'}:{h:'',m:'',a:'AM'});

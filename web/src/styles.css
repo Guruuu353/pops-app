@@ -843,3 +843,17 @@ details.paste{margin:10px 0}details.paste summary{cursor:pointer;color:#162d70;f
 .nil-wm small{display:block;font-size:20px;letter-spacing:.16em;margin-top:6px}
 @media(max-width:700px){.nil-wm{font-size:44px}.nil-wm small{font-size:11px}}
 @media print{.nil-wm{color:rgba(90,90,90,.22);border-color:rgba(90,90,90,.22);-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
+
+.svc-plan{margin:10px 0}.svc-plan h4{margin:0 0 6px;font-size:14px}
+.svc-step{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-left-width:4px;border-radius:8px;margin-bottom:6px;font-size:13px}
+.svc-step small{display:block;color:var(--muted,#8aa);font-size:12px;margin-top:2px}.svc-step .num{text-align:right;white-space:nowrap}
+.svc-step.soon{border-left-color:#e6a700}.svc-step.over{border-left-color:#d64545}.svc-step.ok{border-left-color:#2e9e6a}
+.plan-row{display:grid;grid-template-columns:70px 1fr;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--line)}.plan-row>*:nth-child(3){grid-column:1/-1}
+/* Ranger bottom bar: six items always in one row, labels never wrap, safe-area aware */
+.fa-nav{grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);position:sticky;bottom:0;z-index:50}
+.fa-nav button{min-height:58px;font-size:11px;line-height:1.1;white-space:nowrap;text-overflow:ellipsis;gap:2px}
+.fa-nav button.on svg{width:40px;height:26px}
+@media (max-width:360px){.fa-nav button{font-size:10px}.fa-nav button svg{width:20px;height:20px}}
+.eng-big b{font-size:clamp(15px,2.2vw,22px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.eng-big{grid-template-columns:1fr}.eng-big b{font-size:22px}}

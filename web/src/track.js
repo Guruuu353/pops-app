@@ -86,5 +86,7 @@ const recSummary=S=>{const mv=S.moveSec;const stops=S.stops.concat(S.stop?[S.sto
  return {track:trkPack(S.pts),km:Math.round(S.km*100)/100,kmEst:Math.round(S.kmEst*100)/100,moveSec:Math.round(S.moveSec),stopSec:Math.round(S.stopSec),maxKmh:Math.round(S.maxMps*3.6*10)/10,avgKmh:mv>30?Math.round((S.km-S.kmEst)/(mv/3600)*10)/10:0,stops:stops.slice(-60)};};
 /* the distance of a patrol, also for records saved before this update: use the larger of the saved figure and the one worked out from the trail */
 /* distance for people: metres below 1 km, then km with two decimals, so short patrols are not shown as 0.00 */
+/* hours as hh:mm:ss, e.g. 2.7 h -> 02:42:00 */
+const hms=h=>{let s=Math.round(Math.max(0,+h||0)*3600);const a=Math.floor(s/3600);s-=a*3600;const m=Math.floor(s/60);const p=n=>String(n).padStart(2,'0');return p(a)+':'+p(m)+':'+p(s-m*60);};
 const fmtKm=km=>{km=+km;if(!(km>0))return '0 m';if(km<1)return Math.round(km*1000)+' m';return (km<100?km.toFixed(2):km.toFixed(1))+' km';};
 const patrolKm=p=>{const a=+p.km||0;if(!p.track||p.track.length<2)return a;const t=trkDist(p.track).km;return Math.round(Math.max(a,t)*100)/100;};
