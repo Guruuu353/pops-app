@@ -41,7 +41,7 @@ function create({ db, env = process.env, audit }) {
   const have = new Set(q('PRAGMA table_info(payments)').map((c) => c.name));
   const ADD = { receipt_no: 'TEXT', receipt_year: 'INTEGER', receipt_seq: 'INTEGER', verify_code: 'TEXT', payer_name: 'TEXT', phone: 'TEXT', amount_paid: 'INTEGER', channel: 'TEXT', instrument: 'TEXT', fx_rate: 'REAL', line_items: 'TEXT', provider_ref: 'TEXT', failure_note: 'TEXT', updated_at: 'TEXT',
     entered_by: 'TEXT', entered_by_name: 'TEXT', origin: "TEXT DEFAULT 'web'", orig_currency: 'TEXT', orig_amount: 'REAL', orig_rate: 'REAL', project_id: 'TEXT', country: 'TEXT',
-    visit_ok_at: 'TEXT', visit_ok_by: 'TEXT', visit_ok_name: 'TEXT', visit_note: 'TEXT', fin_ref: 'TEXT', fin_at: 'TEXT', sent_log: 'TEXT' };
+    visit_ok_at: 'TEXT', visit_ok_by: 'TEXT', visit_ok_name: 'TEXT', visit_note: 'TEXT', fin_ref: 'TEXT', fin_at: 'TEXT', sent_log: 'TEXT', refunded_amount: 'INTEGER', refund_status: 'TEXT', refund_note: 'TEXT', refund_at: 'TEXT', refund_by: 'TEXT', refund_ref: 'TEXT' };
   for (const [k, t] of Object.entries(ADD)) if (!have.has(k)) db.exec(`ALTER TABLE payments ADD COLUMN ${k} ${t}`);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_receipt_no ON payments(receipt_no); CREATE INDEX IF NOT EXISTS idx_payments_created ON payments(created_at); CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status)');
 
@@ -104,16 +104,41 @@ function create({ db, env = process.env, audit }) {
     if (total < 1 || total > 50000000) throw bad('The fee amount is outside the permitted range.');
     return [total, items];
   }
+  /* Portal-only extras: boat hire (speedboat, dhow, power boat) priced from the Prices tab, and the visitor / movement details used by Tourism & Finance. */
+  function hireLines(list) {
+    const out = { total: 0, items: [] }; if (!Array.isArray(list)) return out; const fx = rates().USD;
+    for (const h of list) {
+      const code = String(h && h.code || ''), n = Number.isInteger(+h.qty) ? +h.qty : 1; if (!code) continue;
+      const f = one('SELECT code,label,currency,amount,per FROM fees WHERE code=? AND active=1', code);
+      if (!f || !(+f.amount > 0)) throw bad('That boat price is not set yet. Set it in Tourism & Finance, Prices.');
+      if (!(n >= 1 && n <= 20)) throw bad('Invalid boat quantity.');
+      const sub = f.currency === 'USD' ? Math.round(f.amount * n * fx) : Math.round(f.amount * n);
+      out.total += sub; out.items.push({ id: 'hire:' + f.code, label: f.label, group: 'Boat hire', qty: n, unit: f.amount, unit_currency: f.currency, subtotal_kes: sub });
+    }
+    return out;
+  }
+  function staffExtras(inp) {
+    const v = inp.visit && typeof inp.visit === 'object' ? inp.visit : {}, o = {}, t = (k, m = 80) => cleanText(v[k], m);
+    for (const k of ['vtype', 'vother', 'category', 'nationality', 'activity', 'destination', 'captain', 'reg', 'from', 'to', 'bmu', 'bmuOther']) if (t(k)) o[k] = t(k);
+    const g = Math.round(+v.guests); if (g >= 1 && g <= 1000) o.guests = g;
+    const w = cleanText(inp.whatsapp, 24).replace(/[^\d+]/g, ''); const extra = {}; if (Object.keys(o).length) extra.visit = o; if (w) extra.whatsapp = w;
+    return extra;
+  }
   function define(inp, { staff = false } = {}) {
     const source = inp.source === 'fees' ? 'fees' : 'donate';
     const payer = cleanText(inp.payerName, 100);
     if (source === 'fees') {
-      const [amount, items] = feeAmount(inp.categories);
+      const hire = staff ? hireLines(inp.hire) : { total: 0, items: [] };
+      const noCats = !(Array.isArray(inp.categories) ? inp.categories.length : (typeof inp.categories === 'string' && /"id"/.test(inp.categories)));
+      let amount = 0, items = [];
+      if (!(noCats && hire.items.length)) [amount, items] = feeAmount(inp.categories);
+      amount += hire.total; items = items.concat(hire.items);
+      if (amount < 1 || amount > 50000000) throw bad('The amount is outside the permitted range.');
       const boat = cleanText(inp.boatName, 100), visit = String(inp.visitDate || '').trim();
       if (!payer || !boat || !/^\d{4}-\d{2}-\d{2}$/.test(visit) || isNaN(Date.parse(visit))) throw bad('Please enter your name, boat / vessel and visit date.');
       const t = todayEat(), max = new Date(Date.parse(t) + 366 * 864e5).toISOString().slice(0, 10);
       if ((!staff && visit < t) || visit > max) throw bad('Visit date must be today or a date within the next 12 months.');
-      return { amount, source, payer, items, description: 'Conservation fees', meta: { boatName: boat, visitDate: visit }, orig: null };
+      return { amount, source, payer, items, description: 'Conservation fees', meta: { boatName: boat, visitDate: visit, ...(staff ? staffExtras(inp) : {}) }, orig: null };
     }
     const cur = String(inp.currency || 'KES').toUpperCase(); if (!CURRENCIES[cur]) throw bad('Choose a supported currency.');
     const r = rates()[cur]; let amount, orig = null;
@@ -262,6 +287,36 @@ function create({ db, env = process.env, audit }) {
     audit(user, 'payment_declined', 'payment', ref, { note }); return find(ref);
   }
 
+  /* Refund a paid record. Card and M-Pesa go through Paystack; cash, bank and till refunds are recorded as paid back by hand. */
+  async function refund(user, ref, inp = {}) {
+    const rec = find(ref); if (!rec) throw new PayError(404, 'Payment not found.');
+    if (rec.status !== 'success') throw bad('Only a paid record can be refunded.');
+    if (rec.refund_status === 'pending') throw bad('A refund is already being processed for this payment.');
+    const total = rec.expected_amount / 100, left = total - (rec.refunded_amount || 0) / 100;
+    const amt = inp.amount === undefined || inp.amount === '' ? left : Math.round(+inp.amount);
+    if (!(amt >= 1) || amt > left) throw bad('Refund amount must be between 1 and ' + left + '.');
+    const why = cleanText(inp.reason, 200); if (why.length < 3) throw bad('Say why this is being refunded.');
+    let status = 'manual';
+    if (['mpesa', 'card'].includes(rec.method) && !inp.manual) {
+      const r = await http('POST', '/refund', { transaction: ref, amount: amt * 100, currency: 'KES', customer_note: why, merchant_note: why + ' (by ' + user.name + ')' });
+      status = String((r.data && r.data.status) || 'pending').toLowerCase() === 'processed' ? 'processed' : 'pending';
+    }
+    const done = (rec.refunded_amount || 0) + amt * 100;
+    run('UPDATE payments SET refunded_amount=?,refund_status=?,refund_note=?,refund_at=?,refund_by=?,status=?,updated_at=? WHERE reference=?', done, status, why, now(), user.name, done >= rec.expected_amount ? 'reversed' : 'success', now(), ref);
+    audit(user, 'payment_refunded', 'payment', ref, { amount: amt, how: status, reason: why });
+    return find(ref);
+  }
+
+  /* Delete a payment record (administrator only). A full copy is kept in the audit trail so nothing is lost silently. */
+  function removePayment(user, ref, reason) {
+    const r = find(ref); if (!r) throw new PayError(404, 'Payment not found.');
+    const why = cleanText(reason, 200);
+    if (r.status === 'success' && why.length < 3) throw bad('Say why this paid record is being deleted.');
+    audit(user, 'payment_deleted', 'payment', ref, { reason: why, record: r });
+    run('DELETE FROM payments WHERE reference=?', ref); run('DELETE FROM webhook_events WHERE reference=?', ref);
+    return { ok: true };
+  }
+
   /* ---------- receipt view ---------- */
   const publicStatus = (s) => ({ success: 'success', failed: 'failed', reversed: 'reversed', mismatch: 'review' }[s] || 'pending');
   const METHOD = { mpesa: 'M-Pesa', card: 'Card', cash: 'Cash', bank: 'Bank transfer', 'mpesa-manual': 'M-Pesa (till / paybill)' };
@@ -296,13 +351,13 @@ function create({ db, env = process.env, audit }) {
   function row(r) {
     const meta = (() => { try { return JSON.parse(r.metadata) || {}; } catch (e) { return {}; } })(), items = (() => { try { return JSON.parse(r.line_items || '[]') || []; } catch (e) { return []; } })();
     return { reference: r.reference, receipt_no: r.receipt_no, verify_code: r.verify_code, status: r.status, source: r.source, method: r.method, method_label: METHOD[r.method] || r.method, amount: r.expected_amount / 100, currency: r.currency, payer_name: r.payer_name || '', email: r.email || '', phone: r.phone || '', paid_at: r.paid_at, created_at: r.created_at, failure_note: r.failure_note, instrument: r.instrument,
-      vessel: meta.boatName || '', visit_date: meta.visitDate || '', purpose: meta.label || '', items, origin: r.origin || 'web', entered_by: r.entered_by_name || '', project_id: r.project_id || '', country: r.country || '',
+      vessel: meta.boatName || '', visit_date: meta.visitDate || '', purpose: meta.label || '', visit: meta.visit || null, whatsapp: meta.whatsapp || '', refunded: (r.refunded_amount || 0) / 100, refund_status: r.refund_status || '', refund_note: r.refund_note || '', refund_at: r.refund_at || '', net: (r.expected_amount - (r.refunded_amount || 0)) / 100, items, origin: r.origin || 'web', entered_by: r.entered_by_name || '', project_id: r.project_id || '', country: r.country || '',
       original: r.orig_currency ? { currency: r.orig_currency, amount: r.orig_amount, rate: r.orig_rate } : null, visit_ok_at: r.visit_ok_at, visit_ok_name: r.visit_ok_name, visit_note: r.visit_note, fin_ref: r.fin_ref };
   }
   function report({ from, to } = {}) {
-    const rows = list({ status: 'success', from, to, limit: 5000 }), by = (f) => { const o = {}; rows.forEach((r) => { const k = f(r); o[k] = o[k] || { count: 0, total: 0 }; o[k].count++; o[k].total += r.amount; }); return o; };
+    const rows = list({ status: 'success', from, to, limit: 5000 }), by = (f) => { const o = {}; rows.forEach((r) => { const k = f(r); o[k] = o[k] || { count: 0, total: 0 }; o[k].count++; o[k].total += r.net; }); return o; };
     const month = (r) => EAT(r.paid_at).toISOString().slice(0, 7);
-    return { rows, total: rows.reduce((a, r) => a + r.amount, 0), count: rows.length, by_month: by(month), by_source: by((r) => r.source), by_method: by((r) => r.method_label), by_origin: by((r) => (r.origin === 'staff' ? 'Recorded by staff' : 'Website')),
+    return { rows, total: rows.reduce((a, r) => a + r.net, 0), count: rows.length, by_month: by(month), by_source: by((r) => r.source), by_method: by((r) => r.method_label), by_origin: by((r) => (r.origin === 'staff' ? 'Recorded by staff' : 'Website')),
       unreconciled: rows.filter((r) => !r.fin_ref).length, unverified_visits: rows.filter((r) => r.source === 'fees' && !r.visit_ok_at).length,
       awaiting: (one("SELECT COUNT(*) c FROM payments WHERE status='awaiting'") || { c: 0 }).c,
       pending: (one("SELECT COUNT(*) c FROM payments WHERE status IN ('pending','initialized') AND created_at > ?", new Date(Date.now() - 864e5).toISOString()) || { c: 0 }).c, review: (one("SELECT COUNT(*) c FROM payments WHERE status='mismatch'") || { c: 0 }).c };
@@ -321,11 +376,12 @@ function create({ db, env = process.env, audit }) {
       run('INSERT OR IGNORE INTO webhook_events(event_key,reference,event_type,received_at) VALUES(?,?,?,?)', crypto.createHash('sha256').update(`${type}|${ref}|${data.status || ''}|${data.id || ''}`).digest('hex'), ref, type, now());
       if (type === 'charge.success') apply(rec, { ...data, status: 'success' });
       else if (type === 'charge.failed') apply(rec, { ...data, status: 'failed' });
-      else if (type === 'refund.processed' && rec.status === 'success') run("UPDATE payments SET status='reversed',provider_status='refunded',failure_note='Refunded',updated_at=? WHERE reference=?", now(), ref);
+      else if (type === 'refund.processed') { if (rec.refund_status) run("UPDATE payments SET refund_status='processed',updated_at=? WHERE reference=?", now(), ref); else if (rec.status === 'success') run("UPDATE payments SET status='reversed',provider_status='refunded',failure_note='Refunded',refunded_amount=expected_amount,refund_status='processed',updated_at=? WHERE reference=?", now(), ref); }
+      else if (type === 'refund.failed' && rec.refund_status) run("UPDATE payments SET status='success',refunded_amount=0,refund_status='failed',refund_note=COALESCE(refund_note,'')||' (Paystack could not complete it)',updated_at=? WHERE reference=?", now(), ref);
       return [200, 'OK'];
     } catch (e) { log('webhook error', { type, e: e.message }); return [500, 'Temporary error']; }
   }
 
-  return { ORG, CURRENCIES, DEFAULT_CATALOG, PayError, bad, publicConfig, catalog, rates, define, startMpesa, startCard, recordManual, approveManual, rejectManual, find, sync, view, qrSvg, pdfFor, list, report, row, webhook, rateLimit, validRef, emailOk, cleanText, siteUrl, now, todayEat, EAT, apply };
+  return { ORG, CURRENCIES, DEFAULT_CATALOG, PayError, bad, publicConfig, catalog, rates, define, startMpesa, startCard, recordManual, approveManual, rejectManual, removePayment, refund, find, sync, view, qrSvg, pdfFor, list, report, row, webhook, rateLimit, validRef, emailOk, cleanText, siteUrl, now, todayEat, EAT, apply };
 }
 module.exports = { create, DEFAULT_CATALOG, CURRENCIES, PayError };

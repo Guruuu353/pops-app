@@ -108,11 +108,18 @@ The public website used to be static pages plus a PHP backend with its own datab
 
 **Not testable without live accounts**: real Paystack/M-Pesa charges, WhatsApp opening on a phone, and SMTP delivery. Test with a Paystack test key first, then switch to the live key.
 
+## Round 4 changes
+
+- Take a payment: separate WhatsApp number (carried to Send the receipt), optional boat hire (speedboat, dhow, power boat) priced from Tourism & Finance, Prices (portal only), and visit, vessel, captain, registration, from/to, BMU, visitor type, category, nationality, guests and activity.
+- Refunds: full or partial. Card and M-Pesa go through the Paystack refund API; cash, bank and till are recorded as paid back by hand. Refunded amounts come off report totals.
+- Tourism & Finance: paid visits from the website and the portal appear in Visitors & boats and Guest reports automatically (read from Payments). Date, BMU and boat filters, preview, print and CSV. Date filters added to Online payments and the Ledger.
+
 ## Round 3 changes
 
 - Vessel log shows engine meter and trip time as hh:mm:ss with 12-hour clock times; new Trip time column and weekly total.
 - Service schedule by engine hours (Yamaha 70 HP 20/100/300 h preset, editable under Service settings), with alerts and per-step "which services were done" when recording a service.
 - Ranger bottom bar fits six items in one row.
+- Cumulative time column in the vessel log; administrators can delete a payment record (reason required for paid ones; a copy is kept in the audit trail).
 
 ## Round 2 changes
 

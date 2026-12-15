@@ -6,6 +6,7 @@ const mock = http.createServer((req, res) => {
   let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => {
     const j = b ? JSON.parse(b) : {}, send = (o, c = 200) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (req.headers.authorization !== 'Bearer ' + SECRET) return send({ status: false, message: 'bad key' }, 401);
+    if (req.method === 'POST' && req.url === '/refund') { global.__refunds = (global.__refunds || []).concat([j]); return send({ status: true, data: { status: 'pending' } }); }
     if (req.method === 'POST' && req.url === '/charge') { charges[j.reference] = { amount: j.amount, status: 'pending', currency: j.currency }; return send({ status: true, data: { status: 'pay_offline', display_text: 'Enter PIN' } }); }
     if (req.method === 'POST' && req.url === '/transaction/initialize') { charges[j.reference] = { amount: j.amount, status: 'pending', currency: j.currency }; return send({ status: true, data: { authorization_url: 'https://checkout.mock/' + j.reference } }); }
     const m = /^\/transaction\/verify\/(.+)$/.exec(req.url);
@@ -85,5 +86,23 @@ const call = (port, host, method, p, body, hdr = {}) => new Promise((ok, no) => 
   r = await call(P, PORTAL, 'GET', '/'); assert(/POps/.test(r.buf.toString()));
   r = await call(P, SITE, 'POST', '/api/login', { email: 'a', password: 'b' }); assert.equal(r.status, 404);
   r = await call(P, SITE, 'GET', '/admin/'); assert.equal(r.status, 302);
+  // staff-only extras: boat hire from Prices, visitor and movement details, separate WhatsApp number
+  r = await call(P, PORTAL, 'PUT', '/api/fees/boat-speed', { label: 'Speedboat hire', currency: 'KES', amount: 12000, per: 'boat' }, H2); assert.equal(r.status, 200, JSON.stringify(r.json));
+  const hireCode = (r.json.fees.find((f) => f.label === 'Speedboat hire') || {}).code; assert(hireCode, 'speedboat code');
+  r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'cash', source: 'fees', categories: [{ id: 'KE_Adult', quantity: 2 }], hire: [{ code: hireCode, qty: 1 }], boatName: 'Queen', visitDate: '2026-12-15', payerName: 'Visitor X', whatsapp: '+254 722 000 999', visit: { vtype: 'tourist', nationality: 'Kenyan', guests: 2, activity: 'Snorkelling', destination: 'Iweni', captain: 'Ali', reg: 'KMA-1', from: 'Manda Bay', to: 'Iweni', bmu: 'Pate BMU' } }, H2);
+  assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.payment.amount, 13000); const visRef = r.json.payment.reference;
+  assert.equal(r.json.payment.whatsapp, '+254722000999'); assert.equal(r.json.payment.visit.captain, 'Ali'); assert(r.json.payment.items.some((i) => i.group === 'Boat hire'));
+  r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'cash', source: 'fees', categories: [{ id: 'KE_Adult', quantity: 1 }], hire: [{ code: 'nope', qty: 1 }], boatName: 'Q', visitDate: '2026-12-15', payerName: 'V' }, H2); assert.equal(r.status, 422);
+  // refund: cash is recorded by hand, partial then full, never more than was paid
+  r = await call(P, PORTAL, 'POST', `/api/payments/${visRef}/refund`, { amount: 500 }, H2); assert.equal(r.status, 422);
+  r = await call(P, PORTAL, 'POST', `/api/payments/${visRef}/refund`, { amount: 500, reason: 'One guest did not travel' }, H2); assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.payment.refunded, 500); assert.equal(r.json.payment.status, 'success');
+  r = await call(P, PORTAL, 'POST', `/api/payments/${visRef}/refund`, { amount: 99999, reason: 'too much' }, H2); assert.equal(r.status, 422);
+  r = await call(P, PORTAL, 'POST', `/api/payments/${visRef}/refund`, { reason: 'Trip cancelled' }, H2); assert.equal(r.status, 200); assert.equal(r.json.payment.status, 'reversed'); assert.equal(r.json.payment.net, 0);
+  // delete: failed record goes without a reason; a paid record needs one; the copy stays in the audit trail
+  r = await call(P, PORTAL, 'DELETE', `/api/payments/${tillRef}`, {}, H2); assert.equal(r.status, 200, JSON.stringify(r.json));
+  r = await call(P, PORTAL, 'GET', `/api/payments/${tillRef}`, null, H2); assert.equal(r.status, 404);
+  r = await call(P, PORTAL, 'DELETE', `/api/payments/${bankRef}`, {}, H2); assert.equal(r.status, 422);
+  r = await call(P, PORTAL, 'DELETE', `/api/payments/${bankRef}?reason=Entered%20twice%20by%20mistake`, null, H2); assert.equal(r.status, 200);
+  r = await call(P, PORTAL, 'GET', `/api/payments/${bankRef}`, null, H2); assert.equal(r.status, 404);
   console.log('ALL PAYMENT TESTS PASSED'); server.close(); mock.close(); process.exit(0);
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });
