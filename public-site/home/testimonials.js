@@ -86,7 +86,33 @@
   view.addEventListener("pointercancel", end);
   view.addEventListener("click", function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
 
-  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(layout, 120); });
+  /* ---- auto-advance: moves on by itself, stops while the visitor is using it, carries on once they have finished ---- */
+  var AUTO_MS = 5500, RESUME_MS = 7000, timer = null, resumeT = null, holding = false, inside = false;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function tick() {
+    if (holding || document.hidden || pages() < 2) return;
+    go(page >= pages() - 1 ? 0 : page + 1);
+  }
+  function startAuto() { stopAuto(); if (reduce || pages() < 2) return; timer = setInterval(tick, AUTO_MS); }
+  function stopAuto() { if (timer) { clearInterval(timer); timer = null; } }
+  function hold() { holding = true; clearTimeout(resumeT); stopAuto(); }
+  function release(delay) { clearTimeout(resumeT); resumeT = setTimeout(function () { if (inside) return; holding = false; startAuto(); }, delay == null ? RESUME_MS : delay); }
+  var box = document.getElementById("tcar");
+  if (box) {
+    box.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { inside = true; hold(); } });
+    box.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { inside = false; release(2500); } });
+    box.addEventListener("focusin", hold);
+    box.addEventListener("focusout", function () { release(2500); });
+    box.addEventListener("pointerdown", hold);
+    ["pointerup", "pointercancel"].forEach(function (ev) { box.addEventListener(ev, function (e) { if (e.pointerType !== "mouse") release(); }); });
+    box.addEventListener("click", function (e) { hold(); release(); });
+    box.addEventListener("keydown", function () { hold(); release(); });
+  }
+  dots.addEventListener("click", function () { hold(); release(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !holding) startAuto(); });
+  startAuto();
+
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { layout(); startAuto(); }, 120); });
 
   /* ---- approved testimonials from the portal ---- */
   function addEl(t) {
@@ -104,7 +130,7 @@
       if (d.items && d.items.length) { track.innerHTML = ""; d.items.forEach(addEl); }
       var head = document.querySelector(".testimonials-content .headline");
       if (head && d.count) head.innerHTML = 'What people say · <span class="avg-rating">' + starsHtml(d.average) + " " + d.average + " / 5 from " + d.count + " review" + (d.count > 1 ? "s" : "") + "</span>";
-      page = 0; layout();
+      page = 0; layout(); startAuto();
     })
     .catch(function () {});
 

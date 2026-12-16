@@ -49,7 +49,7 @@ const BMU = {
   name: 'Pate Island Beach Management Unit',
   county: 'Lamu', subcounty: 'Lamu East', ward: 'Faza', village: 'Pate',
   certificate_point: { lat: -2.142838333, lon: 40.99678167 },
-  co_management_area: 'Ndo Pate upto Shinda Kasi',
+  co_management_area: 'Iweni Locally Managed Marine Area (LMMA)',
 };
 
 // Infringement catalogue. 'paper' is the number used on the paper Form 1A / Annex 2 where one exists.

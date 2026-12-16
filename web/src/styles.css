@@ -874,3 +874,15 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .blogpv{border:1px solid var(--line);border-radius:12px;padding:14px;max-height:420px;overflow:auto;background:var(--surface);line-height:1.6}.blogpv img{max-width:100%}
 .thumbrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.thumb{position:relative}.thumb img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block}.thumb button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:16px;line-height:1}
 @media (max-width:700px){.feerow{padding:10px}.fee-p input{width:96px}}
+
+/* Public Website admin lists (blog, projects): cards, so Edit / View are always reachable */
+.weblist{display:grid;gap:10px;margin-top:12px}
+.webitem{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.wi-img{width:84px;height:68px;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
+.wi-main{min-width:0}.wi-main h4{margin:0 0 2px;font-size:1rem;overflow-wrap:anywhere}.wi-main p{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wi-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wi-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:330px}
+.wi-act .btn,.wi-act button{min-height:40px}
+@media (max-width:900px){.webitem{grid-template-columns:72px minmax(0,1fr)}.wi-img{width:72px;height:60px}.wi-act{grid-column:1/-1;justify-content:flex-start;max-width:none}.wi-act .btn,.wi-act button{flex:1 1 auto;min-width:84px}}
+
+.wi-act a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

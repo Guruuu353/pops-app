@@ -123,3 +123,10 @@ The public website used to be static pages plus a PHP backend with its own datab
 - **Projects**: the projects that were written into the public Projects page are now managed in Public Website > Projects (add, edit, hide, order, photos, key points). Each opens its own detail page (`/project/view/?slug=`). The old "show a portal project" switches are replaced; projects that were switched on there were copied across once.
 - **Testimonials carousel** on the home page: working arrows, dots, swipe and mouse drag, keyboard arrows. Approved testimonials from the portal replace the three built-in samples.
 - **Import Paper Logs** has been removed (module, guide section and server endpoint). Records already imported stay visible.
+
+## Update 7
+- Public Website admin: Blog and Projects are now card lists with Edit, View, Publish/Hide and Delete buttons that work on desktop and phones. Fixed the "toast is not defined" error that stopped saving.
+- Blog post and project pages: banner photo removed; the story or project photo is shown inside the page, with a clear "All updates" / "All projects" button.
+- Home page testimonials move on by themselves, pause while a visitor hovers, taps, swipes or uses the arrows, then carry on after a few seconds.
+- Take payment: "Boat hire" is now "Conservation boat trips" (our own boats, not hired). Old receipts that say "Boat hire" still count correctly.
+- BMUs & Governance > BMU certificate: the meaningless co-management text was replaced by "Iweni Locally Managed Marine Area (LMMA)" and administrators can now edit it (plus certificate number and a note) with the Edit button.

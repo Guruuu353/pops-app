@@ -70,7 +70,7 @@
       var meta = function (n, v, attr) { var m = document.querySelector('meta[' + (attr || 'name') + '="' + n + '"]'); if (!m) { m = document.createElement('meta'); m.setAttribute(attr || 'name', n); document.head.appendChild(m); } m.setAttribute('content', v); };
       meta('description', p.excerpt); meta('og:title', p.title, 'property'); meta('og:description', p.excerpt, 'property'); if (safeUrl(p.image)) meta('og:image', location.origin + safeUrl(p.image), 'property');
       var card = function (x) { return '<a class="dyn-card" href="' + postHref(x) + '">' + (img(x.image, x.title) || '<div class="dyn-ph" aria-hidden="true">🌊</div>') + '<div class="b"><h3>' + esc(x.title) + '</h3><p>' + esc(x.excerpt) + '</p></div></a>'; };
-      show(post, '<p class="meta"><a href="/blog/">&larr; All updates</a></p><span class="dyn-chip">' + esc(CAT[p.category] || 'Update') + '</span><h1>' + esc(p.title) + '</h1><p class="meta">' + esc(fmt(p.published_at)) + (p.author ? ' · ' + esc(p.author) : '') + ' · ' + p.read_min + ' min read</p>' + img(p.image, p.title, 'cover') +
+      show(post, '<a class="dyn-back" href="/blog/">&larr; All updates</a><span class="dyn-chip">' + esc(CAT[p.category] || 'Update') + '</span><h1>' + esc(p.title) + '</h1><p class="meta">' + esc(fmt(p.published_at)) + (p.author ? ' · ' + esc(p.author) : '') + ' · ' + p.read_min + ' min read</p>' + img(p.image, p.title, 'cover') +
         '<div class="dyn-body">' + p.html + '</div>' +
         (p.tags && p.tags.length ? '<p class="dyn-tags">' + p.tags.map(function (g) { return '<span>#' + esc(g) + '</span>'; }).join(' ') + '</p>' : '') +
         '<div class="dyn-share"><b>Share</b><a target="_blank" rel="noopener" href="https://wa.me/?text=' + t + '%20' + encodeURIComponent(url) + '">WhatsApp</a><a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '">Facebook</a><a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=' + encodeURIComponent(url) + '&text=' + t + '">X</a><button type="button" id="dyn-copy">Copy link</button></div>' +
@@ -105,10 +105,8 @@
     get('/api/public/projects/' + encodeURIComponent(ps)).then(function (o) {
       var p = o.project;
       document.title = p.title + ' | Patte Conservation';
-      var hero = $('pv-hero'); if (hero && safeUrl(p.image)) hero.style.backgroundImage = 'linear-gradient(rgba(10,30,70,.55),rgba(10,30,70,.7)),url("' + safeUrl(p.image).replace(/"/g, '%22') + '")';
-      var ht = $('pv-title'); if (ht) ht.textContent = p.title;
       var fact = function (k, v) { return v ? '<div><small>' + k + '</small><b>' + esc(v) + '</b></div>' : ''; };
-      show(pv, '<p class="meta"><a href="/project/">&larr; All projects</a></p>' + (p.status ? '<span class="dyn-chip dyn-' + esc(p.status.toLowerCase()) + '">' + esc(p.status) + '</span>' : '') + '<h1 class="pt">' + esc(p.title) + '</h1><p class="dyn-lead">' + esc(p.summary) + '</p>' +
+      show(pv, '<a class="dyn-back" href="/project/">&larr; All projects</a>' + (p.status ? '<span class="dyn-chip dyn-' + esc(p.status.toLowerCase()) + '">' + esc(p.status) + '</span>' : '') + '<h1>' + esc(p.title) + '</h1>' + img(p.image, p.title, 'cover') + '<p class="dyn-lead">' + esc(p.summary) + '</p>' +
         '<div class="dyn-facts">' + fact('Type', p.kind === 'future' ? 'Future plan' : 'Current project') + fact('Status', p.status) + fact('Partner', p.partner) + (p.progress != null ? '<div><small>Progress</small><b>' + Math.round(p.progress) + '%</b><span class="dyn-bar"><i style="width:' + Math.max(0, Math.min(100, p.progress)) + '%"></i></span></div>' : '') + '</div>' +
         (p.html ? '<div class="dyn-body">' + p.html + '</div>' : '') +
         (p.highlights.length ? '<h2 class="dyn-rel">Key points</h2><ul class="dyn-keys">' + p.highlights.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>' : '') +

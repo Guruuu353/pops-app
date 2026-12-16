@@ -93,6 +93,8 @@ function seed(db, { adminEmail, adminPassword } = {}) {
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+  // The old seeded co-management text meant nothing to readers; it is now managed from BMUs & Governance > BMU certificate.
+  try { const b = db.getSetting('bmu'); if (b && b.co_management_area === 'Ndo Pate upto Shinda Kasi') db.setSetting('bmu', { ...b, co_management_area: ref.BMU.co_management_area }); } catch (e) { /* settings not ready */ }
   // Upgrade zones that still hold an earlier seeded shape (convex hulls, or the table-order shapes that left a gap and had the zones swapped).
   // Zones an admin edited or imported are left alone.
   for (const z of ref.SEED_ZONES) {

@@ -87,3 +87,19 @@ body.pv header{background:#1c398e!important}body.pv header .nav-links a,body.pv 
 .community-section a.card,.community-section a.full-width-card{color:#fff}
 .card .dyn-more,.full-width-card .dyn-more{color:#a9c8ff}
 .card-content .dyn-more{display:block;text-align:center}
+
+/* detail pages: no banner photo, fixed navy header, tidy back link */
+body.pv .dyn-post{padding-top:112px}
+body.pv header{background:#1c398e!important}
+body.pv header .nav-links a,body.pv header .logo,body.pv header .logo a,body.pv header .hamburger{color:#f2f2f2}
+.dyn-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;padding:8px 14px;border-radius:99px;border:1px solid #c9d6d9;background:#fff;color:#1c398e!important;font-weight:600;font-size:.92rem;text-decoration:none!important}
+.dyn-back:hover,.dyn-back:focus-visible{background:#eef3ff}
+.dyn-post h1{margin:10px 0 6px;font-size:clamp(1.6rem,4.6vw,2.4rem)}
+.dyn-post img.cover{display:block;max-height:460px;object-fit:cover;margin:16px 0 22px}
+.dyn-post a:not(.dyn-btn):not(.dyn-back):not(.dyn-card){color:#155dfc}
+.dyn-post .dyn-card,.dyn-post .dyn-pn a,.dyn-post .dyn-share a{color:inherit}
+.dyn-post .dyn-pn a{color:#0a4d57}.dyn-post .dyn-share a{color:#0a4d57}
+.dyn-post .dyn-btn{color:#fff}.dyn-post .dyn-btn.ghost{color:#1c398e}
+@media(max-width:768px){body.pv .dyn-post{padding:96px 16px 48px}.dyn-post img.cover{max-height:260px}}
+
+.dyn-back{display:flex;width:fit-content}.dyn-post .dyn-chip{display:inline-block;margin:2px 0 4px}
