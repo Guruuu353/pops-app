@@ -863,3 +863,14 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .mem-t th{background:#EAF3F5;text-transform:uppercase;font-size:10.5px;letter-spacing:.03em}.mem-t td{height:28px}.mem-t td.c,.mem-t th.c{text-align:center}.mem-t td.sg{min-width:120px}.mem-t tr.clk{cursor:pointer}.mem-t tr.clk:hover td{background:#F3F8F9}
 .mem-note{margin-top:14px;font-weight:700;font-size:11.5px}.mem-note div{margin-top:3px}
 .mem-sign{display:flex;gap:28px;margin-top:38px}.mem-sign div{flex:1;border-top:1px solid #333;padding-top:4px;font-size:10.5px;color:#333}
+
+/* Public Website admin: the whole page scrolls (no scroll boxes inside cards), so phones can reach every row */
+.webadm .card .tscroll,.webadm .card>div>.tscroll{max-height:none!important;min-height:0!important;overflow:visible!important}
+.webadm .tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.webadm .tabs>*{flex:0 0 auto}
+.webadm textarea{width:100%;max-width:100%}
+.feelist{display:grid;gap:8px}.feerow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.fee-l{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.fee-p{display:flex;align-items:center;gap:6px;flex:none}.fee-p input{width:110px;min-height:44px;text-align:right;font-size:16px}.fee-p em{font-style:normal;font-size:12.5px;color:var(--ink-2)}
+.chkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.blogpv{border:1px solid var(--line);border-radius:12px;padding:14px;max-height:420px;overflow:auto;background:var(--surface);line-height:1.6}.blogpv img{max-width:100%}
+.thumbrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.thumb{position:relative}.thumb img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block}.thumb button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:16px;line-height:1}
+@media (max-width:700px){.feerow{padding:10px}.fee-p input{width:96px}}

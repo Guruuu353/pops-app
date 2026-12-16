@@ -122,15 +122,6 @@ test('daily LMMA compliance flags missed days and accepts GPS inside the polygon
   assert.equal((await call('GET', '/api/compliance', null, tok.ranger)).s, 403);
 });
 
-test('history import: dedupe, flagged imported, approved', async () => {
-  const rows = [{ kind: 'patrol', data: { date: '2025-05-19', time_out: '16:00', time_in: '06:30', location: 'inside', rangers: ['Ali Shee'], observations: 'Fishers inside closed area', import_key: 'daily|2025-05-19|0001' } }];
-  const a = await call('POST', '/api/import', { records: rows, source: 'May-June 2025 logs' }, tok.mgr);
-  assert.equal(a.j.saved, 1);
-  const b = await call('POST', '/api/import', { records: rows }, tok.mgr); assert.equal(b.j.saved, 0); assert.equal(b.j.skipped.length, 1);
-  assert.equal((await call('POST', '/api/import', { records: rows }, tok.ranger)).s, 403);
-  const r = (await call('GET', '/api/records?kind=patrol&from=2025-05-19&to=2025-05-19', null, tok.mgr)).j.records;
-  assert.equal(r[0].imported, true); assert.equal(r[0].status, 'approved');
-});
 
 test('zones: area calculation and validation', async () => {
   const z = (await call('GET', '/api/zones', null, tok.mgr)).j.zones;

@@ -65,6 +65,8 @@ function create({ siteDir, pay, webc, sendReceiptMail, env = process.env, files 
       }
       if (route('GET', '/api/public/blog')) return json(res, 200, webc.publicBlog(), { 'cache-control': 'public, max-age=30' }), true;
       if (m === 'GET' && p.startsWith('/api/public/blog/')) { const o = webc.publicPost(decodeURIComponent(p.slice(17))); return o ? json(res, 200, o) : json(res, 404, { error: 'Post not found' }), true; }
+      if (route('GET', '/api/public/projects')) return json(res, 200, webc.publicProjects(), { 'cache-control': 'public, max-age=30' }), true;
+      if (m === 'GET' && p.startsWith('/api/public/projects/')) { const o = webc.publicProject(decodeURIComponent(p.slice(21))); return o ? json(res, 200, o) : json(res, 404, { error: 'Project not found' }), true; }
       if (route('GET', '/api/public/testimonials')) return json(res, 200, webc.publicTestimonials(), { 'cache-control': 'public, max-age=30' }), true;
       if (route('POST', '/api/public/testimonials')) return json(res, 200, webc.submitTestimonial(req, parseBody(req, await readRaw(req)))), true;
       if (route('POST', '/api/public/feedback')) return json(res, 200, webc.submitFeedback(req, parseBody(req, await readRaw(req)))), true;

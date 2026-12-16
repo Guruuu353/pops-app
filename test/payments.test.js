@@ -75,7 +75,8 @@ const call = (port, host, method, p, body, hdr = {}) => new Promise((ok, no) => 
   r = await call(P, PORTAL, 'GET', `/api/payments/${cashRef}/pdf`, null, H2); assert.equal(r.buf.slice(0, 5).toString(), '%PDF-');
   // blog + testimonials + feedback
   r = await call(P, PORTAL, 'POST', '/api/web/blog', { title: 'First field update', body: '## Hello\n\nPatrols are going well.', excerpt: 'Short', status: 'published' }, H2); assert.equal(r.status, 200, JSON.stringify(r.json)); const slug = r.json.post.slug;
-  r = await call(P, SITE, 'GET', '/api/public/blog'); assert.equal(r.json.posts.length, 1); assert(r.json.posts[0].html.includes('<h3>Hello</h3>'));
+  r = await call(P, SITE, 'GET', '/api/public/blog'); assert.equal(r.json.posts.length, 12, 'eleven built-in stories plus the new one'); assert(r.json.posts.find((x) => x.slug === slug).html.includes('<h3>Hello</h3>')); r = await call(P, SITE, 'GET', '/api/public/blog/' + slug); assert.equal(r.status, 200); r = await call(P, SITE, 'GET', '/api/public/projects'); assert.equal(r.json.projects.length, 4); r = await call(P, SITE, 'GET', '/api/public/projects/coral-restoration'); assert.equal(r.status, 200);
+  r = await call(P, PORTAL, 'POST', '/api/web/projects', { title: 'Test project', summary: 's', kind: 'future', status: 'Planned' }, H2); assert.equal(r.status, 200, JSON.stringify(r.json)); const pid = r.json.project.id; r = await call(P, PORTAL, 'DELETE', '/api/web/projects/' + pid, null, H2); assert.equal(r.status, 200);
   r = await call(P, SITE, 'POST', '/api/public/testimonials', { name: 'Ann', rating: 5, message: 'Great', country: 'UK' }); assert.equal(r.json.pending, true);
   r = await call(P, SITE, 'GET', '/api/public/testimonials'); assert.equal(r.json.count, 0);
   r = await call(P, PORTAL, 'GET', '/api/web/testimonials', null, H2); const tid = r.json.items[0].id; await call(P, PORTAL, 'PATCH', '/api/web/testimonials/' + tid, { status: 'approved' }, H2);

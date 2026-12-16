@@ -261,45 +261,31 @@
         <p class="headline">What people say</p>
         <h1>Testimonials</h1>
         <div class="testimonials-container">
-          <div class="testimonials-list" id="testimonials-list">
-            <!-- SLIDE 1 -->
-            <div class="testimonial-slide">
-              <div class="testimonial">
-                <div class="stars">★★★★★</div>
-                <p>
-                  “Amazing experience! The guide was friendly and very
-                  knowledgeable.”
-                </p>
-                <cite>— Sarah, UK</cite>
-              </div>
-
-              <div class="testimonial">
-                <div class="stars">★★★★★</div>
-                <p>
-                  “Beautiful marine life and great conservation efforts. Highly
-                  recommend!”
-                </p>
-                <cite>— John, USA</cite>
-              </div>
-            </div>
-            <!-- SLIDE 2 -->
-            <div class="testimonial-slide">
-              <div class="testimonial">
-                <div class="stars">★★★★☆</div>
-                <p>
-                  “Incredible snorkeling and diving opportunities. The team is
-                  passionate about conservation.”
-                </p>
-                <cite>— Maria, Spain</cite>
+          <div class="tcar" id="tcar" role="region" aria-roledescription="carousel" aria-label="Testimonials">
+            <button type="button" class="tc-btn prev" id="tc-prev" aria-label="Previous testimonial">&#8249;</button>
+            <div class="tc-view" id="tc-view" tabindex="0">
+              <div class="testimonials-list tc-track" id="testimonials-list">
+                <div class="testimonial">
+                  <div class="stars">★★★★★</div>
+                  <p>“Amazing experience! The guide was friendly and very knowledgeable.”</p>
+                  <cite>— Sarah, UK</cite>
+                </div>
+                <div class="testimonial">
+                  <div class="stars">★★★★★</div>
+                  <p>“Beautiful marine life and great conservation efforts. Highly recommend!”</p>
+                  <cite>— John, USA</cite>
+                </div>
+                <div class="testimonial">
+                  <div class="stars">★★★★☆</div>
+                  <p>“Incredible snorkeling and diving opportunities. The team is passionate about conservation.”</p>
+                  <cite>— Maria, Spain</cite>
+                </div>
               </div>
             </div>
+            <button type="button" class="tc-btn next" id="tc-next" aria-label="Next testimonial">&#8250;</button>
           </div>
-
           <div class="navigation-dots" id="navigation-dots"></div>
-          <div class="swipe-guidance">
-            <i class="fas fa-arrow-left"></i> Swipe
-            <i class="fas fa-arrow-right"></i>
-          </div>
+          <p class="tc-count" id="tc-count" aria-live="polite"></p>
         </div>
 
         <!-- FORM -->
@@ -456,6 +442,7 @@
     </footer>
 
     <script src="/home/script.js" defer></script>
+    <script src="/home/testimonials.js" defer></script>
     <link rel="stylesheet" href="/home/dynamic.css" />
   <script src="/home/dynamic.js" defer></script>
 <script src="/home/motion.js" defer></script>

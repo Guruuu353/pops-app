@@ -319,27 +319,6 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     return { ok: true };
   });
 
-  // historical import: validated rows are saved as submitted records flagged imported, in one transaction
-  R('POST', '/api/import', true, ({ user, body }) => {
-    if (!['admin'].includes(user.role)) throw forbid('Only managers and administrators import history');
-    const rows = Array.isArray(body.records) ? body.records : []; if (!rows.length) throw bad('Nothing to import');
-    if (rows.length > 3000) throw bad('Import at most 3000 rows at a time');
-    const batch = body.batch || uid(); const saved = [], skipped = [];
-    db.exec('BEGIN');
-    try {
-      for (const r of rows) {
-        const key = r.data && r.data.import_key;
-        if (key && one("SELECT 1 FROM records WHERE import_batch IS NOT NULL AND json_extract(data,'$.import_key')=?", key)) { skipped.push({ key, reason: 'already imported' }); continue; }
-        const rec = saveRecord(user, { ...r, id: undefined, submit: true }, { importing: true, batch });
-        run('UPDATE records SET status=?,reviewed_by=?,reviewed_at=? WHERE id=?', 'approved', user.id, nowIso(), rec.id);
-        saved.push(rec.id);
-      }
-      db.exec('COMMIT');
-    } catch (e) { db.exec('ROLLBACK'); throw e; }
-    audit(user, 'import', 'records', batch, { saved: saved.length, skipped: skipped.length, source: body.source });
-    return { batch, saved: saved.length, skipped };
-  });
-
   // scans kept as evidence next to the typed records
   R('POST', '/api/attachments', true, ({ user, body }) => {
     if (!['admin', 'ranger', 'cox', 'tourfin'].includes(user.role)) throw forbid();
@@ -608,6 +587,10 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
   R('POST', '/api/web/blog', true, ({ user, body }) => wrapPay(async () => { adminOnly(user); return webc.saveBlog(user, null, body); }));
   R('PUT', '/api/web/blog/:id', true, ({ user, params, body }) => wrapPay(async () => { adminOnly(user); return webc.saveBlog(user, params.id, body); }));
   R('DELETE', '/api/web/blog/:id', true, ({ user, params }) => { adminOnly(user); return webc.delBlog(user, params.id); });
+  R('GET', '/api/web/projects', true, ({ user }) => { need(user, WEB_R); return webc.adminProjects(); });
+  R('POST', '/api/web/projects', true, ({ user, body }) => wrapPay(async () => { adminOnly(user); return webc.saveProject(user, null, body); }));
+  R('PUT', '/api/web/projects/:id', true, ({ user, params, body }) => wrapPay(async () => { adminOnly(user); return webc.saveProject(user, params.id, body); }));
+  R('DELETE', '/api/web/projects/:id', true, ({ user, params }) => { adminOnly(user); return webc.delProject(user, params.id); });
   R('GET', '/api/web/testimonials', true, ({ user }) => { need(user, WEB_R); return webc.adminTestimonials(); });
   R('PATCH', '/api/web/testimonials/:id', true, ({ user, params, body }) => { adminOnly(user); return webc.setTestimonial(user, params.id, body) || (() => { throw nf(); })(); });
   R('DELETE', '/api/web/testimonials/:id', true, ({ user, params }) => { adminOnly(user); return webc.delTestimonial(user, params.id); });

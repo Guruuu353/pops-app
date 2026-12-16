@@ -56,7 +56,6 @@ const MODS=[
  {id:'tourism',label:'Tourism & Finance',icon:'finance',group:'Income',fn:'Visitors, boat fees, payments, donations and approval by the Board Chair'},
  {id:'payments',label:'Payments & Receipts',icon:'finance',group:'Income',fn:'Website payments, M-Pesa requests, receipts and verification'},
  {id:'website',label:'Public Website',icon:'partners',group:'Admin',fn:'Blog, testimonials, feedback and what the public sees'},
- {id:'import',label:'Import Paper Logs',icon:'reports',group:'Admin',fn:'Type or paste historical paper logs'},
  {id:'reports',label:'Reports & Documents',icon:'reports',group:'Insight',fn:'Reporting and document archive'},
  {id:'permissions',label:'Settings & Permissions',icon:'settings',group:'Admin',fn:'Roles and system settings'},
  {id:'audit',label:'Audit Trail',icon:'audit',group:'Admin',fn:'Activity and access history'},
