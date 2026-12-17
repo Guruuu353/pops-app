@@ -92,7 +92,7 @@ const call = (port, host, method, p, body, hdr = {}) => new Promise((ok, no) => 
   const hireCode = (r.json.fees.find((f) => f.label === 'Speedboat hire') || {}).code; assert(hireCode, 'speedboat code');
   r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'cash', source: 'fees', categories: [{ id: 'KE_Adult', quantity: 2 }], hire: [{ code: hireCode, qty: 1 }], boatName: 'Queen', visitDate: '2026-12-15', payerName: 'Visitor X', whatsapp: '+254 722 000 999', visit: { vtype: 'tourist', nationality: 'Kenyan', guests: 2, activity: 'Snorkelling', destination: 'Iweni', captain: 'Ali', reg: 'KMA-1', from: 'Manda Bay', to: 'Iweni', bmu: 'Pate BMU' } }, H2);
   assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.payment.amount, 13000); const visRef = r.json.payment.reference;
-  assert.equal(r.json.payment.whatsapp, '+254722000999'); assert.equal(r.json.payment.visit.captain, 'Ali'); assert(r.json.payment.items.some((i) => i.group === 'Boat hire'));
+  assert.equal(r.json.payment.whatsapp, '+254722000999'); assert.equal(r.json.payment.visit.captain, 'Ali'); assert(r.json.payment.items.some((i) => i.group === 'Conservation boat'));
   r = await call(P, PORTAL, 'POST', '/api/payments/manual', { method: 'cash', source: 'fees', categories: [{ id: 'KE_Adult', quantity: 1 }], hire: [{ code: 'nope', qty: 1 }], boatName: 'Q', visitDate: '2026-12-15', payerName: 'V' }, H2); assert.equal(r.status, 422);
   // refund: cash is recorded by hand, partial then full, never more than was paid
   r = await call(P, PORTAL, 'POST', `/api/payments/${visRef}/refund`, { amount: 500 }, H2); assert.equal(r.status, 422);

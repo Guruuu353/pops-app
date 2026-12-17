@@ -113,7 +113,7 @@ function create({ db, env = process.env, audit }) {
       if (!f || !(+f.amount > 0)) throw bad('That boat price is not set yet. Set it in Tourism & Finance, Prices.');
       if (!(n >= 1 && n <= 20)) throw bad('Invalid boat quantity.');
       const sub = f.currency === 'USD' ? Math.round(f.amount * n * fx) : Math.round(f.amount * n);
-      out.total += sub; out.items.push({ id: 'hire:' + f.code, label: f.label, group: 'Boat hire', qty: n, unit: f.amount, unit_currency: f.currency, subtotal_kes: sub });
+      out.total += sub; out.items.push({ id: 'hire:' + f.code, label: f.label, group: 'Conservation boat', qty: n, unit: f.amount, unit_currency: f.currency, subtotal_kes: sub });
     }
     return out;
   }
@@ -146,7 +146,7 @@ function create({ db, env = process.env, audit }) {
     else { const a = Math.round(+inp.amount * 100) / 100; if (!(a > 0)) throw bad('Invalid donation amount.'); amount = Math.round(a * r); orig = { currency: cur, amount: a, rate: r }; }
     if (!Number.isFinite(amount) || amount < 100 || amount > 50000000) throw bad('Invalid donation amount.');
     const label = cleanText(inp.description || 'Donation to Patte Conservation', 200) || 'Donation to Patte Conservation';
-    return { amount, source: 'donate', payer, items: [], description: label, meta: { label }, orig };
+    return { amount, source: 'donate', payer, items: [], description: label, meta: { label, ...(staff ? (() => { const w = cleanText(inp.whatsapp, 24).replace(/[^\d+]/g, ''); return w ? { whatsapp: w } : {}; })() : {}) }, orig };
   }
 
   /* ---------- Paystack ---------- */

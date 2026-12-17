@@ -130,3 +130,20 @@ The public website used to be static pages plus a PHP backend with its own datab
 - Home page testimonials move on by themselves, pause while a visitor hovers, taps, swipes or uses the arrows, then carry on after a few seconds.
 - Take payment: "Boat hire" is now "Conservation boat trips" (our own boats, not hired). Old receipts that say "Boat hire" still count correctly.
 - BMUs & Governance > BMU certificate: the meaningless co-management text was replaced by "Iweni Locally Managed Marine Area (LMMA)" and administrators can now edit it (plus certificate number and a note) with the Edit button.
+
+## Update 8: WhatsApp receipts (PDF)
+
+Before, "WhatsApp" on a receipt only opened the sender's own WhatsApp with a link. Now the server can send the receipt PDF itself from Iweni's WhatsApp Business number (Meta WhatsApp Cloud API).
+
+**Where to enter the Iweni number:** Public Website, Settings, "WhatsApp receipts" (admin only). Enter the Phone number ID, a permanent access token, and the template name. "Save and check connection" shows the verified number. The token is stored on the server and never sent back to the browser. Alternatively set env vars `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE` (default `patte_receipt`), `WHATSAPP_TEMPLATE_LANG` (default `en`); env wins over portal settings.
+
+**Template** (WhatsApp Manager, category Utility, header type Document): `Hello {{1}}, thank you for supporting Patte Conservation. Your receipt {{2}} for {{3}} is attached.` Without an approved template WhatsApp only delivers to people who messaged the number in the last 24 hours.
+
+**Sending:** Take payment has a "Payer WhatsApp number" field (saved with the payment, also for rangers). After payment, the Send panel has "Send PDF on WhatsApp" (from Iweni's number), "Share PDF from this phone" (Web Share), and the old link as a fallback. Receipts are PDF only.
+
+## Update 9: ranger app
+
+- **Search:** the query, filter and open result are kept when you open a record and press Back. The search bar stays at the top while results scroll. Added a clear button, result counts per type, recent searches, phone numbers matched in any format (0712…, +254712…), and "Show all". Tapping a person, vessel, boat or stop lists the patrols and incidents behind it, and each can be opened.
+- **Bottom bar during a patrol:** hidden while the patrol is live. When the patrol is paused the bar returns, so a ranger can take a payment or use any tab. A yellow "Patrol paused, Back to patrol" strip returns to the patrol. Resuming hides the bar again.
+- **Payments for rangers:** Take payment now offers M-Pesa request, Cash, M-Pesa till or paybill, and Bank transfer, the same as the administrator. Cash gets a receipt at once. Till and bank payments wait for the administrator or finance officer to approve them after checking the statement. Approving, refunding and the ledger stay with admin and finance. The server records which ranger took each payment (audit log).
+- Browser check: `test/turn13.js`.

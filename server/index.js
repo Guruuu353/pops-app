@@ -542,7 +542,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     const out = await pay.startMpesa(def, email, body.phone, { origin: 'staff', user, projectId: body.projectId || null, country: body.country || null });
     audit(user, 'stk_sent', 'payment', out.reference, { amount: def.amount, source: def.source }); return { ...out, receipt_url: undefined };
   }));
-  R('POST', '/api/payments/manual', true, ({ user, body }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can record cash or bank payments'); const rec = pay.recordManual(user, body); return full(rec.reference, null); }));
+  R('POST', '/api/payments/manual', true, ({ user, body }) => wrapPay(async () => { need(user, PAY_STK, 'Your role cannot record payments'); const rec = pay.recordManual(user, body); return full(rec.reference, null); }));
   R('POST', '/api/payments/:ref/approve', true, ({ user, params }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can approve payments'); const rec = pay.approveManual(user, params.ref); return full(rec.reference, null); }));
   R('POST', '/api/payments/:ref/refund', true, ({ user, params, body }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can refund a payment'); const rec = await pay.refund(user, params.ref, body || {}); return full(rec.reference, null); }));
   R('POST', '/api/payments/:ref/decline', true, ({ user, params, body }) => wrapPay(async () => { need(user, PAY_BOOK, 'Only the administrator or finance officer can decline payments'); const rec = pay.rejectManual(user, params.ref, body.note); return full(rec.reference, null); }));
@@ -573,6 +573,21 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     const to = pay.emailOk(body.to || rec.email); await sendReceiptMail(rec, to, req);
     run('UPDATE payments SET sent_log=? WHERE reference=?', JSON.stringify([...(JSON.parse(rec.sent_log || '[]')), { via: 'email', to, by: user.name, at: nowIso() }].slice(-20)), rec.reference); audit(user, 'receipt_emailed', 'payment', rec.reference, { to }); return { ok: true };
   }));
+  const wapp = require('./whatsapp').create(db);
+  R('POST', '/api/payments/:ref/send-whatsapp', true, ({ user, params, body, req }) => wrapPay(async () => {
+    need(user, PAY_STK, 'Your role cannot send receipts'); const rec = pay.find(params.ref); if (!rec || rec.status !== 'success') throw bad('Only a paid receipt can be sent');
+    if (!String(body.to || '').trim() && !(() => { try { return JSON.parse(rec.metadata || '{}').whatsapp; } catch (e) { return ''; } })() && !rec.phone) throw bad('Enter the payer WhatsApp number first.');
+    if (!wapp.configured()) throw new pay.PayError(503, 'WhatsApp sending is not set up yet. An administrator can add it in Public Website > Settings > WhatsApp receipts.');
+    const v = pay.view(rec, req, { staff: true }); const amountText = v.currency + ' ' + v.amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
+    const caption = `Patte Conservation receipt ${v.receipt_no}\nThank you${v.payer.name ? ', ' + v.payer.name : ''}. We received ${amountText}.\nOnline copy: ${v.receipt_url}`;
+    let out; try { out = await wapp.sendReceipt({ to: body.to || (() => { try { return JSON.parse(rec.metadata || '{}').whatsapp; } catch (e) { return ''; } })() || rec.phone, pdf: pay.pdfFor(rec, req), filename: `Patte-Receipt-${v.receipt_no}.pdf`, name: v.payer.name, receiptNo: v.receipt_no, amountText, caption }); }
+    catch (e) { throw new pay.PayError(e.status === 400 ? 400 : 502, e.message); }
+    run('UPDATE payments SET sent_log=? WHERE reference=?', JSON.stringify([...(JSON.parse(rec.sent_log || '[]')), { via: 'whatsapp', to: out.to, by: user.name, at: nowIso() }].slice(-20)), rec.reference); audit(user, 'receipt_whatsapp', 'payment', rec.reference, { to: out.to });
+    return { ok: true, to: out.to };
+  }));
+  R('GET', '/api/whatsapp', true, ({ user }) => { need(user, ['admin', 'tourfin', 'ranger', 'board']); const i = wapp.publicInfo(); return user.role === 'admin' ? i : { configured: i.configured, display: i.display }; });
+  R('PUT', '/api/whatsapp', true, ({ user, body }) => wrapPay(async () => { adminOnly(user); const i = wapp.save(body || {}); audit(user, 'whatsapp_settings_saved', 'settings', 'whatsapp', { phoneId: i.phoneId, template: i.template }); return i; }));
+  R('POST', '/api/whatsapp/check', true, ({ user }) => wrapPay(async () => { adminOnly(user); try { const r = await wapp.check(); const cur = db.getSetting('whatsapp') || {}; db.setSetting('whatsapp', { ...cur, display: r.number }); return r; } catch (e) { throw new pay.PayError(e.status === 400 ? 400 : 502, e.message); } }));
   const sendReceiptMail = async (rec, to, req) => {
     if (!mail.configured()) throw new pay.PayError(503, 'Email sending is not set up on the server yet. Use WhatsApp, print, or the mail button on your device.');
     const v = pay.view(rec, req, { staff: true }); const cur = v.currency + ' ' + v.amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
@@ -599,7 +614,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
   R('DELETE', '/api/web/feedback/:id', true, ({ user, params }) => { adminOnly(user); return webc.delFeedback(user, params.id); });
   R('GET', '/api/web/settings', true, ({ user }) => { need(user, [...WEB_R, 'tourfin']); return webc.getSettings(); });
   R('PUT', '/api/web/settings', true, ({ user, body }) => { if (!['admin', 'tourfin'].includes(user.role)) throw forbid('Only the administrator or finance officer can change these settings'); if (user.role === 'tourfin') body = { rates: body.rates, catalog: body.catalog }; return webc.saveSettings(user, body); });
-  R('GET', '/api/web/status', true, ({ user }) => { need(user, [...WEB_R, 'tourfin']); return { paystack: !!(process.env.PAYSTACK_SECRET_KEY && /^sk_(test|live)_/.test(process.env.PAYSTACK_SECRET_KEY)), live: /^sk_live_/.test(process.env.PAYSTACK_SECRET_KEY || ''), email: mail.configured(), siteUrl: process.env.SITE_URL || '', portalUrl: process.env.PORTAL_URL || '' }; });
+  R('GET', '/api/web/status', true, ({ user }) => { need(user, [...WEB_R, 'tourfin']); return { paystack: !!(process.env.PAYSTACK_SECRET_KEY && /^sk_(test|live)_/.test(process.env.PAYSTACK_SECRET_KEY)), live: /^sk_live_/.test(process.env.PAYSTACK_SECRET_KEY || ''), email: mail.configured(), whatsapp: wapp.configured(), siteUrl: process.env.SITE_URL || '', portalUrl: process.env.PORTAL_URL || '' }; });
 
   R('GET', '/api/health', false, () => ({ ok: true, time: nowIso() }));
 

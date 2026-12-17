@@ -886,3 +886,17 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 @media (max-width:900px){.webitem{grid-template-columns:72px minmax(0,1fr)}.wi-img{width:72px;height:60px}.wi-act{grid-column:1/-1;justify-content:flex-start;max-width:none}.wi-act .btn,.wi-act button{flex:1 1 auto;min-width:84px}}
 
 .wi-act a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+
+/* ranger app: search bar stays on top, return-to-patrol banner, payment search */
+.fa-sr .fa-searchbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:2px 0 4px;margin:0 -2px}
+.fa-sr .fa-search{margin:4px 0}
+.fa-clear{border:0;background:var(--line);color:var(--ink-2);width:28px;height:28px;border-radius:99px;font-size:18px;line-height:1;cursor:pointer;flex:none}
+.fa-chips .fchip small{opacity:.7;font-weight:700}
+.fa-sr .srow{display:grid;grid-template-columns:1fr;gap:0;padding:0;align-items:stretch}
+.fa-sr .srow-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:none;border:0;padding:12px 14px;text-align:left;font:inherit;color:inherit;width:100%;min-height:56px;cursor:pointer}
+.fa-sr .srow-h>span{display:grid;gap:2px;min-width:0}
+.fa-sr .srow .sdet{margin:0 14px 12px;padding-top:8px}
+.fa-sr .sref{width:100%;margin:4px 0 0;padding:10px 12px;background:var(--bg)}
+.fa-return{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff3d6;border-bottom:1px solid #e7c470;color:#5a4100;padding:8px 14px}
+.fa-return span{display:grid;gap:1px}.fa-return small{opacity:.8}
+.fa-return .btn{min-height:44px;white-space:nowrap}
