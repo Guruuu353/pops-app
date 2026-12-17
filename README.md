@@ -158,3 +158,8 @@ Before, "WhatsApp" on a receipt only opened the sender's own WhatsApp with a lin
 ## Update 11: light and dark mode in the ranger app
 
 The ranger app header has a sun/moon button, and Me, Appearance offers Automatic, Light or Dark. The choice is remembered on that phone (also for the main portal button). Automatic follows the phone as before. Browser check: `test/turn14.js`.
+
+## Update 12
+
+- **Boats, Vessel log, Preview and print** now opens the print preview (it was built but never shown on that page). Preview PDF was unaffected. Check: `test/turn15.js`.
+- **Public site:** the Zero Hunger goal icon had a wrong image path and showed a broken picture. It now loads from `/home/hunger-appetite.png`.
