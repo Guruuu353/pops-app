@@ -7,7 +7,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const PAGES = ['about', 'team', 'project', 'partner', 'blog', 'fees', 'donate', 'receipt', 'verify'];
 const BLOCKED = /(^|\/)\.|\.(sqlite|sqlite-wal|sqlite-shm|log|save|bak|md|env|lock|sql|php)$/i;
 
-function create({ siteDir, pay, webc, sendReceiptMail, env = process.env, files }) {
+function create({ wapp, siteDir, pay, webc, sendReceiptMail, env = process.env, files }) {
   const isSiteHost = (h) => { h = String(h || '').split(':')[0].toLowerCase(); const list = String(env.SITE_HOSTS || 'patteconservation.org,www.patteconservation.org').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean); return list.includes(h) || /^(site|www|public)\./.test(h); };
   const json = (res, code, obj, hdr = {}) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...hdr }); res.end(JSON.stringify(obj)); };
   const text = (res, code, s) => { res.writeHead(code, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end(s); };
@@ -30,6 +30,8 @@ function create({ siteDir, pay, webc, sendReceiptMail, env = process.env, files 
         pay.rateLimit(req, 'init', 8, 600); const b = parseBody(req, await readRaw(req));
         const email = pay.emailOk(b.email), def = pay.define(b); return json(res, 200, await pay.startCard(def, email, req)), true;
       }
+      if (wapp && route('GET', '/api/whatsapp/webhook')) { const [code, msg] = wapp.verifyWebhook(q); return text(res, code, msg), true; }
+      if (wapp && route('POST', '/api/whatsapp/webhook')) { const raw = await readRaw(req); const [code, msg] = wapp.handleWebhook(raw, req.headers['x-hub-signature-256']); return text(res, code, msg), true; }
       if (route('POST', '/mpesaapi/webhook.php')) { const raw = await readRaw(req); const [code, msg] = pay.webhook(raw, req.headers['x-paystack-signature']); return text(res, code, msg), true; }
       if (route('GET', '/mpesaapi/verify.php', '/cardpayment/verify.php')) {
         pay.rateLimit(req, 'view', 120, 60); const ref = String(q.get('reference') || '').trim(); if (!pay.validRef(ref)) return json(res, 422, { status: false, message: 'Invalid payment reference.' }), true;

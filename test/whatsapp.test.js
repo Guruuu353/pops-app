@@ -25,3 +25,24 @@ test('explains a refused message in plain words', async () => {
   const w = create(db, fake);
   await assert.rejects(() => w.sendReceipt({ to: '0712345678', pdf: Buffer.from('x'), filename: 'r.pdf', name: 'A', receiptNo: '1', amountText: 'KES 1' }, {}), /24 hours/);
 });
+
+test('delivery reports from Meta update the status of a sent receipt', () => {
+  const { DatabaseSync } = require('node:sqlite'); const crypto = require('node:crypto');
+  const mem = new DatabaseSync(':memory:'); const st = {}; mem.getSetting = (k, d) => (k in st ? st[k] : d); mem.setSetting = (k, v) => { st[k] = v; };
+  const wa = require('../server/whatsapp').create(mem);
+  wa.save({ phoneId: '123456', token: 'tok', appSecret: 's3cret' });
+  const info = wa.publicInfo(); assert(info.verifyToken && info.verifyToken.length >= 20); assert.equal(info.appSecretSet, true); assert(!JSON.stringify(info).includes('s3cret'));
+  assert.deepEqual(wa.verifyWebhook(new URLSearchParams({ 'hub.mode': 'subscribe', 'hub.verify_token': info.verifyToken, 'hub.challenge': '777' })), [200, '777']);
+  assert.equal(wa.verifyWebhook(new URLSearchParams({ 'hub.mode': 'subscribe', 'hub.verify_token': 'wrong', 'hub.challenge': '777' }))[0], 403);
+  wa.recordSent('wamid.A', 'PC-REF', '254712345678', 'Ranger');
+  assert.equal(wa.statusFor('PC-REF').status, 'accepted');
+  const post = (statuses, sig) => { const raw = Buffer.from(JSON.stringify({ entry: [{ changes: [{ value: { statuses } }] }] })); return wa.handleWebhook(raw, sig === undefined ? 'sha256=' + crypto.createHmac('sha256', 's3cret').update(raw).digest('hex') : sig); };
+  assert.equal(post([{ id: 'wamid.A', status: 'sent' }], 'sha256=bad')[0], 401);
+  assert.equal(wa.statusFor('PC-REF').status, 'accepted');
+  assert.equal(post([{ id: 'wamid.A', status: 'delivered' }])[0], 200); assert.equal(wa.statusFor('PC-REF').status, 'delivered');
+  post([{ id: 'wamid.A', status: 'sent' }]); assert.equal(wa.statusFor('PC-REF').status, 'delivered', 'a late "sent" report must not move it backwards');
+  post([{ id: 'wamid.A', status: 'read' }]); assert.equal(wa.statusFor('PC-REF').status, 'read');
+  wa.recordSent('wamid.B', 'PC-REF2', '254700000000', 'Ranger');
+  post([{ id: 'wamid.B', status: 'failed', errors: [{ code: 131026, title: 'Message undeliverable' }] }]);
+  const f = wa.statusFor('PC-REF2'); assert.equal(f.status, 'failed'); assert(f.detail.length > 10);
+});

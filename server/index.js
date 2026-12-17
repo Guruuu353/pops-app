@@ -582,9 +582,11 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     const caption = `Patte Conservation receipt ${v.receipt_no}\nThank you${v.payer.name ? ', ' + v.payer.name : ''}. We received ${amountText}.\nOnline copy: ${v.receipt_url}`;
     let out; try { out = await wapp.sendReceipt({ to: body.to || (() => { try { return JSON.parse(rec.metadata || '{}').whatsapp; } catch (e) { return ''; } })() || rec.phone, pdf: pay.pdfFor(rec, req), filename: `Patte-Receipt-${v.receipt_no}.pdf`, name: v.payer.name, receiptNo: v.receipt_no, amountText, caption }); }
     catch (e) { throw new pay.PayError(e.status === 400 ? 400 : 502, e.message); }
+    wapp.recordSent(out.id, rec.reference, out.to, user.name);
     run('UPDATE payments SET sent_log=? WHERE reference=?', JSON.stringify([...(JSON.parse(rec.sent_log || '[]')), { via: 'whatsapp', to: out.to, by: user.name, at: nowIso() }].slice(-20)), rec.reference); audit(user, 'receipt_whatsapp', 'payment', rec.reference, { to: out.to });
-    return { ok: true, to: out.to };
+    return { ok: true, to: out.to, id: out.id, status: 'accepted' };
   }));
+  R('GET', '/api/payments/:ref/whatsapp-status', true, ({ user, params }) => { need(user, PAY_STK, 'Your role cannot send receipts'); return { message: wapp.statusFor(params.ref) }; });
   R('GET', '/api/whatsapp', true, ({ user }) => { need(user, ['admin', 'tourfin', 'ranger', 'board']); const i = wapp.publicInfo(); return user.role === 'admin' ? i : { configured: i.configured, display: i.display }; });
   R('PUT', '/api/whatsapp', true, ({ user, body }) => wrapPay(async () => { adminOnly(user); const i = wapp.save(body || {}); audit(user, 'whatsapp_settings_saved', 'settings', 'whatsapp', { phoneId: i.phoneId, template: i.template }); return i; }));
   R('POST', '/api/whatsapp/check', true, ({ user }) => wrapPay(async () => { adminOnly(user); try { const r = await wapp.check(); const cur = db.getSetting('whatsapp') || {}; db.setSetting('whatsapp', { ...cur, display: r.number }); return r; } catch (e) { throw new pay.PayError(e.status === 400 ? 400 : 502, e.message); } }));
@@ -618,7 +620,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
 
   R('GET', '/api/health', false, () => ({ ok: true, time: nowIso() }));
 
-  const site = require('./site').create({ siteDir: siteDir || path.join(__dirname, '..', 'public-site'), pay, webc, sendReceiptMail, env: process.env,
+  const site = require('./site').create({ wapp, siteDir: siteDir || path.join(__dirname, '..', 'public-site'), pay, webc, sendReceiptMail, env: process.env,
     files: (id, k) => { if (k !== fileSig(id)) return null; const meta = one('SELECT * FROM files WHERE id=?', id); if (!meta) return null; return { raw: fs.readFileSync(path.join(filesDir, id)), mime: meta.mime }; } });
 
   // ---------- http ----------
@@ -631,7 +633,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
     try {
       if (site.isSiteHost(req.headers.host)) { if (await site.api(req, res, url)) return; if (url.pathname.startsWith('/api/')) throw nf('Unknown endpoint'); return site.serve(req, res, url); }
-      if (/^\/(mpesaapi|cardpayment)\//.test(url.pathname) || url.pathname.startsWith('/api/public/') || ['/api/receipt.php', '/api/config.php', '/receipt/pdf', '/api/verify-receipt.php'].includes(url.pathname)) { if (await site.api(req, res, url)) return; }
+      if (/^\/(mpesaapi|cardpayment)\//.test(url.pathname) || url.pathname.startsWith('/api/public/') || ['/api/whatsapp/webhook', '/api/receipt.php', '/api/config.php', '/receipt/pdf', '/api/verify-receipt.php'].includes(url.pathname)) { if (await site.api(req, res, url)) return; }
       if (url.pathname.startsWith('/api/')) {
         const rt = routes.find((r) => r.m === req.method && r.re.test(url.pathname));
         if (!rt) throw nf('Unknown endpoint');

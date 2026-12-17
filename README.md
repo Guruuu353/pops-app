@@ -147,3 +147,10 @@ Before, "WhatsApp" on a receipt only opened the sender's own WhatsApp with a lin
 - **Bottom bar during a patrol:** hidden while the patrol is live. When the patrol is paused the bar returns, so a ranger can take a payment or use any tab. A yellow "Patrol paused, Back to patrol" strip returns to the patrol. Resuming hides the bar again.
 - **Payments for rangers:** Take payment now offers M-Pesa request, Cash, M-Pesa till or paybill, and Bank transfer, the same as the administrator. Cash gets a receipt at once. Till and bank payments wait for the administrator or finance officer to approve them after checking the statement. Approving, refunding and the ledger stay with admin and finance. The server records which ranger took each payment (audit log).
 - Browser check: `test/turn13.js`.
+
+## Update 10: WhatsApp delivery tracking, members list
+
+- **One number for everyone:** all staff (admin, finance, rangers) send from Iweni's single WhatsApp Business number. The server holds the login, so nobody signs in to WhatsApp on their phone. The sender's name is kept in the log.
+- **Delivery check:** after "Send PDF on WhatsApp" the receipt shows Handed over, Sent, Delivered, Read, or Not delivered with the reason, and a message pops up when it is delivered or fails. This needs the Meta webhook once: Public Website, Settings, WhatsApp receipts shows the Callback URL and Verify token to paste in Meta (WhatsApp, Configuration, Webhook), then subscribe to `messages`. Optional but recommended: save the Meta app secret so reports are signed-checked. Env alternatives: `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+- The "Open WhatsApp chat with link" button only shows while automatic sending is not set up.
+- **Members list print:** removed the Signature column and the Chairman and Secretary lines. The Date shows the day it is printed.

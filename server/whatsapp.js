@@ -4,7 +4,12 @@
 // No dependencies: uses the built-in fetch, FormData and Blob of Node 22.
 const API = process.env.WHATSAPP_API_BASE || 'https://graph.facebook.com/' + (process.env.WHATSAPP_API_VERSION || 'v21.0');
 
+const crypto = require('node:crypto');
+
 function create(db, fetchFn = globalThis.fetch) {
+  // every message sent is remembered with its WhatsApp message id, so delivery reports from Meta can be matched to the receipt
+  try { if (typeof db.exec === 'function') db.exec('CREATE TABLE IF NOT EXISTS wa_messages(id TEXT PRIMARY KEY, reference TEXT, to_num TEXT, status TEXT NOT NULL, detail TEXT, by_name TEXT, sent_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE INDEX IF NOT EXISTS wa_messages_ref ON wa_messages(reference)'); } catch (e) { /* table is optional for unit tests */ }
+  const RANK = { accepted: 0, sent: 1, delivered: 2, read: 3 };
   const stored = () => { try { return db.getSetting('whatsapp') || {}; } catch (e) { return {}; } };
   const cfg = (env = process.env) => {
     const s = stored();
@@ -13,6 +18,8 @@ function create(db, fetchFn = globalThis.fetch) {
       phoneId: env.WHATSAPP_PHONE_ID || s.phoneId || '',
       template: env.WHATSAPP_TEMPLATE || s.template || '',
       lang: env.WHATSAPP_TEMPLATE_LANG || s.lang || 'en',
+      verifyToken: env.WHATSAPP_VERIFY_TOKEN || s.verifyToken || '',
+      appSecret: env.WHATSAPP_APP_SECRET || s.appSecret || '',
       source: env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID ? 'server environment' : s.token && s.phoneId ? 'portal settings' : '',
     };
   };
@@ -65,6 +72,41 @@ function create(db, fetchFn = globalThis.fetch) {
     return { id: r.messages && r.messages[0] && r.messages[0].id, to: num };
   };
 
+  const nowS = () => new Date().toISOString();
+  const recordSent = (id, reference, to, by) => {
+    if (!id || typeof db.prepare !== 'function') return;
+    try { db.prepare('INSERT OR REPLACE INTO wa_messages(id,reference,to_num,status,detail,by_name,sent_at,updated_at) VALUES(?,?,?,?,?,?,?,?)').run(id, reference, to, 'accepted', '', by || '', nowS(), nowS()); } catch (e) { /* ignore */ }
+  };
+  // latest WhatsApp message for a receipt (or null)
+  const statusFor = (reference) => {
+    try { const r = db.prepare('SELECT * FROM wa_messages WHERE reference=? ORDER BY sent_at DESC LIMIT 1').get(reference); return r ? { id: r.id, to: r.to_num, status: r.status, detail: r.detail || '', sent_at: r.sent_at, updated_at: r.updated_at, by: r.by_name } : null; } catch (e) { return null; }
+  };
+  const applyStatus = (id, status, detail) => {
+    const r = db.prepare('SELECT status FROM wa_messages WHERE id=?').get(id); if (!r) return false;
+    if (status === 'failed') { if ((RANK[r.status] || 0) >= 2) return true; }
+    else if ((RANK[status] ?? -1) <= (RANK[r.status] ?? 0)) return true;
+    db.prepare('UPDATE wa_messages SET status=?,detail=?,updated_at=? WHERE id=?').run(status, detail || '', nowS(), id); return true;
+  };
+  // Meta calls this once when the webhook is set up (GET) and then for every delivery report (POST)
+  const verifyWebhook = (query) => {
+    const c = cfg(); const tok = query.get('hub.verify_token');
+    if (query.get('hub.mode') === 'subscribe' && c.verifyToken && tok && tok.length === c.verifyToken.length && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(c.verifyToken))) return [200, query.get('hub.challenge') || ''];
+    return [403, 'Forbidden'];
+  };
+  const handleWebhook = (raw, signature) => {
+    const c = cfg();
+    if (c.appSecret) {
+      const want = 'sha256=' + crypto.createHmac('sha256', c.appSecret).update(raw).digest('hex'); const got = String(signature || '');
+      if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return [401, 'Bad signature'];
+    }
+    let j; try { j = JSON.parse(raw.toString('utf8')); } catch (e) { return [400, 'Bad JSON']; }
+    for (const en of j.entry || []) for (const ch of en.changes || []) for (const st of (ch.value && ch.value.statuses) || []) {
+      if (!st.id || !['sent', 'delivered', 'read', 'failed'].includes(st.status)) continue;
+      const er = (st.errors || [])[0]; applyStatus(st.id, st.status, er ? explain({ code: er.code, message: er.message || er.title, error_user_msg: er.error_data && er.error_data.details }) : '');
+    }
+    return [200, 'ok'];
+  };
+
   // shows which number the credentials belong to, so the administrator can see it is the right one
   const check = async (env) => {
     const c = cfg(env); if (!c.token || !c.phoneId) throw Object.assign(new Error('Enter the phone number ID and the access token first.'), { status: 400 });
@@ -72,16 +114,19 @@ function create(db, fetchFn = globalThis.fetch) {
     return { number: j.display_phone_number || '', name: j.verified_name || '', quality: j.quality_rating || '' };
   };
 
-  const publicInfo = (env) => { const c = cfg(env), s = stored(); return { configured: !!(c.token && c.phoneId), source: c.source, phoneId: c.phoneId, template: c.template, lang: c.lang, tokenSet: !!c.token, display: s.display || '', fromEnv: !!(env || process.env).WHATSAPP_TOKEN }; };
+  const publicInfo = (env) => { const c = cfg(env), s = stored(); return { verifyToken: c.verifyToken, appSecretSet: !!c.appSecret, configured: !!(c.token && c.phoneId), source: c.source, phoneId: c.phoneId, template: c.template, lang: c.lang, tokenSet: !!c.token, display: s.display || '', fromEnv: !!(env || process.env).WHATSAPP_TOKEN }; };
   const save = (b) => { const s = stored(); const n = { ...s };
     if (b.phoneId !== undefined) n.phoneId = String(b.phoneId).replace(/[^\d]/g, '').slice(0, 30);
     if (b.token) n.token = String(b.token).trim().slice(0, 600);
     if (b.clearToken) delete n.token;
     if (b.template !== undefined) n.template = String(b.template).replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 80);
     if (b.lang !== undefined) n.lang = String(b.lang).replace(/[^a-zA-Z_]/g, '').slice(0, 10) || 'en';
+    if (b.appSecret) n.appSecret = String(b.appSecret).trim().slice(0, 100);
+    if (b.clearAppSecret) delete n.appSecret;
+    if (!n.verifyToken) n.verifyToken = crypto.randomBytes(14).toString('hex');
     if (b.display !== undefined) n.display = String(b.display).slice(0, 30);
     db.setSetting('whatsapp', n); return publicInfo(); };
 
-  return { configured, cfg, normalise, sendReceipt, check, publicInfo, save };
+  return { configured, cfg, normalise, sendReceipt, check, publicInfo, save, recordSent, statusFor, verifyWebhook, handleWebhook };
 }
 module.exports = { create };
