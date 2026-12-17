@@ -163,9 +163,9 @@ const App=()=>{
  const markSeen=ids=>{setSeen(o=>{const n=[...new Set([...o,...ids])].slice(-200);try{localStorage.setItem('pops-seen',JSON.stringify(n));}catch(e){}return n;});};
  const unseen=notes.filter(n=>!seen.includes(n.id)||n.tone==='crit').length;
  useEffect(()=>{if(!notif)return;const k=e=>{if(e.key==='Escape')setNotif(false);};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[notif]);
- const dark=()=>{const a=document.documentElement.getAttribute('data-theme');return a==='dark'||(a!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);};
+ const dark=themeDark;
  const [,force]=useState(0);
- const theme=()=>{document.documentElement.setAttribute('data-theme',dark()?'light':'dark');force(n=>n+1);};
+ const theme=()=>{setThemeMode(dark()?'light':'dark');force(n=>n+1);};
  if(user===undefined)return html`<div className="boot"><${Logo} s=${72}/><p className="boot-name">POps</p><p className="muted">Loading…</p><span className="boot-spin" aria-hidden="true"></span></div>`;
  if(!user)return html`<${Login} onIn=${u=>{setUser(u);}}/>`;
  if(user.must_change)return html`<${ForcedPw} onIn=${u=>setUser(u)}/>`;

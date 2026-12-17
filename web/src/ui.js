@@ -47,6 +47,12 @@ const ICONS={
 };
 const Icon=({n,s=18,sw=1.8})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=${sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="ico">${(ICONS[n]||[]).map((d,i)=>html`<path key=${i} d=${d}/>`)}</svg>`;
 
+/* light / dark theme: 'auto' follows the phone, 'light' and 'dark' are remembered on this device */
+const themeMode=()=>{const a=document.documentElement.getAttribute('data-theme');return a==='light'||a==='dark'?a:'auto';};
+const themeDark=()=>{const a=themeMode();return a==='dark'||(a==='auto'&&!!window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);};
+const setThemeMode=m=>{if(m==='light'||m==='dark')document.documentElement.setAttribute('data-theme',m);else document.documentElement.removeAttribute('data-theme');try{if(m==='auto')localStorage.removeItem('pops.theme');else localStorage.setItem('pops.theme',m);}catch(e){}};
+try{const sv=localStorage.getItem('pops.theme');if(sv==='light'||sv==='dark')document.documentElement.setAttribute('data-theme',sv);}catch(e){}
+
 const TONE={Planned:'info',Active:'good',Paused:'warn',Completed:'neutral','Pending Sync':'warn',Overdue:'crit',Reviewed:'good','Pending review':'warn',
  Paid:'good','Partially paid':'warn',Unpaid:'crit',Refunded:'neutral',Cancelled:'neutral',Draft:'neutral',Submitted:'info',Approved:'good',Reconciled:'good',
  Income:'good',Expense:'neutral','In progress':'info',Done:'good','On track':'good',Open:'info','Due soon':'warn','In service':'good','Under repair':'crit',Good:'good',Fair:'warn','Needs service':'crit',

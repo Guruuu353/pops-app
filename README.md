@@ -154,3 +154,7 @@ Before, "WhatsApp" on a receipt only opened the sender's own WhatsApp with a lin
 - **Delivery check:** after "Send PDF on WhatsApp" the receipt shows Handed over, Sent, Delivered, Read, or Not delivered with the reason, and a message pops up when it is delivered or fails. This needs the Meta webhook once: Public Website, Settings, WhatsApp receipts shows the Callback URL and Verify token to paste in Meta (WhatsApp, Configuration, Webhook), then subscribe to `messages`. Optional but recommended: save the Meta app secret so reports are signed-checked. Env alternatives: `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
 - The "Open WhatsApp chat with link" button only shows while automatic sending is not set up.
 - **Members list print:** removed the Signature column and the Chairman and Secretary lines. The Date shows the day it is printed.
+
+## Update 11: light and dark mode in the ranger app
+
+The ranger app header has a sun/moon button, and Me, Appearance offers Automatic, Light or Dark. The choice is remembered on that phone (also for the main portal button). Automatic follows the phone as before. Browser check: `test/turn14.js`.
