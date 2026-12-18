@@ -1,0 +1,16 @@
+const { start, browser, login } = require('./harness');const fs=require('fs');
+(async()=>{const S=await start();const B=await browser();
+const put=(c,id,b)=>S.call('PUT','/docs/'+c+'/'+id,{data:b},S.adminToken);const d=new Date().toISOString();
+await put('fleet','Mihreen',{meta:{reg:'LU 1',cox:'User cox',type:'Fibreglass, 6 m',hp:'40 HP',trackHours:false,engine:'Outboard 40 HP',status:'In service'},engines:[{id:'E1',label:'Engine',spec:'Outboard 40 HP',serial:'',hrs:100,svcAt:100,svcDate:{$d:d},intervalH:100,intervalM:6,warnH:10,warnD:14}],svc:[]});
+const R=await B.open(S.base,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=R.page;
+await p.addInitScript(()=>{window.print=()=>{window.__printed=(window.__printed||0)+1;};});
+await login(p,S.base,'cox@test.org','Start2026','Cox2026pw');
+await p.goto(S.base+'/#boats');await p.waitForSelector('text=Vessel log');
+await p.locator('button:has-text("Preview and print")').first().click();await p.waitForTimeout(500);
+await p.click('button:has-text("Print or save as PDF")');await p.waitForTimeout(400);
+console.log('printed',await p.evaluate(()=>window.__printed),'bodyclass',await p.evaluate(()=>document.body.className));
+await p.emulateMedia({media:'print'});
+const info=await p.evaluate(()=>{const r=document.getElementById('printroot');const cs=getComputedStyle(r);const b=getComputedStyle(document.body);const h=getComputedStyle(document.documentElement);return {disp:cs.display,h:r.getBoundingClientRect().height,w:r.getBoundingClientRect().width,bodyOverflow:b.overflow,bodyH:b.height,bodyPos:b.position,htmlOverflow:h.overflow,htmlH:h.height,vis:cs.visibility,op:cs.opacity,paper:(()=>{const x=r.querySelector('.paper');if(!x)return null;const c=getComputedStyle(x);return {disp:c.display,zoom:c.zoom,tf:c.transform,vis:c.visibility,w:x.getBoundingClientRect().width}})()}});
+console.log(JSON.stringify(info));
+await p.pdf({path:'/tmp/shots/pr1.pdf',format:'A4',printBackground:true});
+await B.br.close();S.server.close();process.exit(0);})().catch(e=>{console.error(e.message);process.exit(1);});

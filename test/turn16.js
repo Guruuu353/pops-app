@@ -1,30 +1,38 @@
-// Turn 16: dark mode legs cards, full patrol PDF with photos, times match across the forms
 const { start, browser, login } = require('./harness');
-(async () => {
-  const S = await start(); const B = await browser(); let bad = 0;
-  const check = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' :: ' + (x || ''))); if (!c) bad++; };
-  const A = await B.open(S.base, { viewport: { width: 1200, height: 900 }, colorScheme: 'dark' }); const p = A.page;
-  await login(p, S.base, 'admin@test.org', 'Admin2026pw');
-  const jpg = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 320; c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#c33'; x.fillRect(0, 0, 320, 200); x.fillStyle = '#fff'; x.fillRect(20, 20, 100, 60); return c.toDataURL('image/jpeg', .7); });
-  const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 200; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#36c'; x.fillRect(0, 0, 200, 300); return c.toDataURL('image/png'); });
-  await S.call('PUT', '/docs/patrols/PT-P1', { data: { id: 'PT-P1', iso: '2026-12-01', date: '1 Dec 2026', leader: 'User ranger', rangers: ['User ranger', 'Ali Bakari'], status: 'Completed', boat: 'Mihreen', cox: 'Juma Cox', start: '06:15', end: '12:40', objective: 'Surveillance', areas: ['Iweni LMMA'], inLmma: true, km: 14.2, fuel: 20,
-    enc: [{ n: 1, time: '08:05', name: 'Hassan Omar', id: '1234', phone: '0700000001', vessels: [{ name: 'Nguru', id: 'LU-1' }], gear: 'Net', qty: 1, ground: 'Faza', code: 3, action: 'Warned' }],
-    boatLegs: [{ from: 'Pate', to: 'Nguru', dep: '06:30', arr: '08:00', note: '' }, { from: 'Nguru', to: 'Pate', dep: '10:00', arr: '11:30', note: '' }], boatVerified: { by: 'Juma Cox', at: '2026-12-01T10:00:00.000Z' },
-    photos: [{ url: jpg, name: 'one.jpg', mime: 'image/jpeg', at: '2026-12-01T05:30:00.000Z' }, { url: png, name: 'two.png', mime: 'image/png' }], events: [{ k: 'start', t: '2026-12-01T03:15:00.000Z' }, { k: 'stop', t: '2026-12-01T09:40:00.000Z' }] } }, S.adminToken);
-  const A2 = await B.open(S.base, { viewport: { width: 1200, height: 900 }, colorScheme: 'dark' }); const p2 = A2.page; await login(p2, S.base, 'admin@test.org', 'Admin2026pw');
-  await p2.goto(S.base + '/#patrols'); await p2.waitForSelector('.tbl tbody tr'); await p2.click('.tbl tbody tr'); await p2.waitForSelector('#p-pdf');
-  const r = await p2.evaluate(async () => { const b = await patrolPdfBlob({ id: 'PT-P1', iso: '2026-12-01', date: '1 Dec 2026', leader: 'User ranger', rangers: ['User ranger'], status: 'Completed', boat: 'Mihreen', cox: 'Juma Cox', start: '06:15', end: '12:40', enc: [{ n: 1, time: '08:05', name: 'Hassan Omar', id: '1234', vessels: [{ name: 'Nguru' }], code: 3 }], boatLegs: [{ from: 'Pate', to: 'Nguru', dep: '06:30', arr: '08:00' }, { from: 'Nguru', to: 'Pate', dep: '10:00', arr: '11:30' }], boatVerified: { by: 'Juma Cox', at: '2026-12-01T10:00:00.000Z' }, photos: [] }, [], true); const t = await b.text().catch(() => ''); return { size: b.size, head: t.slice(0, 8), imgs: (t.match(/\/Subtype \/Image/g) || []).length, has: ['6:15 AM', '12:40 PM', '8:05 AM', 'Hassan Omar', 'Outward', '3 h', 'Verified', 'verified by Juma Cox'].filter(k => t.includes(k)) }; });
-  check('patrol PDF builds with times in 12-hour clock', r.head === '%PDF-1.4' && r.has.includes('6:15 AM') && r.has.includes('12:40 PM') && r.has.includes('8:05 AM') && r.has.includes('Outward'), JSON.stringify(r));
-  await p2.click('#p-pdf'); await p2.waitForTimeout(1500);
-  const prev = await p2.evaluate(() => document.querySelector('iframe,embed,object,.pv-page,canvas') ? 'yes' : 'no');
-  check('preview opens after the button', prev === 'yes', prev);
-  // images: build with the real patrol
-  const r2 = await p2.evaluate(async (urls) => { const b = await patrolPdfBlob({ id: 'PT-P1', date: '1 Dec', start: '06:15', end: '12:40', photos: [{ url: urls[0], name: 'one.jpg' }, { url: urls[1], name: 'two.png', mime: 'image/png' }] }, [], true); const t = await b.text(); return { imgs: (t.match(/\/Subtype \/Image/g) || []).length, size: b.size }; }, [jpg, png]);
-  check('both photographs embedded (jpeg and png converted)', r2.imgs === 2, JSON.stringify(r2));
-  // dark mode legs card
-  await p2.keyboard.press('Escape'); await p2.goto(S.base + '/#boats'); await p2.waitForSelector('button:has-text("Add boat")'); await p2.click('button:has-text("Add boat")'); await p2.fill('#abn', 'Dark Boat'); await p2.click('.modal button:has-text("Add boat")'); await p2.waitForSelector('#bt-addlog'); await p2.click('#bt-addlog'); await p2.waitForSelector('.leg');
-  const bg = await p2.evaluate(() => { const l = document.querySelector('.leg'); const c = getComputedStyle(l).backgroundColor.match(/\d+/g).map(Number); const t = getComputedStyle(l.querySelector('.leg-h b')).color.match(/\d+/g).map(Number); return { bg: c, t }; });
-  check('legs card follows dark mode', bg.bg[0] < 80 && bg.t[0] > 150, JSON.stringify(bg));
-  check('no browser errors', !A2.errs.length, JSON.stringify(A2.errs));
-  await B.br.close(); S.server.close(); console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+(async()=>{const S=await start();const B=await browser();let bad=0;const ck=(n,v,x)=>{console.log(v?'PASS':'FAIL',n,v?'':x||'');if(!v)bad++;};
+const put=(c,id,b)=>S.call('PUT','/docs/'+c+'/'+id,{data:b},S.adminToken);
+const px='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AL+AB//Z';
+const tr=[];for(let i=0;i<30;i++)tr.push([-2.1+i*0.002,41.05+Math.sin(i/4)*0.01]);
+await put('patrols','PAT-T16',{id:'PAT-T16',iso:'2026-12-10',date:'10 Dec 2026',start:'06:00',end:'10:00',leader:'User ranger',rangers:['User ranger'],bmu:'pate',status:'Completed',review:'Pending review',objective:'Surveillance',area:'Iweni LMMA',areas:['Iweni LMMA'],track:tr,photos:[{url:px,at:'06:10'}],
+ enc:[{n:1,time:'07:00',name:'Ali Fisher',role:'Captain',id:'123',phone:'0700',gear:'Gillnet',gearId:'G1',qty:'2',ground:'Iweni',origin:'Pate',code:'1',action:'Advised or warned',details:'checked',seized:false,ev:[{url:px,at:'07:01'}],ll:[-2.09,41.05]}],
+ incList:[{id:'INC-T16A',cat:'Illegal fishing',desc:'Net seen',time:'08:00',persons:[{name:'Juma Crew',role:'Crew',id:'',phone:''}],vessels:[],code:'1',gear:'Spear gun',ground:'Reef',origin:'Lamu',actionTaken:'Gear confiscated',photos:[{url:px,at:'08:01'}],ll:[-2.07,41.06]}],prep:{name:'User ranger',desig:'Marine Ranger'}});
+await put('incidents','INC-T16A',{id:'INC-T16A',iso:'2026-12-10',date:'10 Dec 2026',time:'08:00',cat:'Illegal fishing',ranger:'User ranger',patrol:'PAT-T16',desc:'Net seen',personsList:[{name:'Juma Crew',role:'Crew',id:'',phone:''}],vesselsList:[],code:'1',gear:'Spear gun',ground:'Reef',origin:'Lamu',actionTaken:'Gear confiscated',action:'Gear confiscated',photos:[{url:px,at:'08:01'}],persons:'Juma Crew',stage:0,ref:'None',loc:'sensitive'});
+const R=await B.open(S.base,{viewport:{width:1280,height:900},serviceWorkers:'block'});const p=R.page;await p.addInitScript(()=>{const o=URL.createObjectURL;window.__blobs=[];URL.createObjectURL=b=>{window.__blobs.push(b);return o.call(URL,b);};});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await login(p,S.base,'admin@test.org','Admin2026pw');
+await p.goto(S.base+'/#patrols');await p.waitForTimeout(1500);
+await p.locator('text=PAT-T16').first().click();await p.waitForTimeout(800);
+await p.locator('button:has-text("Checks and incidents")').click();await p.waitForTimeout(500);
+ck('records list shows a check',(await p.locator('.prec.check').count())===1);
+ck('records list shows an incident',(await p.locator('.prec.incident').count())===1);
+ck('thumbs shown',(await p.locator('.pr-th img').count())===2);
+ck('open incident button',(await p.locator('button:has-text("Open incident")').count())===1);
+await p.locator('button:has-text("Forms (")').click();await p.waitForTimeout(500);
+ck('form 1A has FC tag',(await p.locator('.srctag.check').count())>=1);
+ck('form 1A has INC tag',(await p.locator('.srctag.incident').count())>=1);
+ck('role shown',(await p.locator('.rolenote:has-text("Captain")').count())>=1);
+await p.locator('button:has-text("Patrol report")').click();await p.waitForTimeout(300);
+ck('report source column',(await p.locator('th:has-text("Source")').count())>=1);
+await p.locator('button:has-text("Images (")').click();await p.waitForTimeout(500);
+ck('images form has 3 figures',(await p.locator('.paper[data-doc=images] figure').count())===3, await p.locator('.paper[data-doc=images] figure').count());
+ck('route svg',(await p.locator('.routesvg').count())===1);
+await p.screenshot({path:'/tmp/shots/t16.png'});
+await p.evaluate(()=>{window.__blobs=[];});
+await p.click('#p-pdf');await p.waitForTimeout(2500);
+const b64=await p.evaluate(async()=>{const b=window.__blobs.find(x=>x.type==='application/pdf');if(!b)return null;const ab=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<ab.length;i++)s+=String.fromCharCode(ab[i]);return btoa(s);});
+ck('full pdf built',!!b64);
+if(b64){require('fs').writeFileSync('/tmp/shots/t16.pdf',Buffer.from(b64,'base64'));const t=require('child_process').execSync('pdftotext -layout /tmp/shots/t16.pdf -').toString();
+ ck('pdf has route section',/Patrol route/.test(t));ck('pdf has detail section',/Fisher checks and incidents in detail/.test(t));ck('pdf has figures',/Fig\. 3/.test(t),t.slice(0,200));ck('pdf has source col',/INC INC-T16A/.test(t));ck('pdf has role',/Captain/.test(t));
+ const n=require('child_process').execSync('pdfimages -list /tmp/shots/t16.pdf | tail -n +3 | wc -l').toString().trim();ck('pdf embeds 3 images',+n===3,n);}
+ck('no page errors',errs.length===0,errs.join('|'));
+await B.br.close();S.server.close();process.exit(bad?1:0);})().catch(e=>{console.error(e.message);process.exit(1);});

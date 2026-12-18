@@ -163,3 +163,17 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 
 - **Boats, Vessel log, Preview and print** now opens the print preview (it was built but never shown on that page). Preview PDF was unaffected. Check: `test/turn15.js`.
 - **Public site:** the Zero Hunger goal icon had a wrong image path and showed a broken picture. It now loads from `/home/hunger-appetite.png`.
+
+## Update 13: print, signatures, checks vs incidents, images
+
+- **Print and Save as PDF** printed a blank page everywhere: a print rule hid the print area. Fixed (`styles.css`).
+- **Live map, "Live routes only"** shows only live patrols. Past start/stop/incident dots appear only under All patrols, Patrols with incidents, or when a patrol is opened.
+- **Signatures:** a ranger cannot submit (live or manual) without signing. The admin patrol editor and manual form have a signature pad, and a tick box "ask the ranger to sign", which puts a Signature needed card on the ranger's Home and patrol page.
+- **Evidence X buttons** show only after pressing "Edit pictures".
+- **Fisher check vs incident:** Form 1A keeps its layout. Each row gets a small FC or INC tag beside the S/No, the incident number at the end of the details, and the role beside the name. The patrol report outcomes table has a Source column. Form 1A CSV has Source, Incident ref, Role.
+- **Person role (Captain or Crew)** on every person editor (live, manual, admin).
+- **Incidents now carry gear, gear ID, quantity, ground, BMU origin and action**, which fill Form 1A.
+- **Pictures per check and per incident** (live, manual, admin). The patrol drawer has a Checks and incidents tab, with Open incident. The ranger patrol page lists them too.
+- **Images form** (Annex 4) after MCS outcome: route, index, numbered figures grouped per patrol, check and incident. Prints on its own.
+- **Full patrol PDF:** route drawing, Source column, a detail section per check and incident with its pictures and figure numbers, and a picture index.
+- Check: `test/turn16.js`.

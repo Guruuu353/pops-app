@@ -55,7 +55,10 @@ let FORM_INC=[];const setFormInc=l=>{FORM_INC=l||[];};
 const tmin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null;};
 const incFor=p=>{if(!p||(p.enc||[]).length)return [];const a=tmin(p.start),b=tmin(p.end);
  return FORM_INC.filter(i=>{if(i.patrol===p.id)return true;if(!(p.imported||i.imported)||(i.patrol&&i.patrol!=='—'&&i.patrol!==''))return false;if((i.iso||'')!==(p.iso||'x'))return false;const t=tmin(i.time);if(t==null||a==null||b==null)return true;return a<=b?(t>=a-20&&t<=b+20):(t>=a-20||t<=b+20);});};
-const incToEnc=(i,n0)=>{const ps=(i.personsList&&i.personsList.length)?i.personsList:[{name:i.persons&&i.persons!=='Not identified'?i.persons:'Not identified',id:'',phone:''}];const vs=cleanVes(i.vesselsList);return ps.map((x,k)=>({n:n0+k+1,incId:i.id,vessels:vs,vessel:vesTxt(vs),time:i.time||'',name:x.name||'',id:x.id||'',phone:x.phone||'',gear:'None',gearId:'',qty:'',ground:i.loc||'',origin:'',code:i.code||'',action:i.action&&i.action!=='—'?i.action:'',details:i.desc||'',seized:false,fromEntryLog:true}));};
+/* where a Form 1A row came from: a fisher check made on the water, or a person or vessel on an incident report */
+const ROLE_OPTS=[['','Role (optional)'],['Captain','Captain'],['Crew','Crew']];
+const encSrc=e=>e&&e.incId?{k:'incident',tag:'INC',label:'Incident '+e.incId}:{k:'check',tag:'FC',label:'Fisher check'};
+const incToEnc=(i,n0)=>{const ps=(i.personsList&&i.personsList.length)?i.personsList:[{name:i.persons&&i.persons!=='Not identified'?i.persons:'Not identified',id:'',phone:''}];const vs=cleanVes(i.vesselsList);return ps.map((x,k)=>({n:n0+k+1,incId:i.id,vessels:vs,vessel:vesTxt(vs),time:i.time||'',name:x.name||'',role:x.role||'',id:x.id||'',phone:x.phone||'',gear:i.gear||'None',gearId:i.gearId||'',qty:i.qty||'',ground:i.ground||(i.loc&&i.loc!=='sensitive'?i.loc:''),origin:i.origin||'',code:i.code||'',action:i.actionTaken||(i.action&&i.action!=='—'?i.action:''),details:i.desc||'',seized:false,fromEntryLog:true}));};
 const fillForm=p0=>{
  const p={...p0};const st=staffOf(p.leader);
  p.leaderPhone=p.leaderPhone||st.phone||'';
@@ -76,7 +79,7 @@ const fillForm=p0=>{
  if((p.incList||[]).length){const nm=x=>(x||'').trim().toLowerCase();const base=p.enc||[];const have=new Set(base.map(e=>e.incId).filter(Boolean));let n=base.length;const add=[];
   p.incList.forEach(i=>{if(have.has(i.id))return;const vs=cleanVes(i.vessels);const ps=(i.persons||[]).filter(x=>nm(x.name));
    if(!vs.length&&(ps.length?ps.every(x=>base.some(e=>nm(e.name)===nm(x.name))):base.some(e=>nm(e.name)==='not identified'&&(e.details||'')===(i.desc||''))))return;
-   const r=incToEnc({id:i.id,time:i.time,personsList:ps,persons:'',code:i.code,desc:i.desc,loc:p.area,action:'',vesselsList:vs},n).map(e=>({...e,fromEntryLog:false,fromIncident:true}));n+=r.length;add.push(...r);});
+   const r=incToEnc({id:i.id,time:i.time,personsList:ps,persons:'',code:i.code,desc:i.desc,loc:p.area,action:'',actionTaken:i.actionTaken||'',gear:i.gear,gearId:i.gearId,qty:i.qty,ground:i.ground,origin:i.origin,vesselsList:vs},n).map(e=>({...e,fromEntryLog:false,fromIncident:true}));n+=r.length;add.push(...r);});
   if(add.length)p.enc=[...base,...add];}
  if(!p.chal||typeof p.chal!=='object'||Array.isArray(p.chal)){if(typeof p.chal==='string'&&p.chal.trim()&&!p.challenges)p.challenges=p.chal;p.chal={};}
  if(p.imported){const ch={...(p.chal||{})};if(p.challenges&&!/^(none|nil|no|n\/a)\b/i.test(p.challenges)&&!Object.values(ch).some(Boolean)){ch.other=true;ch.otherText=p.challenges;}p.chal=ch;if(!p.prep||!p.prep.name)p.prep={...(p.prep||{}),name:p.leader,desig:'Marine Ranger',date:p.date};}
@@ -107,7 +110,7 @@ const usePrintPreview=()=>{
 };
 const csvCell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
 const saveCSV=(name,rows)=>{try{const b=new Blob(['﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},500);}catch(e){}};
-const encRows=(ps,pii)=>[['Patrol ref','Date','BMU','S/No','Time','Fisher name','ID','Phone','Vessel caught (name, ID)','Gear type','Gear ID','Gear qty','Fishing ground','BMU origin','Infringement code','Infringement','Details','Action taken','Seized']].concat(ps.flatMap(p=>(p.enc||[]).map(e=>[p.id,p.date,bmuName(p.bmu),e.n,e.time,e.name,pii?e.id:mask(e.id),pii?e.phone:mask(e.phone),vesTxt(e.vessels),e.gear,e.gearId,e.qty,e.ground,e.origin,e.code,e.code?infName(e.code):'',e.details,e.action,e.seized?'Yes':'No'])));
+const encRows=(ps,pii)=>[['Patrol ref','Date','BMU','S/No','Time','Fisher name','ID','Phone','Vessel caught (name, ID)','Gear type','Gear ID','Gear qty','Fishing ground','BMU origin','Infringement code','Infringement','Details','Action taken','Seized','Source','Incident ref','Role']].concat(ps.flatMap(p=>(p.enc||[]).map(e=>[p.id,p.date,bmuName(p.bmu),e.n,e.time,e.name,pii?e.id:mask(e.id),pii?e.phone:mask(e.phone),vesTxt(e.vessels),e.gear,e.gearId,e.qty,e.ground,e.origin,e.code,e.code?infName(e.code):'',e.details,e.action,e.seized?'Yes':'No',encSrc(e).label.replace(/ INC-.*/,''),e.incId||'',e.role||''])));
 
 /* ---- the paper ---- */
 const Cb=({on,children})=>html`<span className="cb"><b>${on?'☑':'☐'}</b> ${children}</span>`;
@@ -125,8 +128,9 @@ const FormCapture=({p:p0,pii})=>{const p=fillForm(p0);
  return html`<div className="paper land" data-doc="capture"><${PapHead} form="Annex 1 · Form 1A" title="Patrol data capture form" sub="For use during patrol"/><${NilStamp} p=${p}/>
  <div className="pp-grid"><div><label>Patrol reference no.</label><b>${p.id}</b></div><div><label>Patrol objective</label><b>${p.objective}</b></div><div><label>Patrol date</label><b>${p.date}</b></div><div><label>Patrol boat name</label><b>${p.boat}</b></div><div><label>Patrol leader name</label><b>${p.leader}</b></div><div><label>Position</label><b>${p.leaderPos}</b></div><div><label>Phone no.</label><b>${p.leaderPhone}</b></div><div><label>County name</label><b>${p.county}</b></div><div><label>JCMA name</label><b>${p.jcma}</b></div><div><label>BMU name</label><b>${p.bmuLine}</b></div><div><label>Start time (12 hrs)</label><b>${ampm(p.start)}</b></div><div><label>End time (12 hrs)</label><b>${ampm(p.end)}</b></div></div>
  <div className="pp-scroll"><table className="pp-t"><thead><tr><th>S/No</th><th>Time</th><th>Fisher's name</th><th>ID</th><th>Phone no.</th><th>Vessel caught (name and ID)</th><th>Gear type and ID</th><th>Gear quantity</th><th>Fishing location / ground</th><th>BMU origin</th><th>Infringement code</th><th>Items confiscated / encountered, details and action taken</th></tr></thead>
- <tbody>${rows.map((e,i)=>html`<tr key=${i}><td>${i+1}</td>${e?[html`<td key="a">${e.time}</td>`,html`<td key="b">${e.name}</td>`,html`<td key="c">${pii?e.id:mask(e.id)}</td>`,html`<td key="d">${pii?e.phone:mask(e.phone)}</td>`,html`<td key="v">${vesTxt(e.vessels)||'—'}</td>`,html`<td key="e">${e.gear==='None'?'—':e.gear+(e.gearId?' '+e.gearId:'')}</td>`,html`<td key="f">${e.qty||'—'}</td>`,html`<td key="g">${e.ground}</td>`,html`<td key="h">${e.origin}</td>`,html`<td key="i">${e.code||'—'}</td>`,html`<td key="j">${e.details}${e.action?' ['+e.action+']':''}</td>`]:Array.from({length:11}).map((_,k)=>html`<td key=${k}/>`)}</tr>`)}</tbody></table></div>
+ <tbody>${rows.map((e,i)=>html`<tr key=${i}><td>${i+1}${e&&html`<small className=${'srctag '+encSrc(e).k}>${encSrc(e).tag}</small>`}</td>${e?[html`<td key="a">${e.time}</td>`,html`<td key="b">${e.name}${e.role?html`<small className="rolenote"> (${e.role})</small>`:''}</td>`,html`<td key="c">${pii?e.id:mask(e.id)}</td>`,html`<td key="d">${pii?e.phone:mask(e.phone)}</td>`,html`<td key="v">${vesTxt(e.vessels)||'—'}</td>`,html`<td key="e">${e.gear==='None'?'—':e.gear+(e.gearId?' '+e.gearId:'')}</td>`,html`<td key="f">${e.qty||'—'}</td>`,html`<td key="g">${e.ground}</td>`,html`<td key="h">${e.origin}</td>`,html`<td key="i">${e.code||'—'}</td>`,html`<td key="j">${e.details}${e.action?' ['+e.action+']':''}${e.incId?html`<small className="rolenote"> · ${e.incId}</small>`:''}</td>`]:Array.from({length:11}).map((_,k)=>html`<td key=${k}/>`)}</tr>`)}</tbody></table></div>
  ${p.imported&&(p.observations||p.action&&p.action!=='—')&&html`<p className="pp-ref"><b>Observations (paper log):</b> ${p.observations||'—'}${p.action&&p.action!=='—'?html` · <b>Action taken:</b> ${p.action}`:''}</p>`}
+ <p className="pp-ref srcleg"><b>FC</b> = fisher check made on the water · <b>INC</b> = person or vessel from an incident report (the incident number is at the end of the details).</p>
  <div className="pp-legend"><b>Infringement code:</b> ${(LOOK.infringements||[]).map(i=>html`<span key=${i.code}>${i.code}. ${i.label}</span>`)}</div><${PapFoot} p=${p}/></div>`;
 };
 
@@ -147,7 +151,7 @@ const FormReport=({p:p0})=>{const p=fillForm(p0);
  ${p.boatLegs&&p.boatLegs.length>0&&html`<h4>4b. Boat trip / Safari ya chombo <small>(each leg with its times)</small></h4><table className="pp-t" id="rep-legs"><thead><tr><th>Leg</th><th>From</th><th>To</th><th>Left</th><th>Reached</th><th>Boat run</th></tr></thead><tbody>${p.boatLegs.map((l,i,a)=>html`<tr key=${i}><td>${legLabel(i,a.length)||'Trip'}</td><td>${l.from}</td><td>${l.to}</td><td>${T12(l.dep)}</td><td>${T12(l.arr)}</td><td>${legRun(l)>0?minsTxt(legRun(l)):''}</td></tr>`)}</tbody><tfoot><tr><td colSpan="5">Total boat run${p.boatVerified?' (verified by '+p.boatVerified.by+')':' (not yet verified)'}</td><td>${minsTxt(legsHrs(p.boatLegs))}</td></tr></tfoot></table>`}
  <h4>5. Patrol area / Eneo la Patrol <small>(names of fishing ground, names of landing sites)</small></h4><ol className="pp-ol">${(p.areas||[]).filter(Boolean).map((a,i)=>html`<li key=${i}>${a}</li>`)}</ol>
  <${NilStamp} p=${p}/><h4>6. Outcomes / Matokeo ya patrol na hatua iliyochukuliwa <small>(summarised from Annex 1, Patrol data capture form)</small></h4>
- <table className="pp-t"><thead><tr><th>Infringement no.</th><th>Infringement type</th><th>Action taken / Hatua iliyochukuliwa</th></tr></thead><tbody>${rows.map((e,i)=>html`<tr key=${i}>${e?[html`<td key="a">${e.code}</td>`,html`<td key="b">${infName(e.code)}</td>`,html`<td key="c">${e.action}</td>`]:[html`<td key="a"/>`,html`<td key="b"/>`,html`<td key="c"/>`]}</tr>`)}</tbody></table>
+ <table className="pp-t"><thead><tr><th>Infringement no.</th><th>Infringement type</th><th>Action taken / Hatua iliyochukuliwa</th><th>Source</th></tr></thead><tbody>${rows.map((e,i)=>html`<tr key=${i}>${e?[html`<td key="a">${e.code}</td>`,html`<td key="b">${infName(e.code)}</td>`,html`<td key="c">${e.action}</td>`,html`<td key="d">${e.incId?'Incident '+e.incId:'Fisher check'}</td>`]:[html`<td key="a"/>`,html`<td key="b"/>`,html`<td key="c"/>`,html`<td key="d"/>`]}</tr>`)}</tbody></table>
  ${vrows.length>0&&html`<h4>6b. Vessels caught / Vyombo vilivyokamatwa <small>(boats found, checked or seized on incidents; not the patrol vessel)</small></h4>
  <table className="pp-t" id="rep-vessels"><thead><tr><th>No</th><th>Vessel name / Jina la chombo</th><th>Vessel ID / registration</th><th>Incident</th><th>Infringement</th><th>Person(s) involved</th></tr></thead><tbody>${vrows.map((v,i)=>html`<tr key=${i}><td>${i+1}</td><td>${v.name||'—'}</td><td>${v.id||'—'}</td><td>${v.inc||'—'}</td><td>${v.code?v.code+'. '+infName(v.code):'—'}</td><td>${v.people.join(', ')||'Not identified'}</td></tr>`)}</tbody></table>`}
  <h4>7. Challenges encountered / Changamoto</h4>
@@ -181,6 +185,55 @@ const FormMCS=({p:p0})=>{const p=fillForm(p0);
  <tbody>${pad8.map((r,i)=>html`<tr key=${i}>${r?[r.suspects,r.convicts,r.fines?KES(+r.fines):0,r.items||'—',r.qty,r.code+'. '+r.type,r.times,r.pros,r.fuel,r.ops,r.remarks].map((v,k)=>html`<td key=${k}>${v}</td>`):Array.from({length:11}).map((_,k)=>html`<td key=${k}/>`)}</tr>`)}</tbody></table></div><${PapFoot} p=${p}/></div>`;
 };
 
+
+/* ---- everything recorded on a patrol, one list: fisher checks and incidents side by side, each with its own pictures ---- */
+const phOf=a=>(a||[]).map(x=>typeof x==='string'?{url:x}:x).filter(x=>x&&x.url);
+const isImg=x=>!/pdf/i.test(x.mime||'')&&!/^data:application\/pdf/i.test(x.url||'')&&!/\.pdf$/i.test(x.name||'');
+const imgOnly=a=>phOf(a).filter(isImg);
+const tkey=t=>{const m=tmin(t);return m==null?9999:m;};
+const patrolRecords=p0=>{const p=p0||{};const enc=p.enc||[];const out=[];
+ const seenFc={};
+ enc.filter(e=>!e.incId).forEach(e=>{const ref='FC-'+(e.n||out.length+1);out.push({kind:'check',ref,n:e.n,time:e.time||'',people:[{name:e.name,role:e.role,id:e.id,phone:e.phone}],vessels:cleanVes(e.vessels),code:e.code||'',action:e.action||'',gear:e.gear,gearId:e.gearId,qty:e.qty,ground:e.ground,origin:e.origin,desc:e.details||'',photos:phOf(e.ev),seized:!!e.seized,ll:e.ll});});
+ const ids=[];(p.incList||[]).forEach(i=>ids.push(i.id));(FORM_INC||[]).forEach(i=>{if(i.patrol===p.id&&!ids.includes(i.id))ids.push(i.id);});enc.forEach(e=>{if(e.incId&&!ids.includes(e.incId))ids.push(e.incId);});
+ ids.forEach(id=>{const a=(p.incList||[]).find(x=>x.id===id)||{};const c=(FORM_INC||[]).find(x=>x.id===id)||{};const m={...a,...c};
+  const people=(c.personsList&&c.personsList.length?c.personsList:(a.persons||[])).filter(x=>x&&(x.name||'').trim());
+  const eRows=enc.filter(e=>e.incId===id);
+  out.push({kind:'incident',ref:id,time:m.time||(eRows[0]&&eRows[0].time)||'',cat:m.cat||'',people:people.length?people:eRows.map(e=>({name:e.name,role:e.role,id:e.id,phone:e.phone})).filter(x=>x.name),vessels:cleanVes(c.vesselsList||a.vessels),code:m.code||'',action:m.actionTaken||(m.action&&m.action!=='—'?m.action:''),gear:m.gear,gearId:m.gearId,qty:m.qty,ground:m.ground,origin:m.origin,desc:m.desc||'',photos:phOf(c.photos&&c.photos.length?c.photos:(a.photos||a.ev)),scans:phOf(c.scans||a.scans),ll:m.ll||(m.lat!=null?[m.lat,m.lon]:null)});});
+ return out.sort((a,b)=>tkey(a.time)-tkey(b.time));};
+/* figure list for the images form and the PDF: patrol pictures first, then each check, then each incident, numbered in that order */
+const imageGroups=p=>{let n=0;const fig=(items,ref,what)=>items.map(x=>({...x,fig:'Fig. '+(++n),cap:ref+(what?' · '+what:'')+(x.at?' · '+x.at:'')}));
+ const g=[];const pp=imgOnly([...(p.photos||[]),...(p.scans||[])]);if(pp.length)g.push({title:'Patrol photographs',ref:p.id,items:fig(pp,p.id,'patrol')});
+ const recs=patrolRecords(p);
+ const mk=(r)=>{const it=imgOnly([...(r.photos||[]),...(r.scans||[])]);if(!it.length)return;g.push({title:(r.kind==='check'?'Fisher check ':'Incident ')+r.ref+(r.time?' · '+T12(r.time):''),ref:r.ref,rec:r,items:fig(it,r.ref,r.kind==='check'?'fisher check':'incident')});};
+ recs.filter(r=>r.kind==='check').forEach(mk);recs.filter(r=>r.kind==='incident').forEach(mk);
+ return g.map((x,i)=>({...x,title:String.fromCharCode(65+i)+'. '+x.title.replace(/^[A-Z]\. /,'')}));};
+/* route drawn as a small vector map, no tiles needed */
+const RouteSvg=({p,w=520,h=260})=>{const t=(p.track||[]).filter(x=>x&&x.length>1&&isFinite(x[0])&&isFinite(x[1]));if(t.length<2)return html`<p className="muted small">No GPS route was recorded for this patrol.</p>`;
+ const la=t.map(x=>x[0]),lo=t.map(x=>x[1]);const a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo);const k=Math.cos(((a0+a1)/2)*Math.PI/180);const sx=Math.max(1e-5,(o1-o0)*k),sy=Math.max(1e-5,a1-a0);const sc=Math.min((w-30)/sx,(h-30)/sy);const X=v=>15+((v-o0)*k)*sc+((w-30)-sx*sc)/2,Y=v=>h-15-(v-a0)*sc-((h-30)-sy*sc)/2;
+ const pts=t.map(x=>X(x[1]).toFixed(1)+','+Y(x[0]).toFixed(1)).join(' ');const recs=patrolRecords(p).filter(r=>r.ll&&r.ll.length>1);
+ return html`<svg className="routesvg" viewBox=${'0 0 '+w+' '+h} role="img" aria-label="Patrol route"><rect width=${w} height=${h} fill="#eef5f6" stroke="#c5d6d9"/><polyline points=${pts} fill="none" stroke="#0a6b7c" strokeWidth="2.2" strokeLinejoin="round"/><circle cx=${X(t[0][1])} cy=${Y(t[0][0])} r="5" fill="#2e9e5b"/><circle cx=${X(t[t.length-1][1])} cy=${Y(t[t.length-1][0])} r="5" fill="#c0392b"/>${recs.map((r,i)=>html`<g key=${i}><circle cx=${X(r.ll[1])} cy=${Y(r.ll[0])} r="4.5" fill=${r.kind==='incident'?'#d9822b':'#2a6fdb'}/></g>`)}<text x="8" y="14" fontSize="10" fill="#3a5359">N ↑ · green start · red end · blue fisher check · orange incident</text></svg>`;};
+const Thumbs2=({items})=>items.length?html`<div className="pr-thumbs">${items.map((x,i)=>html`<${FileLink} key=${i} f=${{url:x.url,name:x.name||'Photograph',mime:x.mime||'image/jpeg'}} className="pr-th"><img src=${x.url} alt=${'Photograph '+(i+1)}/></${FileLink}>`)}</div>`:null;
+const PatrolRecords=({p,pii:pii0,canOpen})=>{const app=useApp();const pii=pii0!=null?pii0:piiOk(app.role,app.settings);const recs=patrolRecords(fillForm(p));const [open,setOpen]=useState(null);
+ if(!recs.length)return html`<p className="muted">No fisher checks or incidents were recorded on this patrol.</p>`;
+ const nC=recs.filter(r=>r.kind==='check').length;
+ return html`<div className="precs"><p className="muted small">${nC} fisher check${nC===1?'':'s'} · ${recs.length-nC} incident${recs.length-nC===1?'':'s'}. A fisher check is a person or boat stopped and checked on the water. An incident is a report of something that happened. Both appear on Form 1A.</p>
+ ${recs.map(r=>{const imgs=imgOnly([...(r.photos||[]),...(r.scans||[])]);const isO=open===r.ref;return html`<div key=${r.kind+r.ref} className=${'prec '+r.kind}>
+  <div className="prec-h"><span className=${'srcchip '+r.kind}>${r.kind==='check'?'Fisher check':'Incident'}</span><b>${r.ref}</b><span className="muted">${r.time?T12(r.time):''}</span>${r.code&&html`<span className="prec-code">${r.code}. ${infName(r.code)}</span>`}</div>
+  <div className="prec-b">${r.people.length?r.people.map(x=>x.name+(x.role?' ('+x.role+')':'')).join(', '):'Persons not identified'}${r.vessels.length?html` · <span>${vesTxt(r.vessels)}</span>`:''}</div>
+  ${r.desc&&html`<div className="small">${r.desc}</div>`}
+  <${Thumbs2} items=${imgs}/>
+  <div className="btnrow"><${Btn} kind="small" onClick=${()=>setOpen(isO?null:r.ref)}>${isO?'Hide details':'Details'}</${Btn}>${r.kind==='incident'&&canOpen!==false&&app.openAt&&html`<${Btn} kind="small" onClick=${()=>app.openAt('incidents',r.ref)}>Open incident</${Btn}>`}</div>
+  ${isO&&html`<dl className="pp-dl small">${r.people.map((x,i)=>html`<div key=${i}><dt>Person ${i+1}</dt><dd>${x.name||'—'}${x.role?' · '+x.role:''}${x.id?' · ID '+(pii?x.id:mask(x.id)):''}${x.phone?' · '+(pii?x.phone:mask(x.phone)):''}</dd></div>`)}<div><dt>Gear</dt><dd>${!r.gear||r.gear==='None'?'—':r.gear+(r.gearId?' '+r.gearId:'')+(r.qty?' × '+r.qty:'')}</dd></div><div><dt>Fishing ground</dt><dd>${r.ground||'—'}</dd></div><div><dt>BMU origin</dt><dd>${r.origin||'—'}</dd></div><div><dt>Action taken</dt><dd>${r.action||'—'}</dd></div></dl>`}
+ </div>`;})}</div>`;};
+const FormImages=({p:p0})=>{const p=fillForm(p0);const g=imageGroups(p);const total=g.reduce((a,x)=>a+x.items.length,0);
+ return html`<div className="paper" data-doc="images"><${PapHead} form="Annex 4 · Images" title="Patrol photographic evidence" sub="Every picture is numbered and tied to the patrol, fisher check or incident it belongs to"/>
+ <div className="pp-grid"><div><label>Patrol reference no.</label><b>${p.id}</b></div><div><label>Patrol date</label><b>${p.date}</b></div><div><label>Patrol leader</label><b>${p.leader}</b></div><div><label>Pictures</label><b>${total}</b></div></div>
+ <h4>Patrol route</h4><${RouteSvg} p=${p}/>
+ ${total===0&&html`<p className="muted">No photographs were attached to this patrol, its fisher checks or its incidents.</p>`}
+ ${g.length>0&&html`<h4>Index of pictures</h4><table className="pp-t"><thead><tr><th>Group</th><th>Reference</th><th>Figures</th></tr></thead><tbody>${g.map((x,i)=>html`<tr key=${i}><td>${x.title}</td><td>${x.ref}</td><td>${x.items[0].fig}${x.items.length>1?' to '+x.items[x.items.length-1].fig:''}</td></tr>`)}</tbody></table>`}
+ ${g.map((x,i)=>html`<div key=${i} className="pp-figgrp"><h4>${x.title}</h4>${x.rec&&html`<p className="pp-ref small">${x.rec.people.map(q=>q.name+(q.role?' ('+q.role+')':'')).join(', ')||'Persons not identified'}${x.rec.code?' · '+x.rec.code+'. '+infName(x.rec.code):''}${x.rec.desc?' · '+x.rec.desc:''}</p>`}<div className="pp-figs">${x.items.map((f,k)=>html`<figure key=${k}><img src=${f.url} alt=${f.cap}/><figcaption><b>${f.fig}</b> ${f.cap}</figcaption></figure>`)}</div></div>`)}
+ <${PapFoot} p=${p}/></div>`;
+};
 /* ---- the forms of one patrol: tabs, print, export, follow-up fields ---- */
 const PatrolForms=({p,start='capture'})=>{
  const {role,settings,setPatrols,log,toast,can}=useApp();
@@ -190,8 +243,8 @@ const PatrolForms=({p,start='capture'})=>{
  const seiz=p.seiz||[];const s=seiz[Math.min(si,Math.max(0,seiz.length-1))];
  const rows=mcsRows(p);
  const setX=(c,k,v)=>setPatrols(x=>x.map(q=>q.id===p.id?{...q,mcsx:{...q.mcsx,[c]:{...((q.mcsx||{})[c]||{}),[k]:v}}}:q));
- const tabs=[['capture','Form 1A'],['report','Patrol report'],['seizure','Seizure ('+seiz.length+')'],['mcs','MCS outcome']];
- const doc=tab==='capture'?html`<${FormCapture} p=${p} pii=${pii}/>`:tab==='report'?html`<${FormReport} p=${p}/>`:tab==='mcs'?html`<${FormMCS} p=${p}/>`:s?html`<${FormSeizure} s=${s} p=${p} pii=${pii}/>`:html`<${Notice} tone="info" title="No seizure form needed">No items were seized on this patrol, so no Form DF/SZ was generated. POps creates one only when an item is seized.</${Notice}>`;
+ const nImg=imageGroups(fillForm(p)).reduce((a,x)=>a+x.items.length,0);const tabs=[['capture','Form 1A'],['report','Patrol report'],['seizure','Seizure ('+seiz.length+')'],['mcs','MCS outcome'],['images','Images ('+nImg+')']];
+ const doc=tab==='capture'?html`<${FormCapture} p=${p} pii=${pii}/>`:tab==='report'?html`<${FormReport} p=${p}/>`:tab==='mcs'?html`<${FormMCS} p=${p}/>`:tab==='images'?html`<${FormImages} p=${p}/>`:s?html`<${FormSeizure} s=${s} p=${p} pii=${pii}/>`:html`<${Notice} tone="info" title="No seizure form needed">No items were seized on this patrol, so no Form DF/SZ was generated. POps creates one only when an item is seized.</${Notice}>`;
  const [pvOpen,pvView]=usePrintPreview();
  const prt=()=>pvOpen(host.current&&host.current.querySelector('.paper'),(tabs.find(t=>t[0]===tab)||[0,'Form'])[1]+' · '+p.id,()=>log('Printed form: '+tab,'Patrols',p.id));
  return html`<div className="pforms">
@@ -205,6 +258,15 @@ const PatrolForms=({p,start='capture'})=>{
   <div className="pp-wrap" ref=${host}>${doc}</div>${pvView}</div>`;
 };
 
+/* signature for a report: shows the saved one, lets it be replaced, and lets an administrator ask the ranger to sign instead */
+const SignBlock=({value,onChange,signReq,onSignReq,canAsk,label,required})=>{
+ const [redo,setRedo]=useState(false);
+ return html`<div className="signblock"><b>${label||'Signature'}${required&&!value?html` <span className="req">required</span>`:''}</b>
+  ${value&&!redo?html`<div className="sig-have"><img className="pp-sig" src=${value} alt="Signature"/><button type="button" className="btn small" onClick=${()=>setRedo(true)}>Replace signature</button><button type="button" className="btn small" onClick=${()=>onChange(null)}>Remove</button></div>`
+  :html`<${SigPad} value=${value} onChange=${onChange} label="Sign here with a finger or pen"/>`}
+  ${canAsk&&!value&&html`<label className="chk"><input type="checkbox" checked=${!!signReq} onChange=${e=>onSignReq(e.target.checked)}/><span>Not signed yet. Ask the ranger to sign the next time they open this patrol.</span></label>`}
+ </div>`;
+};
 /* ---- signature pad (finger or pen) ---- */
 const SigPad=({value,onChange,label})=>{
  const cv=useRef(null);const dn=useRef(false);

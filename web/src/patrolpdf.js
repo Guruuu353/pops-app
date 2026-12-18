@@ -36,6 +36,16 @@ const makeDocPdf=({title,sub,blocks,foot})=>{
    b.rows.forEach((r,ri)=>{const wl=head.map((_,i)=>pdfWrap(r[i]==null||r[i]===''?'-':String(r[i]),cw[i]-2*pd,sz,false));const n=Math.max(1,...wl.map(l=>l.length));const rh=n*lh+2*pd;if(y-rh<BOT){newPage(false);hdr();}
     if(ri%2)rect(M,y-rh,AW,rh,'0.95 0.97 0.97');let x=M;wl.forEach((l,i)=>{l.forEach((t,j)=>txt(x+pd,y-pd-sz-j*lh+1,t,sz,b.bold&&b.bold.includes(i)));x+=cw[i];});y-=rh;line(M,y,M+AW);});
    if(b.foot){need(16);txt(M+pd,y-sz-3,pdfClean(b.foot),sz,true);y-=sz+8;}y-=6;return;}
+  if(b.t==='route'){const H=220;need(H+14);const x0=M,y0=y-H;rect(x0,y0,AW,H,'0.93 0.96 0.97');ops.push('0.75 0.8 0.82 RG 0.5 w '+x0+' '+y0.toFixed(1)+' '+AW+' '+H+' re S');
+   const pts=b.pts;const la=pts.map(q=>q[0]),lo=pts.map(q=>q[1]);const a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo);const kk=Math.cos((a0+a1)/2*Math.PI/180);const sx=Math.max(1e-6,(o1-o0)*kk),sy=Math.max(1e-6,a1-a0);const pad=22;const sc=Math.min((AW-2*pad)/sx,(H-2*pad-12)/sy);
+   const X=v=>x0+pad+((v-o0)*kk)*sc+((AW-2*pad)-sx*sc)/2,Y=v=>y0+pad+(v-a0)*sc+((H-2*pad-12)-sy*sc)/2;
+   ops.push('0.04 0.42 0.49 RG 1.6 w 1 J 1 j '+pts.map((q,i)=>X(q[1]).toFixed(1)+' '+Y(q[0]).toFixed(1)+(i?' l':' m')).join(' ')+' S');
+   const dot=(q,rgb,r)=>{ops.push(rgb+' rg '+(X(q[1])-r).toFixed(1)+' '+(Y(q[0])-r).toFixed(1)+' '+(2*r)+' '+(2*r)+' re f 0 0 0 rg');};
+   dot(pts[0],'0.18 0.62 0.36',4);dot(pts[pts.length-1],'0.75 0.22 0.17',4);(b.marks||[]).forEach(m=>{dot(m.ll,m.kind==='incident'?'0.85 0.51 0.17':'0.16 0.44 0.86',3);txt(X(m.ll[1])+5,Y(m.ll[0])+2,pdfClean(m.label||''),6.5,false);});
+   const kmW=sx*111.32,tgt=kmW*sc>0?kmW:0;const nice=[0.1,0.2,0.5,1,2,5,10,20,50].filter(v=>v<=kmW*0.6).pop()||0.1;const barW=nice/111.32*sc;
+   ops.push('0 0 0 RG 1 w '+(x0+8)+' '+(y0+8)+' m '+(x0+8+barW).toFixed(1)+' '+(y0+8)+' l S');txt(x0+8,y0+12,nice+' km',7,false);
+   txt(x0+AW-24,y0+H-12,'N ^',8,true);txt(x0+AW-250,y0+6,'Green start | red end | blue fisher check | orange incident',6.5,false);
+   y-=H+8;return;}
   if(b.t==='imgs'){const per=2,gw=(AW-12)/per;for(let i=0;i<b.items.length;i+=per){const row=b.items.slice(i,i+per);const hs=row.map(it=>{const k=Math.min(gw/it.img.w,230/it.img.h);return {w:it.img.w*k,h:it.img.h*k};});const rh=Math.max(...hs.map(h=>h.h))+30;need(rh);
     row.forEach((it,j)=>{const x=M+j*(gw+12);let id=imgObjs.indexOf(it.img);if(id<0){imgObjs.push(it.img);id=imgObjs.length-1;}const nm='Im'+id;if(!imgs.includes(nm))imgs.push(nm);ops.push('q '+hs[j].w.toFixed(1)+' 0 0 '+hs[j].h.toFixed(1)+' '+x.toFixed(1)+' '+(y-hs[j].h).toFixed(1)+' cm /'+nm+' Do Q');ops.push('0.75 0.8 0.82 RG 0.5 w '+x.toFixed(1)+' '+(y-hs[j].h).toFixed(1)+' '+hs[j].w.toFixed(1)+' '+hs[j].h.toFixed(1)+' re S');pdfWrap(it.cap||'',gw,7.5,false).slice(0,2).forEach((l,n)=>txt(x,y-hs[j].h-9-n*9,l,7.5,false));});
     y-=rh;}
@@ -58,41 +68,57 @@ const makeDocPdf=({title,sub,blocks,foot})=>{
 const dtLocal=iso=>{if(!iso)return '';const d=new Date(iso);if(isNaN(d))return String(iso);return localDT(iso);};
 /* everything about one patrol, in one document */
 const buildPatrolBlocks=async(p0,incidents,pii)=>{
- const p=withForm({...p0});const ev=(p.events||[]);const blocks=[];
+ if(incidents&&incidents.length)setFormInc(incidents);
+ const p=withForm({...p0});const recsAll=patrolRecords(p);const groups=imageGroups(p);const ev=(p.events||[]);const blocks=[];
  const dur=(()=>{const a=tmin(p.start),b=tmin(p.end);if(a==null||b==null||isNaN(a)||isNaN(b))return '';let d=b-a;if(d<0)d+=1440;return minsTxt(d/60);})();
  const where=p.inLmma===true?'Inside the Iweni LMMA':p.inLmma===false?'Outside the Iweni LMMA':'';
  blocks.push({t:'h',s:'1. Patrol summary'});
  blocks.push({t:'kv',rows:[['Patrol reference',p.id],['Status',p.status||''],['Patrol date',p.date],['Start / end time',T12(p.start)+' to '+(p.end&&p.end!=='—'?T12(p.end):'not ended')],['Patrol length',dur],['Objective',p.objective],['Patrol leader',p.leader],['Leader phone',pii?p.leaderPhone:mask(p.leaderPhone)],['Rangers',(p.rangers||[]).join(', ')],['BMU',p.bmuLine||bmuName(p.bmu)],['Mode',p.mode==='joint'?'Joint patrol'+((p.jointWith||[]).length?' with '+p.jointWith.map(bmuName).join(', '):''):'Single patrol'],['Area patrolled',(p.areas||[p.area]).filter(Boolean).join(', ')],['Location',where],['Distance',patrolKm(p)?fmtKm(patrolKm(p)):''],['Fuel used (litres)',p.fuel],['Source',p.source||(p.manual?'Manual entry':'Live patrol on phone')],['Entered by',p.enteredBy||''],['Last edited',dtLocal(p.edited)]]});
  {const incs0=(incidents||[]).filter(i=>i.patrol===p.id);if(nilOf(p)&&!incs0.length)blocks.push({t:'stamp',s:'Patrol completed. Nothing to report: no fisher checks, seizures, incidents or observations.'});}
+  {const tr=(p.track||[]).filter(q=>q&&q.length>1&&isFinite(q[0])&&isFinite(q[1]));blocks.push({t:'h',s:'2. Patrol route'});
+  if(tr.length>1){blocks.push({t:'route',pts:tr.map(q=>[+q[0],+q[1]]),marks:recsAll.filter(r=>r.ll&&r.ll.length>1&&isFinite(r.ll[0])).map(r=>({ll:[+r.ll[0],+r.ll[1]],kind:r.kind,label:r.ref}))});blocks.push({t:'note',s:'Drawn from the GPS track recorded on the patrol ('+tr.length+' points, '+(patrolKm(p)?fmtKm(patrolKm(p)):'distance not recorded')+'). Fisher checks and incidents with a GPS point are marked with their reference.'});}
+  else blocks.push({t:'p',s:'No GPS route was recorded for this patrol.'});}
  if(p.boat||(p.boatLegs&&p.boatLegs.length)){
-  blocks.push({t:'h',s:'2. Boat and trip'});
+  blocks.push({t:'h',s:'3. Boat and trip'});
   blocks.push({t:'kv',rows:[['Boat',p.boat||(p.vessel||{}).name],['Boat type and engine',[(p.vessel||{}).type,(p.vessel||{}).hp].filter(Boolean).join(', ')],['Coxswain',p.cox]]});
   const ls=cleanLegs(p.boatLegs);
   blocks.push({t:'table',head:['Leg','From','To','Left','Reached','Boat run'],w:[1.1,2,2,1.2,1.2,1.2],empty:'No trip legs recorded for this patrol.',rows:ls.map((l,i)=>[legLabel(i,ls.length)||'Trip',l.from,l.to,T12(l.dep),T12(l.arr),legRun(l)>0?minsTxt(legRun(l)):'']),foot:ls.length?'Total boat run '+minsTxt(legsHrs(ls))+' - '+(p.boatVerified?'verified by '+p.boatVerified.by+' on '+dtLocal(p.boatVerified.at):'not yet verified by the coxswain'):''});
  }
- blocks.push({t:'h',s:'3. Participants'});
+ blocks.push({t:'h',s:'4. Participants'});
  blocks.push({t:'table',head:['Institution','People'],w:[5,1],rows:AGENCIES.filter(a=>(p.parts||{})[a[0]]).map(a=>[a[1],p.parts[a[0]]]),empty:'No participants recorded.'});
  const enc=p.enc||[];
- blocks.push({t:'h',s:'4. Fisher checks and infringements ('+enc.length+')'});
- blocks.push({t:'table',head:['No','Time','Fisher','ID','Vessel caught','Gear','Ground','Infringement','Action'],w:[.5,.9,1.6,1,1.8,1.4,1.3,1.8,1.6],empty:'No fisher checks recorded.',rows:enc.map((e,i)=>[e.n||i+1,T12(e.time),e.name,pii?e.id:mask(e.id),vesTxt(e.vessels)||e.vessel,[e.gear,e.qty?'x'+e.qty:''].filter(Boolean).join(' '),e.ground,e.code?infName(e.code):'None',e.action])});
+ blocks.push({t:'h',s:'5. Fisher checks and infringements - Form 1A rows ('+enc.length+')'});
+ blocks.push({t:'note',s:'Source: FC = fisher check made on the water. INC = person or vessel taken from an incident report (incident reference shown).'});
+ blocks.push({t:'table',head:['No','Source','Time','Fisher (role)','ID','Vessel caught','Gear','Ground','Infringement','Action'],w:[.45,1,.8,1.6,.95,1.6,1.3,1.1,1.6,1.4],empty:'No fisher checks recorded.',rows:enc.map((e,i)=>[e.n||i+1,e.incId?'INC '+e.incId:'FC',T12(e.time),(e.name||'')+(e.role?' ('+e.role+')':''),pii?e.id:mask(e.id),vesTxt(e.vessels)||e.vessel,[e.gear&&e.gear!=='None'?e.gear:'',e.gearId,e.qty?'x'+e.qty:''].filter(Boolean).join(' '),e.ground,e.code?infName(e.code):'None',e.action])});
  const sz=p.seiz||[];
- blocks.push({t:'h',s:'5. Items seized ('+sz.length+')'});
+ blocks.push({t:'h',s:'6. Items seized ('+sz.length+')'});
  blocks.push({t:'table',head:['Form no','Suspect','Items','Place','Date and time'],w:[1.2,1.8,3,1.8,1.6],empty:'Nothing seized on this patrol.',rows:sz.map(z=>[z.no,z.name||z.suspect||'',(z.items||[]).map(x=>typeof x==='string'?x:[x.name||x.item,x.qty].filter(Boolean).join(' x')).join('; ')||z.item||'',z.place||z.ground||'',[z.date,T12(z.time)].filter(Boolean).join(' ')])});
  const incs=(incidents||[]).filter(i=>i.patrol===p.id);
- blocks.push({t:'h',s:'6. Incidents reported on this patrol ('+incs.length+')'});
- blocks.push({t:'table',head:['Reference','Time','Category','Description','Action taken'],w:[1.3,.9,1.4,3.2,1.8],empty:'No incidents reported.',rows:incs.map(i=>[i.id,T12(i.time),i.cat,i.desc,i.action])});
- blocks.push({t:'h',s:'7. Observations, challenges and action'});
+ blocks.push({t:'h',s:'7. Incidents reported on this patrol ('+incs.length+')'});
+ blocks.push({t:'table',head:['Reference','Time','Category','Persons (role)','Description','Action taken'],w:[1.2,.8,1.2,1.8,2.8,1.6],empty:'No incidents reported.',rows:incs.map(i=>[i.id,T12(i.time),i.cat,((i.personsList||[]).map(x=>x.name+(x.role?' ('+x.role+')':'')).join(', '))||'Not identified',i.desc,i.actionTaken||i.action])});
+ /* every check and incident in full, with its own pictures */
+ blocks.push({t:'h',s:'8. Fisher checks and incidents in detail ('+recsAll.length+')'});
+ if(!recsAll.length)blocks.push({t:'p',s:'No fisher checks or incidents recorded.'});
+ for(const r of recsAll){
+  blocks.push({t:'kv',rows:[[r.kind==='check'?'Fisher check':'Incident',r.ref+(r.time?' at '+T12(r.time):'')],['Infringement',r.code?r.code+'. '+infName(r.code):'None'],['Persons',r.people.map(x=>[x.name,x.role?'('+x.role+')':'',x.id?'ID '+(pii?x.id:mask(x.id)):'',x.phone?(pii?x.phone:mask(x.phone)):''].filter(Boolean).join(' ')).join('; ')||'Not identified'],['Vessel',vesTxt(r.vessels)],['Gear',!r.gear||r.gear==='None'?'':[r.gear,r.gearId,r.qty?'x'+r.qty:''].filter(Boolean).join(' ')],['Ground / BMU origin',[r.ground,r.origin].filter(Boolean).join(' / ')],['Action taken',r.action],['Details',r.desc]]});
+  const g=groups.find(x=>x.ref===r.ref&&x.rec&&x.rec.kind===r.kind);
+  if(g){const pics=[];for(const f of g.items){const im=await toJpegBin(f.url);if(im)pics.push({img:im,cap:f.fig+'  '+f.cap});}if(pics.length)blocks.push({t:'imgs',items:pics});}
+  blocks.push({t:'gap',n:4});
+ }
+ blocks.push({t:'h',s:'9. Observations, challenges and action'});
  blocks.push({t:'kv',cols:1,rows:[['Observations',p.observations],['Challenges',[...Object.keys(CHAL||{}).filter(k=>p.chal&&p.chal[k]).map(k=>CHAL[k][0]),p.chal&&p.chal.otherText].filter(Boolean).join('; ')||p.challenges],['Action taken',p.action&&p.action!=='—'?p.action:'']]});
- if(ev.length){blocks.push({t:'h',s:'8. Timeline ('+ev.length+' events, local time)'});
+ if(ev.length){blocks.push({t:'h',s:'10. Timeline ('+ev.length+' events, local time)'});
   blocks.push({t:'table',head:['Time','Event','Note'],w:[1.2,2.2,5],rows:ev.filter(e=>e&&e.k).map(e=>[e.t?hmOf(e.t):'',EVL[e.k]||e.k,e.n||'']),empty:''});}
  const items=evAll(p.photos,p.scans);const pics=[];const docsL=[];
- for(const it of items){if(it.mime==='application/pdf'||!/^data:|^blob:|^https?:/.test(it.url||'')){docsL.push(it);continue;}const im=await toJpegBin(it.url);if(im)pics.push({img:im,cap:(it.name||'Photograph')+(it.at?' - '+dtLocal(it.at):'')});else docsL.push(it);}
- blocks.push({t:'h',s:'9. Evidence ('+items.length+')'});
- if(pics.length)blocks.push({t:'imgs',items:pics});
+ const pg=groups.find(x=>!x.rec);const figOf=new Map();if(pg)pg.items.forEach(f=>figOf.set(f.url,f));
+ for(const it of items){if(it.mime==='application/pdf'||!/^data:|^blob:|^https?:/.test(it.url||'')){docsL.push(it);continue;}const im=await toJpegBin(it.url);const f=figOf.get(it.url);if(im)pics.push({img:im,cap:(f?f.fig+'  ':'')+(it.name||'Photograph')+(it.at?' - '+dtLocal(it.at):'')});else docsL.push(it);}
+ blocks.push({t:'h',s:'11. Evidence and picture index ('+groups.reduce((a,x)=>a+x.items.length,0)+' pictures)'});
+ if(groups.length)blocks.push({t:'table',head:['Group','Reference','Figures'],w:[4,1.6,1.8],rows:groups.map(x=>[x.title,x.ref,x.items[0].fig+(x.items.length>1?' to '+x.items[x.items.length-1].fig:'')]),empty:''});
+ if(pics.length){blocks.push({t:'p',s:'Patrol photographs'});blocks.push({t:'imgs',items:pics});}
  if(docsL.length)blocks.push({t:'p',s:'Other files attached: '+docsL.map(x=>x.name).join(', ')});
- if(!items.length)blocks.push({t:'p',s:'No photographs or documents attached.'});
- blocks.push({t:'h',s:'10. Sign-off'});
- blocks.push({t:'kv',rows:[['Prepared by',(p.prep&&p.prep.name)||p.leader||''],['Designation',(p.prep&&p.prep.desig)||''],['Review',p.review&&p.review!=='—'?p.review:''],['Boat trip verified',p.boatVerified?p.boatVerified.by+', '+dtLocal(p.boatVerified.at):(p.boat?'Not yet':'')]]});
+ if(!items.length&&!groups.length)blocks.push({t:'p',s:'No photographs or documents attached.'});
+ blocks.push({t:'h',s:'12. Sign-off'});
+ blocks.push({t:'kv',rows:[['Prepared by',(p.prep&&p.prep.name)||p.leader||''],['Designation',(p.prep&&p.prep.desig)||''],['Signed',(p.prep&&p.prep.sign)?'Yes, signature on file':'Not signed'],['Review',p.review&&p.review!=='—'?p.review:''],['Boat trip verified',p.boatVerified?p.boatVerified.by+', '+dtLocal(p.boatVerified.at):(p.boat?'Not yet':'')]]});
  return blocks;
 };
 const patrolPdfBlob=async(p,incidents,pii)=>{const blocks=await buildPatrolBlocks(p,incidents,pii);return makeDocPdf({title:'Patrol report '+p.id,sub:[p.date,(p.leader?'Leader: '+p.leader:''),'Patte Conservation - Iweni LMMA'].filter(Boolean).join('  |  '),blocks});};

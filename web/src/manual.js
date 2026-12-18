@@ -24,14 +24,15 @@ const GpsInput=({id,value,onChange,optional=true})=>{
 };
 
 /* ---- one fisher check (one row of Form 1A); a seized item fills the Seizure Form ---- */
-const blankFish=()=>({time:'',name:'',id:'',phone:'',gear:'Hand line',gearId:'',qty:'',ground:'',origin:'Pate',code:'',action:ACTIONS[0],details:'',seized:false,items:[blankItem()],ll:null});
-const blankMInc=()=>({cat:INC_CATS[0],time:'',desc:'',unknown:false,vessels:[],persons:[{name:'',id:'',phone:''}],code:'',ll:null,ev:[]});
+const blankFish=()=>({time:'',name:'',role:'',ev:[],id:'',phone:'',gear:'Hand line',gearId:'',qty:'',ground:'',origin:'Pate',code:'',action:ACTIONS[0],details:'',seized:false,items:[blankItem()],ll:null});
+const blankMInc=()=>({cat:INC_CATS[0],time:'',desc:'',unknown:false,vessels:[],persons:[{name:'',role:'',id:'',phone:''}],code:'',ll:null,ev:[],gear:'None',gearId:'',qty:'',ground:'',origin:'',actionTaken:''});
 const FisherRow=({e,i,set,del,pre})=>{
  const u=(k,v)=>set(i,{[k]:v});
  const seized=v=>set(i,{seized:v,items:v&&!(e.items[0]&&e.items[0].name)?[{name:(e.gear&&e.gear!=='None'?e.gear+' '+e.gearId:'').trim(),unit:'Piece',qty:e.qty||'1',value:''},...e.items.slice(1)]:e.items});
  const setIt=(k,key,v)=>set(i,{items:e.items.map((x,j)=>j===k?{...x,[key]:v}:x)});
  return html`<fieldset className="encrow"><legend>Fisher check ${i+1}</legend><div className="form">
   <${Field} label="Fisher's name" id=${pre+'n'+i}><${Inp} id=${pre+'n'+i} value=${e.name} onChange=${v=>u('name',v)}/></${Field}>
+  <${Field} label="Role on the boat" id=${pre+'ro'+i}><${Sel} id=${pre+'ro'+i} value=${e.role||''} onChange=${v=>u('role',v)} opts=${ROLE_OPTS}/></${Field}>
   <${Field} label="ID number" id=${pre+'i'+i}><${Inp} id=${pre+'i'+i} value=${e.id} onChange=${v=>u('id',v)}/></${Field}>
   <${Field} label="Phone" id=${pre+'p'+i}><${Inp} id=${pre+'p'+i} type="tel" value=${e.phone} onChange=${v=>u('phone',v)}/></${Field}>
   <${Field} label="Time" id=${pre+'t'+i}><${Inp} id=${pre+'t'+i} type="time" value=${e.time} onChange=${v=>u('time',v)}/></${Field}>
@@ -44,6 +45,7 @@ const FisherRow=({e,i,set,del,pre})=>{
   <${Field} label="Seized" id=${pre+'s'+i} wide=${true}><label className="chk"><input type="checkbox" checked=${!!e.seized} onChange=${x=>seized(x.target.checked)}/> <span>Gear seized or confiscated (fills the Seizure Form)</span></label></${Field}>
   ${e.seized&&html`<div className="wide seizebox"><p className="small muted">Name each item seized. The Seizure Form (officer, station, place, time) fills itself.</p>${e.items.map((it,k)=>html`<div key=${k} className="seize-r"><input aria-label=${'Item '+(k+1)+' name'} placeholder="Item" value=${it.name} onChange=${x=>setIt(k,'name',x.target.value)}/><${Sel} id=${pre+'u'+i+'-'+k} value=${it.unit} onChange=${v=>setIt(k,'unit',v)} opts=${UNITS}/><input aria-label="Quantity" placeholder="Qty" type="number" value=${it.qty} onChange=${x=>setIt(k,'qty',x.target.value)}/><input aria-label="Value" placeholder="Value" type="number" value=${it.value} onChange=${x=>setIt(k,'value',x.target.value)}/></div>`)}${e.items.length<7&&html`<button type="button" className="btn small" onClick=${()=>u('items',[...e.items,blankItem()])}>Add an item</button>`}</div>`}
   <${Field} label="Where (optional GPS for this check)" id=${pre+'l'+i} wide=${true}><${GpsInput} id=${pre+'l'+i} value=${e.ll} onChange=${v=>u('ll',v)}/></${Field}>
+  <${Field} label="Pictures of this check" id=${pre+'ev'+i} wide=${true}><${EvidenceBox} id=${pre+'ev'+i} photos=${e.ev||[]} scans=${[]} canEdit=${true} onChange=${v=>u('ev',v.photos)}/></${Field}>
   </div><button type="button" className="btn small" onClick=${()=>del(i)}>Remove this check</button></fieldset>`;
 };
 const IncRow=({c,i,set,del,pre})=>{
@@ -55,8 +57,13 @@ const IncRow=({c,i,set,del,pre})=>{
   <${Field} label="What happened" id=${pre+'d'+i} wide=${true}><textarea id=${pre+'d'+i} rows="3" value=${c.desc} onChange=${e=>u('desc',e.target.value)}/></${Field}>
   <${VesselRows} list=${c.vessels||[]} onChange=${v=>u('vessels',v)} pre=${pre+'v'+i+'-'}/>
   <${Field} label="Persons not identified" id=${pre+'u'+i} wide=${true}><${Toggle} id=${pre+'u'+i} on=${c.unknown} onChange=${v=>u('unknown',v)} label="Persons not identified"/></${Field}>
-  ${!c.unknown&&c.persons.map((p,k)=>html`<${Field} key=${k} label=${'Person '+(k+1)} id=${pre+'pn'+i+'-'+k} wide=${true}><div className="three"><input id=${pre+'pn'+i+'-'+k} aria-label=${'Person '+(k+1)+' name'} placeholder="Name" value=${p.name} onChange=${e=>sp(k,'name',e.target.value)}/><input aria-label=${'Person '+(k+1)+' ID'} placeholder="ID number" value=${p.id} onChange=${e=>sp(k,'id',e.target.value)}/><input aria-label=${'Person '+(k+1)+' phone'} placeholder="Phone" value=${p.phone} onChange=${e=>sp(k,'phone',e.target.value)}/></div></${Field}>`)}
-  ${!c.unknown&&html`<div className="wide"><button type="button" className="btn small" onClick=${()=>u('persons',[...c.persons,{name:'',id:'',phone:''}])}>Add another person</button></div>`}
+  ${!c.unknown&&c.persons.map((p,k)=>html`<${Field} key=${k} label=${'Person '+(k+1)} id=${pre+'pn'+i+'-'+k} wide=${true}><div className="three four"><input id=${pre+'pn'+i+'-'+k} aria-label=${'Person '+(k+1)+' name'} placeholder="Name" value=${p.name} onChange=${e=>sp(k,'name',e.target.value)}/><input aria-label=${'Person '+(k+1)+' ID'} placeholder="ID number" value=${p.id} onChange=${e=>sp(k,'id',e.target.value)}/><input aria-label=${'Person '+(k+1)+' phone'} placeholder="Phone" value=${p.phone} onChange=${e=>sp(k,'phone',e.target.value)}/><${Sel} id=${pre+'pr'+i+'-'+k} value=${p.role||''} onChange=${v=>sp(k,'role',v)} opts=${ROLE_OPTS}/></div></${Field}>`)}
+  ${!c.unknown&&html`<div className="wide"><button type="button" className="btn small" onClick=${()=>u('persons',[...c.persons,{name:'',role:'',id:'',phone:''}])}>Add another person</button></div>`}
+  <${Field} label="Gear type" id=${pre+'g'+i}><${Sel} id=${pre+'g'+i} value=${c.gear||'None'} onChange=${v=>u('gear',v)} opts=${GEARS}/></${Field}>
+  <${Field} label="Gear ID or quantity" id=${pre+'gq'+i}><div className="two"><input aria-label="Gear ID" placeholder="Gear ID" value=${c.gearId||''} onChange=${x=>u('gearId',x.target.value)}/><input aria-label="Gear quantity" placeholder="Qty" value=${c.qty||''} onChange=${x=>u('qty',x.target.value)}/></div></${Field}>
+  <${Field} label="Fishing ground" id=${pre+'gr'+i}><${Inp} id=${pre+'gr'+i} value=${c.ground||''} onChange=${v=>u('ground',v)} placeholder="Leave empty to use the patrol area"/></${Field}>
+  <${Field} label="BMU origin" id=${pre+'or'+i}><${Inp} id=${pre+'or'+i} value=${c.origin||''} onChange=${v=>u('origin',v)}/></${Field}>
+  <${Field} label="Action taken" id=${pre+'at'+i} wide=${true}><${Sel} id=${pre+'at'+i} value=${c.actionTaken||''} onChange=${v=>u('actionTaken',v)} opts=${[['','Not recorded'],...ACTIONS]}/></${Field}>
   <${Field} label="Where (optional GPS)" id=${pre+'l'+i} wide=${true}><${GpsInput} id=${pre+'l'+i} value=${c.ll} onChange=${v=>u('ll',v)}/></${Field}>
   <${Field} label="Evidence for this incident" id=${pre+'e'+i} wide=${true}><${EvidenceBox} id=${pre+'e'+i} photos=${c.ev} scans=${[]} canEdit=${true} onChange=${v=>u('ev',v.photos)}/></${Field}>
   </div><button type="button" className="btn small" onClick=${()=>del(i)}>Remove this incident</button></fieldset>`;
@@ -66,7 +73,7 @@ const IncRow=({c,i,set,del,pre})=>{
 const ManualPatrol=({who='admin',onClose,edit})=>{
  const {role,account,setPatrols,setIncidents,log,toast,settings}=useApp();
  const me=account?account.name:'';const admin=role==='admin';const rg=LOOK.rangers||[];const pre=who==='ranger'?'mr-':'ma-';
- const [f,setF]=useState(()=>edit&&edit.draftForm?{...edit.draftForm,ev:((edit.photos&&edit.photos.length)?edit.photos:(edit.draftForm.ev||[])).map(x=>({...x}))}:({date:isoToday(),start:'',end:'',objective:'Surveillance',bmu:(account&&account.bmu)||'pate',leader:who==='ranger'?me:'',leaderPhone:who==='ranger'&&account?account.phone||'':'',phoneAuto:true,crew:[],crewOther:'',cox:'',boat:'',boatLegs:[],areas:['Iweni LMMA','',''],ll:null,inLmma:true,km:'',fuel:'',joint:false,jointWith:[],bmuOther:'',parts:{},bmuCount:'',chal:{},chalText:'',obs:'',action:'',prepName:who==='ranger'?me:'',prepDesig:'Marine Ranger',enc:[],incs:[],ev:[]}));
+ const [f,setF]=useState(()=>edit&&edit.draftForm?{...edit.draftForm,ev:((edit.photos&&edit.photos.length)?edit.photos:(edit.draftForm.ev||[])).map(x=>({...x}))}:({date:isoToday(),start:'',end:'',objective:'Surveillance',bmu:(account&&account.bmu)||'pate',leader:who==='ranger'?me:'',leaderPhone:who==='ranger'&&account?account.phone||'':'',phoneAuto:true,crew:[],crewOther:'',cox:'',boat:'',boatLegs:[],areas:['Iweni LMMA','',''],ll:null,inLmma:true,km:'',fuel:'',joint:false,jointWith:[],bmuOther:'',parts:{},bmuCount:'',chal:{},chalText:'',obs:'',action:'',prepName:who==='ranger'?me:'',prepDesig:'Marine Ranger',sign:(edit&&edit.prep&&edit.prep.sign)||null,signReq:!!(edit&&edit.signReq),enc:[],incs:[],ev:[]}));
  const [busy,setBusy]=useState(false);
  const u=(k,v)=>setF(o=>({...o,[k]:v}));
  const setLeader=v=>setF(o=>{const st=staffOf(v);const known=!!(st&&st.phone);return {...o,leader:v,leaderPhone:known?st.phone:(o.phoneAuto?'':o.leaderPhone),phoneAuto:known?true:o.phoneAuto,prepName:o.prepName&&o.prepName!==o.leader?o.prepName:v};});
@@ -78,6 +85,7 @@ const ManualPatrol=({who='admin',onClose,edit})=>{
  const crewPool=rg.filter(r=>r.name!==f.leader);
  const autoCount=Math.max(1,new Set([f.leader.trim(),...f.crew,...cleanNames(f.crewOther),...(who==='ranger'&&me?[me]:[])].filter(Boolean)).size+(f.cox&&!f.crew.includes(f.cox)&&f.cox!==f.leader?1:0));
  const submit=(asDraft)=>{
+  if(!asDraft&&who==='ranger'&&!f.sign){toast('Sign the report before you submit it. The signature box is at the bottom of the form.');return;}
   const miss=[];if(!f.date)miss.push('the date');if(!f.leader.trim())miss.push('the patrol leader');if(!f.start)miss.push('the time out');
   if(!asDraft&&miss.length){toast('Fill in '+miss.join(', ')+'.');return;}
   if(!asDraft&&f.date>isoToday()){toast('The patrol date is in the future. Check the date.');return;}
@@ -99,25 +107,25 @@ const ManualPatrol=({who='admin',onClose,edit})=>{
    const enc=[],seiz=[],events=[{t:when(f.start),k:'start',n:'Left at '+ampm(f.start)+(area?' for '+area:''),ll:ll?[ll.lat,ll.lon]:null}];
    f.enc.filter(r=>r.name.trim()||r.code||r.details.trim()||r.id.trim()).forEach(r=>{
     const n=enc.length+1;const rl=r.ll?[r.ll.lat,r.ll.lon]:(ll?[ll.lat,ll.lon]:null);
-    const rec={n,time:r.time||'',name:r.name.trim(),id:r.id.trim(),phone:r.phone.trim(),gear:r.gear||'None',gearId:r.gearId||'',qty:r.qty||'',ground:r.ground.trim()||area,origin:r.origin.trim()||'Pate',code:r.code||'',action:r.action||'',details:r.details.trim(),seized:!!r.seized,ll:rl};
+    const rec={n,time:r.time||'',name:r.name.trim(),role:r.role||'',ev:(r.ev||[]).map(x=>({...x})),id:r.id.trim(),phone:r.phone.trim(),gear:r.gear||'None',gearId:r.gearId||'',qty:r.qty||'',ground:r.ground.trim()||area,origin:r.origin.trim()||'Pate',code:r.code||'',action:r.action||'',details:r.details.trim(),seized:!!r.seized,ll:rl};
     enc.push(rec);events.push({t:when(r.time),k:rec.seized?'seizure':'check',n:rec.name||'Fisher check',ll:rl});
     if(rec.seized){let items=(r.items||[]).filter(x=>x.name.trim());if(!items.length)items=[{name:(rec.gear&&rec.gear!=='None'?rec.gear+' '+rec.gearId:'Item seized').trim(),unit:'Piece',qty:rec.qty||'1',value:''}];seiz.push({...mkSeizure(rec,items,pBase,1),no:'SZ-'+id.slice(-4)+'-'+n});}
    });
    const incList=[],incRecs=[];
    f.incs.filter(c=>c.desc.trim()||c.persons.some(p=>p.name.trim())||cleanVes(c.vessels).length).forEach((c,ci)=>{
-    const iid=(edit&&edit.incList&&edit.incList[ci]&&edit.incList[ci].id)||newId('INC');const cl=c.ll||ll;const xy=cl?proj(cl.lat,cl.lon):[null,null];const pl=c.unknown?[]:c.persons.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),id:(p.id||'').trim(),phone:(p.phone||'').trim()}));
+    const iid=(edit&&edit.incList&&edit.incList[ci]&&edit.incList[ci].id)||newId('INC');const cl=c.ll||ll;const xy=cl?proj(cl.lat,cl.lon):[null,null];const pl=c.unknown?[]:c.persons.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),role:p.role||'',id:(p.id||'').trim(),phone:(p.phone||'').trim()}));
     const ev=(c.ev||[]).map(x=>({...x}));const t=c.time||f.start;
-    const vs=cleanVes(c.vessels);incList.push({id:iid,cat:c.cat,desc:c.desc.trim()||'No description',date:label,iso:f.date,time:t,persons:pl,vessels:vs,unknown:!pl.length,code:c.code||'',ll:cl?[cl.lat,cl.lon]:null,photos:ev});
-    incRecs.push({id:iid,iso:f.date,date:label,time:t,cat:c.cat,ranger:who==='ranger'?me:leader,patrol:id,desc:c.desc.trim()||'No description',personsList:pl,vesselsList:vs,personsUnknown:!pl.length,persons:pl.length?pl.map(x=>x.name).join(', '):'Not identified',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',ref:'None',stage:0,x:xy[0],y:xy[1],lat:cl?cl.lat:null,lon:cl?cl.lon:null,loc:'sensitive',photos:ev});
+    const vs=cleanVes(c.vessels);incList.push({id:iid,cat:c.cat,desc:c.desc.trim()||'No description',date:label,iso:f.date,time:t,persons:pl,vessels:vs,unknown:!pl.length,code:c.code||'',gear:c.gear||'None',gearId:c.gearId||'',qty:c.qty||'',ground:(c.ground||'').trim(),origin:(c.origin||'').trim(),actionTaken:c.actionTaken||'',ll:cl?[cl.lat,cl.lon]:null,photos:ev});
+    incRecs.push({id:iid,iso:f.date,date:label,time:t,cat:c.cat,ranger:who==='ranger'?me:leader,patrol:id,desc:c.desc.trim()||'No description',personsList:pl,vesselsList:vs,personsUnknown:!pl.length,persons:pl.length?pl.map(x=>x.name).join(', '):'Not identified',code:c.code||'',gear:c.gear||'None',gearId:c.gearId||'',qty:c.qty||'',ground:(c.ground||'').trim(),origin:(c.origin||'').trim(),actionTaken:c.actionTaken||'',action:c.actionTaken||(admin?'Recorded by office':'Reported on the manual patrol form'),ref:'None',stage:0,x:xy[0],y:xy[1],lat:cl?cl.lat:null,lon:cl?cl.lon:null,loc:'sensitive',photos:ev});
     events.push({t:when(t),k:'incident',n:c.cat,ll:cl?[cl.lat,cl.lon]:null});
    });
    /* people named on an incident also go on Form 1A, so the forms are complete however the ranger entered them */
-   incList.forEach(c=>{const ps=c.persons.length?c.persons:[{name:'Not identified',id:'',phone:''}];ps.forEach(x=>{
+   incList.forEach(c=>{const ps=c.persons.length?c.persons:[{name:'Not identified',role:'',id:'',phone:''}];ps.forEach(x=>{
     if(c.persons.length&&!cleanVes(c.vessels).length&&enc.some(e=>e.name.trim().toLowerCase()===x.name.toLowerCase()&&(!x.id||!e.id||e.id===x.id)))return;
-    enc.push({n:enc.length+1,incId:c.id,vessels:cleanVes(c.vessels),vessel:vesTxt(c.vessels),time:c.time||'',name:x.name,id:x.id||'',phone:x.phone||'',gear:'None',gearId:'',qty:'',ground:area,origin:'',code:c.code||'',action:admin?'Recorded by office':'Reported on the manual patrol form',details:c.desc,seized:false,ll:c.ll});});});
+    enc.push({n:enc.length+1,incId:c.id,vessels:cleanVes(c.vessels),vessel:vesTxt(c.vessels),time:c.time||'',name:x.name,role:x.role||'',id:x.id||'',phone:x.phone||'',gear:c.gear||'None',gearId:c.gearId||'',qty:c.qty||'',ground:c.ground||area,origin:c.origin||'',code:c.code||'',action:c.actionTaken||(admin?'Recorded by office':'Reported on the manual patrol form'),details:c.desc,seized:false,ll:c.ll});});});
    if(f.end)events.push({t:when(f.end),k:'stop',n:'Back at '+ampm(f.end),ll:null});
    events.push({t:new Date().toISOString(),k:'manual',n:'Entered by '+(me||'the office')+' from the patrol form',ll:null});
-   const p={id,iso:f.date,date:label,start:f.start,end:f.end||'—',objective:f.objective,leader,leaderPhone:f.leaderPhone.trim(),rangers,cox:f.cox,boat:f.boat,boatExt:isOtherBoat(f),boatId:isOtherBoat(f)?(f.boatId||''):'',boatLegs:cleanLegs(f.boatLegs),bmu:f.bmu,mode:f.joint?'joint':'single',jointWith:f.joint?f.jointWith.filter(x=>x!==f.bmu):[],bmuOther:f.joint?cleanNames(f.bmuOther):[],agencies,partnersOther:[],parts,area,areas,inLmma:inL,manualLL:ll?[ll.lat,ll.lon]:null,km:+f.km||0,fuel:f.fuel===''?'':+f.fuel,status:'Completed',review:admin?'Reviewed':'Pending review',manual:true,source:'Manual entry',enteredBy:(edit&&edit.enteredBy)||me,draftForm:f,enteredAt:new Date().toISOString(),obs:0,inc:incRecs.length,enc,seiz,obsList:[],incList,photos:f.ev.map(x=>({...x})),scans:(edit&&edit.scans)||[],equip:[],track:[],events,observations:f.obs.trim(),action:f.action.trim()||'—',chal:{...f.chal,otherText:f.chalText},attach:{capture:true,seizure:seiz.length>0,mcs:enc.some(e=>e.code),other:f.ev.length>0},prep:{name:f.prepName.trim()||leader,desig:f.prepDesig||'Marine Ranger',date:label},mcsx:{},secs:0};
+   const p={id,iso:f.date,date:label,start:f.start,end:f.end||'—',objective:f.objective,leader,leaderPhone:f.leaderPhone.trim(),rangers,cox:f.cox,boat:f.boat,boatExt:isOtherBoat(f),boatId:isOtherBoat(f)?(f.boatId||''):'',boatLegs:cleanLegs(f.boatLegs),bmu:f.bmu,mode:f.joint?'joint':'single',jointWith:f.joint?f.jointWith.filter(x=>x!==f.bmu):[],bmuOther:f.joint?cleanNames(f.bmuOther):[],agencies,partnersOther:[],parts,area,areas,inLmma:inL,manualLL:ll?[ll.lat,ll.lon]:null,km:+f.km||0,fuel:f.fuel===''?'':+f.fuel,status:'Completed',review:admin?'Reviewed':'Pending review',manual:true,source:'Manual entry',enteredBy:(edit&&edit.enteredBy)||me,draftForm:f,enteredAt:new Date().toISOString(),obs:0,inc:incRecs.length,enc,seiz,obsList:[],incList,photos:f.ev.map(x=>({...x})),scans:(edit&&edit.scans)||[],equip:[],track:[],events,observations:f.obs.trim(),action:f.action.trim()||'—',chal:{...f.chal,otherText:f.chalText},attach:{capture:true,seizure:seiz.length>0,mcs:enc.some(e=>e.code),other:f.ev.length>0},prep:{name:f.prepName.trim()||leader,desig:f.prepDesig||'Marine Ranger',date:label,sign:f.sign||null},signReq:!f.sign&&!!f.signReq,mcsx:{},secs:0};
    setPatrols(x=>x.some(q=>q.id===id)?x.map(q=>q.id===id?p:q):[p,...x]);if(edit||incRecs.length)setIncidents(x=>{const ids=new Set(incRecs.map(i=>i.id));const rest=x.filter(i=>!ids.has(i.id)&&!(admin&&edit&&i.patrol===id));return [...incRecs.map(n=>({...(x.find(o=>o.id===n.id)||{}),...n})),...rest];});
    log(edit?'Updated manual patrol':'Entered manual patrol','Patrols',id+(incRecs.length?' · '+incRecs.length+' incident(s)':'')+(enc.length?' · '+enc.length+' fisher check(s)':''));
    toast('Patrol '+id+' saved. Form 1A, the report'+(seiz.length?' and '+seiz.length+' seizure form(s)':'')+' are ready.');
@@ -163,6 +171,7 @@ const ManualPatrol=({who='admin',onClose,edit})=>{
   <${Field} label="Action taken" id=${pre+'ac'} wide=${true}><${Inp} id=${pre+'ac'} value=${f.action} onChange=${v=>u('action',v)}/></${Field}>
   <${Field} label="Report prepared by" id=${pre+'pn'}><${Inp} id=${pre+'pn'} value=${f.prepName} onChange=${v=>u('prepName',v)} placeholder=${f.leader||'Name'}/></${Field}>
   <${Field} label="Designation" id=${pre+'pd'}><${Inp} id=${pre+'pd'} value=${f.prepDesig} onChange=${v=>u('prepDesig',v)}/></${Field}>
+  <div className="wide"><${SignBlock} value=${f.sign} onChange=${v=>u('sign',v)} signReq=${f.signReq} onSignReq=${v=>u('signReq',v)} canAsk=${admin&&who!=='ranger'} required=${who==='ranger'} label="Signature of the person who prepared the report"/></div>
   <h4 className="mini-h wide">Evidence</h4>
   <${Field} label="Photos and documents (the paper log, scans, photos of gear)" id=${pre+'ev'} wide=${true}><${EvidenceBox} id=${pre+'ev'} photos=${f.ev} scans=${[]} canEdit=${true} onChange=${v=>u('ev',v.photos)}/></${Field}>
   <div className="form-foot wide"><${Btn} onClick=${onClose}>Cancel</${Btn}><${Btn} id=${pre+'draft'} onClick=${()=>submit(true)} disabled=${busy}>Save as draft</${Btn}><${Btn} kind="primary" id=${pre+'save'} onClick=${()=>submit(false)} disabled=${busy}>${edit&&edit.status!=='Draft'?'Save changes':'Save patrol and generate forms'}</${Btn}></div></div>`;
