@@ -919,7 +919,7 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .pr-thumbs{display:flex;gap:6px;flex-wrap:wrap}.pr-th img{width:64px;height:64px;object-fit:cover;border-radius:6px;display:block}
 .routesvg{width:100%;height:auto;max-height:300px;display:block}
 .pp-figs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.pp-figs figure{margin:0;break-inside:avoid}.pp-figs img{width:100%;max-height:260px;object-fit:contain;border:1px solid #ccc;background:#fafafa}.pp-figs figcaption{font-size:.78em;margin-top:2px}
-.pp-figgrp{break-inside:avoid-page}
+.pp-figgrp{break-inside:auto}
 .three.four{grid-template-columns:2fr 1.2fr 1.2fr 1fr}
 /* turn 8b: printing and saving as PDF on phones and desktop */
 .paper{position:relative}
@@ -946,3 +946,10 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .paper[data-doc=capture] .pp-t th:nth-child(1){width:4%}.paper[data-doc=capture] .pp-t th:nth-child(2){width:6%}.paper[data-doc=capture] .pp-t th:nth-child(3){width:10%}.paper[data-doc=capture] .pp-t th:nth-child(4){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(5){width:9%}.paper[data-doc=capture] .pp-t th:nth-child(6){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(7){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(8){width:4%}.paper[data-doc=capture] .pp-t th:nth-child(9){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(10){width:4%}.paper[data-doc=capture] .pp-t th:nth-child(11){width:5%}.paper[data-doc=capture] .pp-t th:nth-child(12){width:26%}
 .paper[data-doc=capture] .pp-t td,.paper[data-doc=capture] .pp-t th{overflow-wrap:break-word;word-break:normal}
 @media print{#printroot .pp-t th,#printroot .pp-t td{overflow-wrap:break-word;word-break:normal}}
+
+/* phones print portrait: the wide forms are laid out for portrait width, small type */
+@media print{body.print-portrait #printroot .paper.land{page:auto;font-size:7.6px}body.print-portrait #printroot .paper.land .pp-t td{height:16px}body.print-portrait #printroot .paper.land h3{font-size:12px}}
+/* FC / INC tag centred under the row number */
+.paper[data-doc=capture] .pp-t td:first-child,.paper[data-doc=capture] .pp-t th:first-child{text-align:center}
+.paper .srctag{display:block;margin:2px auto 0;width:max-content;font-size:7.5px;line-height:1.2;padding:0 3px;letter-spacing:.02em}
+@media print{#printroot .srctag{font-size:6.5px}}

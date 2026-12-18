@@ -183,3 +183,9 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - Form 1A and the other wide forms print landscape (the page size is now set at print time, which phones respect). Columns have fixed widths so the long details column no longer squeezes the rest. Tables repeat their header on each page and rows are not split across pages.
 - The NIL RETURN watermark printed solid black. It is now a light grey stamp, and the MCS outcome form shows it too when nothing was recorded.
 - Check: `test/turn17.js`.
+
+## Update 15
+
+- **Phone printing:** phones ignored the landscape page size and squeezed a landscape layout onto portrait Letter, leaving half-empty pages. On touch devices the forms now print portrait with a layout for it. Desktops still print wide forms landscape. Image groups on the Images form can now break across pages.
+- **FC / INC tags** are centred under the row number.
+- **Live map:** smaller markers, and icons are grouped only where 5 or more sit close together (before: any 2). Patrol activity dots shrink when zoomed out.
