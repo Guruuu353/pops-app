@@ -177,3 +177,9 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - **Images form** (Annex 4) after MCS outcome: route, index, numbered figures grouped per patrol, check and incident. Prints on its own.
 - **Full patrol PDF:** route drawing, Source column, a detail section per check and incident with its pictures and figure numbers, and a picture index.
 - Check: `test/turn16.js`.
+
+## Update 14: printing
+
+- Form 1A and the other wide forms print landscape (the page size is now set at print time, which phones respect). Columns have fixed widths so the long details column no longer squeezes the rest. Tables repeat their header on each page and rows are not split across pages.
+- The NIL RETURN watermark printed solid black. It is now a light grey stamp, and the MCS outcome form shows it too when nothing was recorded.
+- Check: `test/turn17.js`.

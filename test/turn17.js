@@ -1,0 +1,18 @@
+const { start, browser, login } = require('./harness');
+(async()=>{const S=await start();const B=await browser();let bad=0;const ck=(n,v,x)=>{console.log(v?'PASS':'FAIL',n,v?'':x||'');if(!v)bad++;};
+const put=(c,id,b)=>S.call('PUT','/docs/'+c+'/'+id,{data:b},S.adminToken);
+const long='Small fishing dhow from Pate with 4 crews inside the no-take zone using monofilament nets, when approached they did not want to comply and confirm it. We took pictures and reported to the Manager which later referred to the BPU. ';
+const enc=[];for(let i=1;i<=9;i++)enc.push({n:i,time:'09:30',name:'Fisher '+i,id:'3414'+i,phone:'0796517670',gear:'Monofilament gillnet',gearId:'NIL',qty:'16',ground:'Iweni LMMA (no-take zone)',origin:'Pate',code:'Z1',action:'Advised or warned',details:long+long});
+await put('patrols','PAT-T17',{id:'PAT-T17',iso:'2026-11-26',date:'26 Nov 2026',start:'08:23',end:'14:36',leader:'Jamal',rangers:['Jamal'],bmu:'pate',status:'Completed',objective:'Surveillance',area:'Iweni LMMA',areas:['Iweni LMMA'],enc,prep:{name:'Jamal'}});
+await put('patrols','PAT-NIL',{id:'PAT-NIL',iso:'2026-12-17',date:'17 Dec 2026',start:'10:22',end:'16:32',leader:'Jamal',rangers:['Jamal'],bmu:'pate',status:'Completed',objective:'Surveillance',area:'Iweni LMMA',areas:['Iweni LMMA'],enc:[],prep:{name:'Jamal'}});
+const R=await B.open(S.base,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=R.page;
+await login(p,S.base,'admin@test.org','Admin2026pw');
+const prt=async(id,tab,out)=>{await p.reload({waitUntil:'load'});await p.goto(S.base+'/#patrols');await p.waitForTimeout(1200);await p.locator('text='+id).first().click();await p.waitForTimeout(600);await p.locator('button:has-text("Forms (")').click();await p.waitForTimeout(400);if(tab)await p.locator('button:has-text("'+tab+'")').first().click();await p.waitForTimeout(300);
+ await p.evaluate(()=>{window.print=()=>{};});await p.locator('button:has-text("Preview and print")').first().click();await p.waitForTimeout(500);await p.locator('button:has-text("Print or save as PDF")').click();await p.waitForTimeout(400);
+ await p.emulateMedia({media:'print'});const css=await p.evaluate(()=>document.getElementById('printpage').textContent);await p.pdf({path:out,preferCSSPageSize:true,printBackground:true});await p.emulateMedia({media:'screen'});return css;};
+const c1=await prt('PAT-T17','Form 1A','/tmp/shots/f1a.pdf');ck('landscape page rule set',/landscape/.test(c1),c1);
+const info=require('child_process').execSync('pdfinfo /tmp/shots/f1a.pdf').toString();console.log(info.match(/Pages:.*|Page size:.*/g).join(' | '));
+ck('form 1A is landscape',/Page size:\s+(8\d\d|84\d)/.test(info)&&/x 59\d/.test(info)||/842/.test(info.match(/Page size:.*/)[0]));
+const c2=await prt('PAT-NIL','MCS outcome','/tmp/shots/mcs.pdf');
+const t=require('child_process').execSync('pdftotext /tmp/shots/mcs.pdf -').toString();ck('MCS nil return shown',/NIL RETURN/.test(t));
+await B.br.close();S.server.close();process.exit(bad?1:0);})().catch(e=>{console.error(e.message);process.exit(1);});
