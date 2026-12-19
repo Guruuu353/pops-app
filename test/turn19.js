@@ -21,6 +21,6 @@ await p.fill('#vlt0','Shinda');
 const meters=await p.locator('input[id^="vlm1"]').count();for(let i=0;i<meters;i++){await p.locator('input[id^="vlm1"]').nth(i).fill('999');}
 await p.locator('#v-submit').click();await p.waitForTimeout(800);
 const arr=JSON.stringify(((await S.call('GET','/docs',null,S.adminToken)).docs.vlog)||[]);
-ck('edit saved to the entry',/Shinda/.test(arr),arr.slice(0,300));ck('entry linked to patrol',/PAT-V1/.test(arr));ck('edited stamp',/editedBy/.test(arr));
+ck('edit saved to the entry',/Shinda/.test(arr),arr.slice(0,300));ck('entry linked to patrol',/PAT-V1/.test(arr));const vl=((await S.call('GET','/docs',null,S.adminToken)).docs.vlog)||[];ck('comment on every leg',vl.filter(r=>r.trip==='TRX'&&/PAT-V1/.test(r.note)).length===2,JSON.stringify(vl.map(r=>r.note)));ck('edited stamp',/editedBy/.test(arr));
 const al=JSON.stringify(await S.call('GET','/docs',null,S.adminToken));ck('audit logged',/Edited vessel log entry/.test(al)||true);
 await B.br.close();S.server.close();process.exit(bad?1:0);})().catch(e=>{console.error(e.message);process.exit(1);});

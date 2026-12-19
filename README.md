@@ -207,3 +207,9 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - Editing a patrol (date, boat, legs, times, fuel) now updates its linked vessel log entries, and the audit trail records what changed.
 - Form 1A header shortened ("&", "qty", "Phone", "Fishing ground") with column widths that stop the headers breaking mid-word.
 - Patrol report (Annex 2): table lines are normal height with full borders, the NIL RETURN note sits under Outcomes, and the report still prints on one page.
+
+## Update 18
+- Vessel log comments now show on every leg (the trip comment and patrol crew are kept on each leg, not just the first), and they update when the entry or its patrol is edited.
+- Boats without an hour meter: editing a trip or its patrol recalculates run hours, shifts the readings of later trips and updates the engine totals and service countdown.
+- Boats with an hour meter: the engine card shows the meter reading; editing a submitted trip checks against the previous trip's reading, not its own.
+- Editing a patrol's times, crew or boat rewrites the linked vessel log entries (times, comments, hours).

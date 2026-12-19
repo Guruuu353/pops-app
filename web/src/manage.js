@@ -8,7 +8,7 @@ const ConfirmDel=({open,onClose,what,onYes})=>html`<${Modal} open=${open} onClos
  <div className="form-foot wide"><${Btn} onClick=${onClose}>Keep it</${Btn}><${Btn} kind="primary" id="del-yes" onClick=${onYes}>Yes, delete</${Btn}></div></div></${Modal}>`;
 
 const PatrolEdit=({p,onClose})=>{
- const {setPatrols,log,toast,vlog,setVlog}=useApp();
+ const {setPatrols,log,toast,vlog,setVlog,fleet,setFleet}=useApp();
  const [f,setF]=useState(()=>({iso:p.iso||'',start:p.start||'',end:p.end==='—'?'':p.end,leader:p.leader,rangers:(p.rangers||[]).join(', '),boat:p.boat,boatExt:!!p.boatExt,boatId:p.boatId||'',boatLegs:(p.boatLegs&&p.boatLegs.length)?p.boatLegs.map(l=>blankLeg(l)):[],cox:p.cox,area:p.area,inLmma:!!p.inLmma,status:p.status,review:p.review,objective:p.objective==='—'?'':p.objective,km:p.km||'',observations:p.observations||'',challenges:p.challenges||'',action:p.action==='—'?'':p.action,bmu:p.bmu||'pate',leaderPhone:p.leaderPhone||'',fuel:p.fuel||'',bmuOther:(p.bmuOther||[]).join(', '),jointWith:(p.jointWith||[]).join(', '),partnersOther:(p.partnersOther||[]).join(', '),sign:(p.prep&&p.prep.sign)||null,signReq:!!p.signReq,prepName:(p.prep&&p.prep.name)||'',prepDesig:(p.prep&&p.prep.desig)||'',chal:{...(p.chal||{})},chalText:(p.chal&&p.chal.otherText)||'',parts:{...(p.parts||{})}}));
  /* Form 1A rows: for an imported patrol this starts with the entry-log rows matched to it, so they can be corrected and kept */
  const [enc,setEnc]=useState(()=>(fillForm(p).enc||[]).map(e=>({...e})));
@@ -21,13 +21,27 @@ const PatrolEdit=({p,onClose})=>{
   if(!f.iso){toast('Enter the date');return;}
   const rg=cleanNames(f.rangers);const leader=f.leader.trim()||rg[0]||'';const all=rg.includes(leader)||!leader?rg:[leader,...rg];
   setPatrols(x=>x.map(q=>q.id===p.id?{...q,iso:f.iso,date:isoLabel(f.iso),start:f.start,end:f.end||'—',leader,rangers:all,boat:f.boat,boatExt:isOtherBoat(f),boatId:isOtherBoat(f)?(f.boatId||''):'',boatLegs:cleanLegs(f.boatLegs),boatVerified:(JSON.stringify(cleanLegs(f.boatLegs))===JSON.stringify(cleanLegs(q.boatLegs)))?q.boatVerified:undefined,cox:f.cox,area:f.area,areas:[f.area,...(q.areas||[]).slice(1)].filter(Boolean),inLmma:ll?!!zoneAt(ll.lat,ll.lon):f.inLmma,manualLL:ll?[ll.lat,ll.lon]:null,photos:ev.photos,scans:ev.scans,status:f.status,review:f.review||'—',objective:f.objective||'—',km:+f.km||0,observations:f.observations,challenges:f.challenges,action:f.action||'—',bmu:f.bmu,leaderPhone:f.leaderPhone,fuel:f.fuel===''?q.fuel:+f.fuel,bmuOther:cleanNames(f.bmuOther),partnersOther:cleanNames(f.partnersOther),prep:{...(q.prep||{}),name:f.prepName,desig:f.prepDesig,sign:f.sign||null},signReq:!f.sign&&!!f.signReq,chal:{...f.chal,otherText:f.chalText},parts:Object.fromEntries(Object.entries(f.parts).map(([k,v])=>[k,+v||0])),enc:enc.map((e,i)=>({...e,n:i+1,vessels:cleanVes(e.vessels),vessel:vesTxt(e.vessels),seized:!!e.seized||/confiscat/i.test(e.action||'')})),edited:new Date().toISOString()}:q));
-  const nl=cleanLegs(f.boatLegs);const linked=(vlog||[]).filter(v=>v.patrol===p.id);let synced=0;
+  const nl=cleanLegs(f.boatLegs);const linked=(vlog||[]).filter(v=>v.patrol===p.id);let synced=0;let dTot=0;
   if(linked.length&&setVlog){const tids=[...new Set(linked.map(v=>v.trip||v.id))];
-   setVlog(l=>{let out=l;tids.forEach(tid=>{const old=out.filter(v=>(v.trip||v.id)===tid).sort((a,b)=>(a.leg||1)-(b.leg||1));if(!old.length)return;const o0=old[0];const n=nl.length?nl.length:old.length;
-    const rows=Array.from({length:n},(_,i)=>{const ol=old[Math.min(i,old.length-1)];const lg=nl[i];const keep=i<old.length;
-     return {...ol,id:tid+'-L'+(i+1),trip:tid,leg:i+1,legs:n,legLabel:legLabel(i,n),boat:f.boat||ol.boat,date:f.iso||ol.date,dep:lg?lg.dep:ol.dep,from:lg?lg.from:ol.from,to:lg?lg.to:ol.to,arr:lg?lg.arr:ol.arr,note:keep?ol.note:'',m:keep?(ol.m||{}):{},fuel:i===0?(f.fuel!==''?String(f.fuel):(o0.fuel||'')):'',def:i===0?o0.def:'',editedBy:'Patrol edit',editedAt:new Date().toISOString()};});
-    out=[...out.filter(v=>(v.trip||v.id)!==tid),...rows];});return out;});synced=tids.length;}
-  log('Edited patrol','Patrols',p.id+(synced?', '+synced+' linked vessel log '+(synced>1?'trips':'trip')+' updated':'')+(f.iso!==p.iso?', date '+p.iso+' to '+f.iso:'')+(f.start!==p.start||(f.end||'—')!==p.end?', times '+(p.start||'')+'-'+(p.end||'')+' to '+f.start+'-'+(f.end||'—'):'')+(f.boat!==p.boat?', boat '+(p.boat||'none')+' to '+(f.boat||'none'):'')+(f.status!==p.status?', status '+p.status+' to '+f.status:''));toast('Patrol '+p.id+' saved'+(synced?'. The linked vessel log entry was updated too.':''));onClose();
+   const trk=!!(fleet&&fleet[f.boat]&&fleet[f.boat].meta&&fleet[f.boat].meta.trackHours);const sameBoat=f.boat===p.boat;
+   const tnote='Patrol '+p.id+(all.length?', crew: '+all.join(', '):'');
+   const run=a=>a.reduce((t,r)=>t+(r.dep&&r.arr?legRun(r):0),0);
+   let out=vlog.slice();
+   tids.forEach(tid=>{const old=out.filter(v=>(v.trip||v.id)===tid).sort((a,b)=>(a.leg||1)-(b.leg||1));if(!old.length)return;const o0=old[0];const n=nl.length?nl.length:old.length;
+    const lg=i=>nl.length?nl[i]:old[i];const oR=run(old);const nR=run(Array.from({length:n},(_,i)=>lg(i)));const d=(trk||!sameBoat||old[0].draft)?0:r1(nR-oR);
+    const base={};if(!trk&&!o0.draft&&nl.length)Object.keys(o0.m||{}).forEach(k=>{if(o0.m[k]!=null)base[k]=r1(o0.m[k]-(o0.dep&&o0.arr?legRun(o0):0));});
+    let cum=0;
+    const rows=Array.from({length:n},(_,i)=>{const ol=old[Math.min(i,old.length-1)];const l=lg(i);const keep=i<old.length;const ln=keep?(ol.lnote!=null?ol.lnote:(ol.note||'').split(' · ').filter(x=>!/^Patrol /.test(x)).join(' · ')):'';
+     if(l.dep&&l.arr)cum+=legRun(l);
+     const m=keep?(ol.m||{}):{};const nm=Object.keys(base).length?Object.fromEntries(Object.keys(base).map(k=>[k,r1(base[k]+cum)])):m;
+     return {...ol,id:tid+'-L'+(i+1),trip:tid,leg:i+1,legs:n,legLabel:legLabel(i,n),boat:f.boat||ol.boat,date:f.iso||ol.date,dep:l.dep,from:l.from,to:l.to,arr:l.arr,lnote:ln,tnote,note:[ln,tnote].filter(Boolean).join(' · '),m:nm,fuel:i===0?(f.fuel!==''?String(f.fuel):(o0.fuel||'')):'',def:i===0?o0.def:'',editedBy:'Patrol edit',editedAt:new Date().toISOString()};});
+    const key=o0.date+(o0.dep||'');
+    out=out.filter(v=>(v.trip||v.id)!==tid);
+    if(d)out=out.map(x=>x.boat===o0.boat&&!x.draft&&(x.date+(x.dep||''))>key?{...x,m:Object.fromEntries(Object.entries(x.m||{}).map(([k,v])=>[k,v==null?v:r1(v+d)]))}:x);
+    out=[...out,...rows];dTot+=d;});
+   setVlog(()=>out);synced=tids.length;
+   if(dTot&&setFleet)setFleet(x=>x[f.boat]?{...x,[f.boat]:{...x[f.boat],engines:x[f.boat].engines.map(e=>({...e,hrs:Math.max(0,r1(e.hrs+dTot))}))}}:x);}
+  log('Edited patrol','Patrols',p.id+(synced?', '+synced+' linked vessel log '+(synced>1?'trips':'trip')+' updated'+(dTot?', engine hours '+(dTot>0?'+':'')+dTot+' h':''):'')+(f.iso!==p.iso?', date '+p.iso+' to '+f.iso:'')+(f.start!==p.start||(f.end||'—')!==p.end?', times '+(p.start||'')+'-'+(p.end||'')+' to '+f.start+'-'+(f.end||'—'):'')+(f.boat!==p.boat?', boat '+(p.boat||'none')+' to '+(f.boat||'none'):'')+(f.status!==p.status?', status '+p.status+' to '+f.status:''));toast('Patrol '+p.id+' saved'+(synced?'. The linked vessel log entry was updated too.':''));onClose();
  };
  return html`<div className="form">
   <${Field} label="Date" id="pe-d"><${Inp} id="pe-d" type="date" value=${f.iso} onChange=${v=>u('iso',v)}/></${Field}>
