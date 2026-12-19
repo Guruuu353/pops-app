@@ -189,3 +189,14 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - **Phone printing:** phones ignored the landscape page size and squeezed a landscape layout onto portrait Letter, leaving half-empty pages. On touch devices the forms now print portrait with a layout for it. Desktops still print wide forms landscape. Image groups on the Images form can now break across pages.
 - **FC / INC tags** are centred under the row number.
 - **Live map:** smaller markers, and icons are grouped only where 5 or more sit close together (before: any 2). Patrol activity dots shrink when zoomed out.
+
+## Update 16: maps, printing, filters
+
+- **Live map:** numbered groups removed. What shows depends on zoom: far out, tiny dots and no patrol-activity points; closer, small icons; close in, full icons. SOS, live rangers, boats and the selected item are always full size. Zone corner points, place names and zone labels shrink with the zoom and hide when zoomed out. Map redraws are batched so pinch zoom stays smooth.
+- **Globe:** the "Go to Pate Island" button is now "Go to Iweni LMMA" and opens the flat map fitted on the Iweni LMMA.
+- **Patrol map in the patrol drawer** can be rotated (two-finger twist) and has a compass.
+- **Ranger map** shows only live patrols at first. Finished patrols and incidents appear when switched on, with a list. Each finished patrol has View route, Preview and PDF, and Forms and print.
+- **Printing:** the NIL RETURN watermark is gone from the patrol report and the MCS form (a small boxed note shows in the outcomes part). The patrol report prints on one page.
+- **Patrols list filters:** date range, type (live or manual), outcome, review status, leader and boat.
+- **Timeline:** screen on/off, GPS and network notes are folded into one "Signal and device notes" row that opens on tap. Short screen-off periods (under 45 s) are no longer logged.
+- Checks: `test/turn17.js`, `test/turn18.js`.

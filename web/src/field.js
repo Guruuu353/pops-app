@@ -44,6 +44,7 @@ const useFieldStore=({patrols,setPatrols,setIncidents,log,toast,account,settings
  },30000);return()=>clearInterval(t);},[lang]);
  const cidRef=useRef(cid);cidRef.current=cid;const runRef=useRef(false);runRef.current=running;const gpsBad=useRef(false);
  /* every start, stop, pause, lost signal and return is written into the patrol so the office can read the whole story */
+ const hidAt=useRef(0);
  const evAdd=(k,n,at)=>{const id=at||cidRef.current;if(!id)return;const e={t:new Date().toISOString(),k,n:n||'',ll:last.current};setPatrols(x=>x.map(p=>p.id===id?{...p,events:[...(p.events||[]),e]}:p));};
  const setLang=l=>{setLangS(l);lsSet('lang',l);};
  useEffect(()=>lsSet('cid',cid),[cid]);
@@ -67,7 +68,7 @@ const useFieldStore=({patrols,setPatrols,setIncidents,log,toast,account,settings
  useEffect(()=>{
   if(!running)return;let dead=false;
   const get=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible'){const w=await navigator.wakeLock.request('screen');if(dead){w.release();return;}wakeRef.current=w;setLive(o=>({...o,wake:true}));w.addEventListener('release',()=>{setLive(o=>({...o,wake:false}));});}}catch(e){setLive(o=>({...o,wake:false}));}};
-  const vis=()=>{if(document.visibilityState==='visible'){evAdd('screen_on','Screen on again. Recording continues.');get();}else evAdd('screen_off','Screen off or app in the background. A phone may stop reporting its position until the screen is on.');};
+  const vis=()=>{if(document.visibilityState==='visible'){const away=hidAt.current?Date.now()-hidAt.current:0;hidAt.current=0;if(away>=45000)evAdd('screen_on','Screen was off or the app was in the background for '+(away<90000?'about a minute':Math.round(away/60000)+' min')+'. Recording continues.');get();}else hidAt.current=Date.now();};
   get();document.addEventListener('visibilitychange',vis);
   return()=>{dead=true;document.removeEventListener('visibilitychange',vis);try{wakeRef.current&&wakeRef.current.release();}catch(e){}wakeRef.current=null;};
  },[running]);
@@ -191,7 +192,7 @@ const FieldApp=({embedded})=>{
  const inProg=mine.filter(p=>['Active','Paused'].includes(p.status)&&(p.leader===me||(p.rangers||[]).includes(me)));
  const {toast}=useApp();const auto=useRef(false);const [,tick]=useState(0);const flipTheme=()=>{setThemeMode(themeDark()?'light':'dark');tick(n=>n+1);};
  useEffect(()=>{if(embedded||auto.current||fs.cid||!inProg.length)return;auto.current=true;const a=inProg.slice().sort((x,y)=>((y.iso||'')+(y.start||'')).localeCompare((x.iso||'')+(x.start||'')))[0];fs.resume(a);toast(t('inProg')+': '+a.id);},[inProg.length,fs.cid]);
- const [mapL,setMapL]=useState({patrols:true,incidents:true});const [mapP,setMapP]=useState('30');
+ const [mapL,setMapL]=useState({patrols:false,incidents:false});const [mapP,setMapP]=useState('30');const [mapF,setMapF]=useState(null);
  const [sosOpen,setSosOpen]=useState(false);const [of_,setOf_]=useState({id:'',type:'Marine wildlife',notes:'',time:hhmm()});const [oi,setOi]=useState(-1);
  const [inf,setInf]=useState(blankInc);const [ii,setIi]=useState(-1);
  const [ck,setCk]=useState(blankCk);const [ci,setCi]=useState(-1);
@@ -309,11 +310,16 @@ const FieldApp=({embedded})=>{
   ${!manual&&!adhoc&&!planned.length&&!open.length&&html`<p className="muted small" style=${{textAlign:'center'}}>${t('noPlanned')}</p>`}
   <h3 className="fa-h">${t('recent')}</h3>${mine.filter(p=>!['Active','Paused','Draft','Planned'].includes(p.status)).slice(0,4).map(p=>html`<button type="button" key=${p.id} className="arow tap" onClick=${()=>setPv(p.id)}><span><b>${p.id}</b><small>${p.date}${(p.enc||[]).length?' · '+p.enc.length+' '+t('checks').toLowerCase():''}</small></span><${Chip} t=${p.status}/></button>`)}</div>`;}
  else if(fs.tab==='map'){const cut=mapP==='all'?'':addDays(isoToday(),-(+mapP-1));const live=x=>x.status==='Active'||x.status==='Paused';
-  const trks=mapL.patrols?mapData.allTracks.filter(x=>!cut||live(x)||(x.date||'')>=cut):[];
-  const incs=mapData.items.filter(i=>i.layer==='incidents'&&(!cut||(i.iso||'')>=cut));
-  const its=mapData.items.filter(i=>i.layer!=='incidents'||mapL.incidents);
-  const lay=['zones','wildlife','habitat',...(mapL.patrols?['patrols']:[]),...(mapL.incidents?['incidents']:[])];
-  body=html`<div className="fa-maptab"><div className="fa-mapfull"><${GeoMap} key="fm" layers=${lay.filter(l=>mapData.allowed.includes(l))} items=${its.filter(i=>i.layer!=='incidents'||incs.includes(i))} tracks=${trks} myPos=${fs.pos} myTrack=${fs.track} showLive=${false} height="100%" onSel=${()=>{}}/></div><div className="fa-mapbar"><button type="button" className=${'fchip '+(mapL.patrols?'on':'')} aria-pressed=${mapL.patrols} onClick=${()=>setMapL(o=>({...o,patrols:!o.patrols}))}>${t('legPat')} (${mapData.allTracks.filter(x=>!cut||live(x)||(x.date||'')>=cut).length})</button><button type="button" className=${'fchip '+(mapL.incidents?'on':'')} aria-pressed=${mapL.incidents} onClick=${()=>setMapL(o=>({...o,incidents:!o.incidents}))}>${t('legInc')} (${incs.length})</button><select aria-label="Period" value=${mapP} onChange=${e=>setMapP(e.target.value)}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="all">All</option></select><button type="button" className="btn" onClick=${fs.locate}><${Icon} n="target" s=${16}/>${t('locate')}</button><${OfflineMapBtn} base="sat"/></div></div>`;}
+  /* the map starts with only what is live. Finished patrols and incidents appear when asked for, or when one patrol is opened. */
+  const done=mapData.allTracks.filter(x=>!live(x)&&(!cut||(x.date||'')>=cut));
+  const trks=mapF?mapData.allTracks.filter(x=>x.id===mapF):[...mapData.allTracks.filter(live),...(mapL.patrols?done:[])];
+  const incs=mapData.items.filter(i=>i.layer==='incidents'&&(mapF?i.pid===mapF||i.patrol===mapF:mapL.incidents&&(!cut||(i.iso||'')>=cut)));
+  const its=mapData.items.filter(i=>i.layer!=='incidents'&&(i.layer!=='activity'||mapF&&i.pid===mapF));
+  const lay=['zones','wildlife','habitat','patrols',...(incs.length?['incidents']:[]),...(mapF?['activity']:[])];
+  const fp=mapF&&patrols.find(x=>x.id===mapF);
+  body=html`<div className="fa-maptab"><div className="fa-mapfull"><${GeoMap} key="fm" layers=${lay.filter(l=>mapData.allowed.includes(l)||l==='activity')} items=${[...its,...incs]} tracks=${trks} myPos=${fs.pos} myTrack=${fs.track} showLive=${false} height="100%" fitTo=${mapF||undefined} onSel=${()=>{}}/></div>
+  <div className="fa-mapbar">${fp?html`<div className="fa-mapfocus"><b>${fp.id}</b><small>${fp.date}${fp.km?' · '+(+fp.km).toFixed(1)+' km':''}</small><button type="button" className="btn small" onClick=${()=>savePatrolPdf(fp,incidents,piiOk(account.role||'ranger',settings),toast,()=>{})}>Preview and PDF</button><button type="button" className="btn small" onClick=${()=>setPv(fp.id)}>Forms and print</button><button type="button" className="btn small primary" onClick=${()=>setMapF(null)}>Back to live map</button></div>`:html`<span className="small muted" style=${{width:'100%'}}>Showing live patrols only. Turn on finished patrols or incidents below.</span><button type="button" className=${'fchip '+(mapL.patrols?'on':'')} aria-pressed=${mapL.patrols} onClick=${()=>setMapL(o=>({...o,patrols:!o.patrols}))}>Finished patrols (${done.length})</button><button type="button" className=${'fchip '+(mapL.incidents?'on':'')} aria-pressed=${mapL.incidents} onClick=${()=>setMapL(o=>({...o,incidents:!o.incidents}))}>${t('legInc')}</button><select aria-label="Period" value=${mapP} onChange=${e=>setMapP(e.target.value)}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="all">All</option></select><button type="button" className="btn" onClick=${fs.locate}><${Icon} n="target" s=${16}/>${t('locate')}</button><${OfflineMapBtn} base="sat"/>`}
+  ${!mapF&&mapL.patrols&&html`<div className="fa-maplist">${done.length===0?html`<p className="small muted">No finished patrols in this period.</p>`:done.slice(0,30).map(x=>html`<div key=${x.id} className="fa-mrow"><span><b>${x.id}</b><small>${x.dateTxt||x.date}${x.km?' · '+(+x.km).toFixed(1)+' km':''}</small></span><button type="button" className="btn small" onClick=${()=>setMapF(x.id)}>View route</button><button type="button" className="btn small" onClick=${()=>setPv(x.id)}>Forms</button></div>`)}</div>`}</div></div>`;}
  else if(fs.tab==='pay'){body=html`<${FieldPay} key="fpay"/>`;}
  else if(fs.tab==='search'){body=html`<${FieldSearch} key="fsr" t=${t} onPatrol=${id=>{setPv(id);}}/>`;}
  else if(fs.tab==='records'){body=html`<div className="fa-pad"><h2 className="hi">${t('myRecords')}</h2><p className="muted small">${t('viewForms')}: tap a patrol.</p><h3 className="fa-h">Patrols</h3>${mine.length===0&&html`<p className="muted small">None yet.</p>`}${mine.map(p=>html`<button type="button" key=${p.id} className="arow tap" onClick=${()=>p.manual&&p.status==='Draft'?editManual(p):['Active','Paused','Draft'].includes(p.status)?fs.resume(p):setPv(p.id)}><span><b>${p.id}</b><small>${p.date} · ${p.km?(+p.km).toFixed(1)+' km':'—'}${(p.enc||[]).length?' · '+p.enc.length+' '+t('checks').toLowerCase():''}</small></span><${Chip} t=${p.status}/></button>`)}<h3 className="fa-h">Incidents</h3>${mineInc.length?mineInc.map(i=>html`<div key=${i.id} className="arow"><span><b>${i.id}</b><small>${i.cat}</small></span><${Chip} t=${STAGES[i.stage]} tone=${i.stage===0?'warn':'info'}/></div>`):html`<p className="muted small">None yet.</p>`}</div>`;}

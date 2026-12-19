@@ -953,3 +953,25 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .paper[data-doc=capture] .pp-t td:first-child,.paper[data-doc=capture] .pp-t th:first-child{text-align:center}
 .paper .srctag{display:block;margin:2px auto 0;width:max-content;font-size:7.5px;line-height:1.2;padding:0 3px;letter-spacing:.02em}
 @media print{#printroot .srctag{font-size:6.5px}}
+/* turn 9: compass in small maps, markers that follow the zoom */
+.gm-north.sm{transform:scale(.8);transform-origin:top right}
+.gm-dot circle:nth-child(2){filter:drop-shadow(0 0 1px rgba(0,0,0,.6))}
+
+/* patrol report: one A4 page when printed */
+@media print{
+ #printroot .paper[data-doc=report]{font-size:8.4px;line-height:1.25;zoom:.8!important}
+ #printroot .paper[data-doc=report] h4{margin:6px 0 3px;font-size:9.5px}
+ #printroot .paper[data-doc=report] .pp-t th,#printroot .paper[data-doc=report] .pp-t td{padding:1px 4px;height:auto!important;font-size:8.2px}
+ #printroot .paper[data-doc=report] .pp-grid>div{padding:2px 6px}
+ #printroot .paper[data-doc=report] .pp-nil{margin:3px 0;padding:3px 8px;font-size:8.5px}
+ #printroot .paper[data-doc=report] .pp-line,#printroot .paper[data-doc=report] p{margin:2px 0}
+ #printroot .paper[data-doc=report] .pp-sig img{max-height:34px}
+}
+
+.patfilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;padding:10px 0 4px}.patf-act{display:flex;gap:10px;align-items:center;grid-column:1/-1}
+
+.tline .tl-quiet b{font-weight:600;color:var(--muted,#5a6b70)}.tl-sub{font-size:.85em;padding:2px 0;border-top:1px dashed var(--line,#d5dfe1)}.tl-sub time{font-weight:600;margin-right:6px}
+.tline{overflow-anchor:none}
+
+.fa-mapfocus{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}.fa-mapfocus small{color:var(--muted)}
+.fa-maplist{width:100%;max-height:34vh;overflow:auto;display:grid;gap:6px}.fa-mrow{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 8px}.fa-mrow span{display:grid;margin-right:auto}.fa-mrow small{color:var(--muted)}
