@@ -169,7 +169,7 @@ const Boats=()=>{
  const cfg={legs:2,home:'',sites:[],askFuel:true,askDefect:true,...((fb.meta&&fb.meta.logCfg)||{})};
  const homeOf=()=>cfg.home||(lastRow&&lastRow.from)||'';
  const newLegs=()=>{const h=homeOf();return cfg.legs===1?[blankLeg({from:h})]:[blankLeg({from:h}),blankLeg({to:h})];};
- const blank=()=>({id:'',trip:'',date:isoD(new Date()),by:(lastRow&&lastRow.by)||ROLES[role].ini||'',fuel:'',def:'',patrol:'',note:'',legs:newLegs()});const [f,setF]=useState(blank);const setLegs=fn=>setF(o=>({...o,legs:typeof fn==='function'?fn(o.legs):fn}));
+ const blank=()=>({id:'',trip:'',date:isoD(new Date()),by:(lastRow&&lastRow.by)||ROLES[role].ini||'',fuel:'',def:'',patrol:'',note:'',edit:false,legs:newLegs()});const [f,setF]=useState(blank);const setLegs=fn=>setF(o=>({...o,legs:typeof fn==='function'?fn(o.legs):fn}));
  const [lc,setLc]=useState(null);
  const [sv,setSv]=useState(null);const [svf,setSvf]=useState({date:isoD(new Date()),meter:'',works:['Full service'],cost:'',by:me});
  const [cf,setCf]=useState(null);const [ab,setAb]=useState(null);const [bs,setBs]=useState(null);const [eg,setEg]=useState(null);const [sr,setSr]=useState(null);const [rs,setRs]=useState(null);
@@ -180,10 +180,13 @@ const Boats=()=>{
  const suggest=patrols.filter(p=>p.boat===boat&&!p.boatExt&&['Completed','Draft'].includes(p.status)&&p.end&&p.end!=='—'&&p.iso>=cutoff&&!vlog.some(v=>v.patrol===p.id)).sort((a,b)=>(b.iso+b.start).localeCompare(a.iso+a.start));
  const outNow=n=>patrols.find(p=>p.boat===n&&!p.boatExt&&['Active','Paused'].includes(p.status));
  const places=[...new Set([...(cfg.sites||[]),...vlog.filter(r=>r.boat===boat).flatMap(r=>[r.from,r.to]),...patrols.map(p=>p.area)].filter(x=>x&&x!=='—'))];
- const fromPatrol=p=>{const fl=p.fuel!==''&&p.fuel!=null?String(p.fuel):'';const pl=cleanLegs(p.boatLegs);const h=homeOf();
+ const patFill=p=>{const fl=p.fuel!==''&&p.fuel!=null?String(p.fuel):'';const pl=cleanLegs(p.boatLegs);const h=homeOf();
   const legs=pl.length?pl.map(l=>blankLeg(l)):cfg.legs===1?[blankLeg({from:h,to:p.area||'',dep:p.start||'',arr:p.end||''})]:[blankLeg({from:h,to:p.area||'',dep:p.start||''}),blankLeg({from:p.area||'',to:h,arr:p.end||''})];
-  setF({...blank(),date:p.iso,note:'Patrol '+p.id+(crewOf(p)?', crew: '+crewOf(p):''),fuel:fl,patrol:p.id,legs});setMk(true);};
- const loadTrip=tid=>{const rs=vlog.filter(r=>r.trip===tid||r.id===tid).sort((a,b)=>(a.leg||1)-(b.leg||1));if(!rs.length)return;const r0=rs[0];setF({...blank(),id:r0.trip?'':r0.id,trip:r0.trip||'',date:r0.date,by:r0.by,fuel:r0.fuel||'',def:r0.def||'',patrol:r0.patrol||'',note:'',legs:rs.map(r=>blankLeg({from:r.from,to:r.to,dep:r.dep,arr:r.arr,note:r.note||'',m:Object.fromEntries(Object.entries(r.m||{}).filter(([k,x])=>x!=null).map(([k,x])=>[k,String(x)]))}))});setMk(true);};
+  return {date:p.iso,note:'Patrol '+p.id+(crewOf(p)?', crew: '+crewOf(p):''),fuel:fl,patrol:p.id,legs};};
+ const fromPatrol=p=>{setF({...blank(),...patFill(p)});setMk(true);};
+ const linkable=patrols.filter(p=>p.boat===boat&&!p.boatExt&&(p.id===f.patrol||(p.iso>=isoD(new Date(Date.now()-90*864e5))&&!vlog.some(v=>v.patrol===p.id&&(v.trip||v.id)!==(f.trip||f.id))))).sort((a,b)=>(b.iso+b.start).localeCompare(a.iso+a.start));
+ const pickPatrol=id=>{if(!id){setF(o=>({...o,patrol:''}));return;}const p=patrols.find(x=>x.id===id);if(!p)return;setF(o=>{const filled=o.legs.some(l=>l.dep||l.arr);const pf=patFill(p);return filled?{...o,patrol:p.id,note:o.note||pf.note,fuel:o.fuel||pf.fuel}:{...o,...pf,by:o.by,id:o.id,trip:o.trip,edit:o.edit};});};
+ const loadTrip=tid=>{const rs=vlog.filter(r=>r.trip===tid||r.id===tid).sort((a,b)=>(a.leg||1)-(b.leg||1));if(!rs.length)return;const r0=rs[0];setF({...blank(),id:r0.trip?'':r0.id,trip:r0.trip||'',date:r0.date,by:r0.by,fuel:r0.fuel||'',def:r0.def||'',patrol:r0.patrol||'',note:'',edit:!r0.draft,legs:rs.map(r=>blankLeg({from:r.from,to:r.to,dep:r.dep,arr:r.arr,note:r.note||'',m:Object.fromEntries(Object.entries(r.m||{}).filter(([k,x])=>x!=null).map(([k,x])=>[k,String(x)]))}))});setMk(true);};
  const coxOpts=cur=>{const l=(LOOK.coxswains||[]).map(c=>c.name);if(cur&&!l.includes(cur))l.unshift(cur);return [['',l.length?'Choose coxswain':'No coxswain users yet'],...l];};
  const upd=(b,fn)=>setFleet(x=>({...x,[b]:fn(x[b])}));
  const upsert=row=>setVlog(l=>l.some(x=>x.id===row.id)?l.map(x=>x.id===row.id?row:x):[...l,row]);
@@ -192,7 +195,7 @@ const Boats=()=>{
   const legs=f.legs.filter(l=>l.from||l.to||l.dep||l.arr||Object.values(l.m||{}).some(x=>x!==''&&x!=null));
   if(!legs.length){toast('Add at least one leg: where the boat went and the times');return;}
   const tid=f.trip||newId('TR');const now=new Date().toISOString();
-  const rowsOf=(mm,draft)=>legs.map((l,i)=>({id:tid+'-L'+(i+1),trip:tid,leg:i+1,legs:legs.length,legLabel:legLabel(i,legs.length),boat,date:f.date,dep:l.dep,from:l.from,to:l.to,arr:l.arr,note:[l.note,i===0?f.note:''].filter(Boolean).join(' · '),m:mm?mm[i]:Object.fromEntries(Object.entries(l.m||{}).filter(([k,x])=>x!==''&&x!=null).map(([k,x])=>[k,+x])),fuel:i===0?f.fuel:'',by:f.by,def:i===0?f.def:'',cox:me,patrol:f.patrol||'',draft,...(draft?{}:{verifiedBy:me,verifiedAt:now})}));
+  const rowsOf=(mm,draft)=>legs.map((l,i)=>({id:tid+'-L'+(i+1),trip:tid,leg:i+1,legs:legs.length,legLabel:legLabel(i,legs.length),boat,date:f.date,dep:l.dep,from:l.from,to:l.to,arr:l.arr,note:[l.note,i===0?f.note:''].filter(Boolean).join(' · '),m:mm?mm[i]:Object.fromEntries(Object.entries(l.m||{}).filter(([k,x])=>x!==''&&x!=null).map(([k,x])=>[k,+x])),fuel:i===0?f.fuel:'',by:f.by,def:i===0?f.def:'',cox:me,patrol:f.patrol||'',draft,...(draft?{}:{verifiedBy:me,verifiedAt:now}),...(f.edit&&!draft?{editedBy:me,editedAt:now}:{})}));
   const put=rows=>setVlog(l=>[...l.filter(x=>!(f.trip&&x.trip===f.trip)&&x.id!==f.id),...rows]);
   if(!submit){put(rowsOf(null,true));log('Saved vessel log entry as draft','Boats & Equipment',boat);toast('Draft saved. It does not change engine hours until you submit it.');setMk(false);setF(blank());return;}
   let prevEnd=null;
@@ -203,15 +206,25 @@ const Boats=()=>{
    if(prevEnd!=null){let gap=toH(l.dep)-prevEnd;if(gap<0)gap+=24;if(gap>12){toast('Leg '+(i+1)+' leaves '+minsTxt(gap)+' after leg '+i+' arrived. Check the times, or enter it as a separate trip.');return;}}
    prevEnd=toH(l.arr);}
   const mm=legs.map(()=>({}));const fin={};let bad=null;
-  eng.forEach(e=>{let run=e.hrs;legs.forEach((l,i)=>{if(bad)return;let x=l.m&&l.m[e.id];const last=i===legs.length-1;
+  const oldRows=f.edit?vlog.filter(v=>(f.trip&&v.trip===f.trip)||v.id===f.id).sort((a,b)=>(a.leg||1)-(b.leg||1)):[];
+  const ot=oldRows[0];const oldFin={};
+  eng.forEach(e=>{const ms=oldRows.map(r=>r.m&&r.m[e.id]).filter(x=>x!=null);oldFin[e.id]=ms.length?Math.max(...ms):null;});
+  const floorOf=e=>{if(!f.edit||!ot)return e.hrs;const key=ot.date+(ot.dep||'');
+   const prev=vlog.filter(v=>v.boat===boat&&!v.draft&&!oldRows.includes(v)&&(v.date+(v.dep||''))<key).map(v=>v.m&&v.m[e.id]).filter(x=>x!=null);
+   if(prev.length)return Math.max(...prev);
+   const oldRun=oldRows.reduce((a,r)=>a+(r.dep&&r.arr?legRun(r):0),0);
+   return oldFin[e.id]!=null?Math.max(0,r1(oldFin[e.id]-oldRun)):e.hrs;};
+  eng.forEach(e=>{let run=floorOf(e);legs.forEach((l,i)=>{if(bad)return;let x=l.m&&l.m[e.id];const last=i===legs.length-1;
     if(x===''||x==null){if(tracks){if(last){bad={e,need:true};return;}mm[i][e.id]=null;return;}run=r1(run+legRun(l));mm[i][e.id]=run;return;}
     x=+x;if(x<run-0.05){bad={e,i,run};return;}run=x;mm[i][e.id]=x;});fin[e.id]=run;});
   if(bad&&bad.need){toast(bad.e.label+': enter the hour meter reading at the end of the trip (last leg). This boat has hour meters.');return;}
   if(bad){toast(bad.e.label+', leg '+(bad.i+1)+': the hour meter cannot be lower than the last reading, '+r1(bad.run).toFixed(1)+' h');return;}
-  const nf={...fleet,[boat]:{...fb,engines:eng.map(e=>({...e,hrs:fin[e.id]!=null?Math.max(e.hrs,fin[e.id]):e.hrs}))}};
+  const nf={...fleet,[boat]:{...fb,engines:eng.map(e=>({...e,hrs:fin[e.id]==null?e.hrs:(f.edit&&oldFin[e.id]!=null&&e.hrs<=oldFin[e.id]+0.05)?fin[e.id]:Math.max(e.hrs,fin[e.id])}))}};
   const before=svcAlerts(fleet).map(a=>a.key);const fresh=svcAlerts(nf).filter(a=>!before.includes(a.key));
   setFleet(nf);put(rowsOf(mm,false));
-  if(f.patrol)setPatrols(l=>l.map(p=>p.id===f.patrol?{...p,boatLegs:cleanLegs(legs),boatVerified:{by:me,at:now}}:p));
+  const oldPat=ot&&ot.patrol||'';
+  setPatrols(l=>l.map(p=>p.id===f.patrol?{...p,boatLegs:cleanLegs(legs),boatVerified:{by:me,at:now}}:(oldPat&&p.id===oldPat&&oldPat!==f.patrol?{...p,boatVerified:undefined}:p)));
+  if(f.edit){const was=oldRows.map(r=>(r.from||'')+' to '+(r.to||'')+' '+(r.dep||'')+'-'+(r.arr||'')).join('; ');log('Edited vessel log entry','Boats & Equipment',boat+' '+paperD(f.date)+'. Before: '+(ot?paperD(ot.date)+', ':'')+was+'. After: '+legs.map(l=>(l.from||'')+' to '+(l.to||'')+' '+(l.dep||'')+'-'+(l.arr||'')).join('; ')+(f.patrol?'. Linked patrol '+f.patrol:oldPat?'. Unlinked from '+oldPat:'')+'. Boat run '+minsTxt(legsHrs(legs)));toast('Entry updated for '+boat+': '+minsTxt(legsHrs(legs))+' boat run');setMk(false);setF(blank());setWk('');return;}
   log('Added vessel log entry, '+legs.length+' leg'+(legs.length>1?'s':'')+(f.def?' and reported a defect':''),'Boats & Equipment',boat+' '+paperD(f.date)+', '+legsRoute(legs)+', boat run '+minsTxt(legsHrs(legs)));
   toast(fresh.length?'Entry saved. Alert sent to the Coxswain and the Super Admin: '+fresh[0].text:'Trip saved in the vessel log for '+boat+': '+minsTxt(legsHrs(legs))+' boat run'+(f.def?'. Defect reported to the Super Admin.':''));
   setMk(false);setF(blank());setWk('');
@@ -270,11 +283,12 @@ const Boats=()=>{
  ${pvView}
  <${Usage} boat=${boat} fb=${fb} patrols=${patrols} vlog=${vlog} settings=${settings}/>
  ${admin&&html`<${Card} title=${'Manage '+boat} sub="Super Admin only. Fix or remove sample and wrong data. Every change is written to the audit trail. Patrol records are never deleted here."><div className="btnrow"><${Btn} kind="small" id="bt-addeng" onClick=${addEng}>Add engine</${Btn}><${Btn} kind="small" id="bt-clrlog" onClick=${clearLog}>Clear vessel log (${mine.length+drafts.length})</${Btn}><${Btn} kind="small" id="bt-reset" onClick=${()=>setRs({h:Object.fromEntries(eng.map(e=>[e.id,'0']))})}>Reset hours and service history</${Btn}></div><p className="muted small">Use Edit engine on an engine card to correct its hour meter, name, serial and last service. Use Reset to start the boat from a clean slate after sample data.</p></${Card}>`}
- ${admin&&mine.length>0&&html`<${Card} title="Manage log entries" sub="Super Admin only. Remove an entry that was entered by mistake. Engine hours already added are not changed."><${Table} cols=${[{h:'Date',k:'date',cls:'nw'},{h:'From',k:'from'},{h:'To',k:'to'},{h:'By',k:'by'},{h:'',k:'a',r:r=>html`<button className="link" onClick=${()=>{if(confirm('Delete the log entry of '+r.date+' ('+(r.from||'')+' to '+(r.to||'')+')?')){setVlog(l=>l.filter(x=>x.id!==r.id));log('Deleted vessel log entry','Boats & Equipment',boat+' '+r.date);toast('Entry deleted');}}}>Delete</button>`}]} rows=${mine.slice().sort((a,b)=>(b.date+b.dep).localeCompare(a.date+a.dep))}/></${Card}>`}
+ ${write&&mine.length>0&&html`<${Card} title="Manage log entries" sub="Edit an entry that was added by mistake or needs a correction. Edits are written to the audit trail. Only the Super Admin can delete."><${Table} cols=${[{h:'Date',k:'date',cls:'nw'},{h:'From',k:'from'},{h:'To',k:'to'},{h:'Patrol',k:'patrol',r:r=>r.patrol||'—'},{h:'By',k:'by'},{h:'',k:'a',r:r=>html`<span className="btnrow"><button className="link" id=${'vl-edit-'+r.id} onClick=${()=>loadTrip(r.trip||r.id)}>Edit</button>${admin&&html`<button className="link" onClick=${()=>{if(confirm('Delete the log entry of '+r.date+' ('+(r.from||'')+' to '+(r.to||'')+')?')){setVlog(l=>l.filter(x=>x.id!==r.id));log('Deleted vessel log entry','Boats & Equipment',boat+' '+r.date);toast('Entry deleted');}}}>Delete</button>`}</span>`}]} rows=${mine.slice().sort((a,b)=>(b.date+b.dep).localeCompare(a.date+a.dep))}/></${Card}>`}
  ${drafts.length>0&&html`<${Card} title="Draft log entries" sub="Saved but not submitted. Engine hours are not updated until you submit."><${Table} cols=${[{h:'Date',k:'date',cls:'nw'},{h:'Route',r:r=>legsRoute(r.legsList)||'—'},{h:'Legs',k:'n',cls:'num'},{h:'',k:'a',r:r=>html`<span className="btnrow"><button className="link" onClick=${()=>loadTrip(r.key)}>Edit</button><button className="link" onClick=${()=>{setVlog(l=>l.filter(x=>(x.trip||x.id)!==r.key));toast('Draft deleted');}}>Delete</button></span>`}]} rows=${Object.values(drafts.reduce((a,r)=>{const k=r.trip||r.id;(a[k]=a[k]||{id:k,key:k,date:r.date,legsList:[]}).legsList.push(r);return a;},{})).map(t=>({...t,n:t.legsList.length}))}/></${Card}>`}
  </div>`}
- <${Modal} wide=${true} open=${mk} onClose=${()=>setMk(false)} title=${'Add log entry: '+boat}><div className="form">
+ <${Modal} wide=${true} open=${mk} onClose=${()=>setMk(false)} title=${(f.edit?'Edit log entry: ':'Add log entry: ')+boat}><div className="form">
   <${Field} label="Date" id="vd"><${Inp} id="vd" type="date" value=${f.date} onChange=${v=>setF(o=>({...o,date:v}))}/></${Field}>
+  <${Field} label="Linked patrol (optional)" id="vpat" wide=${true}><${Sel} id="vpat" value=${f.patrol||''} onChange=${pickPatrol} opts=${[['','Not linked to a patrol'],...linkable.map(p=>[p.id,p.id+' · '+p.date+' · '+(p.start||'')+(p.end&&p.end!=='—'?' to '+p.end:'')+' · '+(p.area||'—')])]}/></${Field}>
   <${Field} label="Name or initials" id="vn"><${Inp} id="vn" value=${f.by} onChange=${v=>setF(o=>({...o,by:v}))}/></${Field}>
   <p className="muted small wide"><b>The trip, leg by leg.</b> Record where the boat left from, where it went, and the time for each leg. A trip out and back has two legs. Hours run are counted from the legs only, not from the whole patrol time.</p>
   <${LegsEditor} legs=${f.legs} setLegs=${setLegs} places=${places} pre="v" eng=${eng} tracks=${tracks}/>
@@ -282,7 +296,7 @@ const Boats=()=>{
   ${cfg.askFuel&&html`<${Field} label="Refuel (litres)" id="vr"><${Inp} id="vr" type="number" value=${f.fuel} onChange=${v=>setF(o=>({...o,fuel:v}))}/></${Field}>`}
   ${cfg.askDefect&&html`<${Field} label="Report a defect (optional)" id="vx" wide=${true}><${Inp} id="vx" value=${f.def} onChange=${v=>setF(o=>({...o,def:v}))}/></${Field}>`}
   <p className="muted small wide">${tracks?'This boat has hour meters, so the reading at the end of the trip (last leg) is required for every engine. Readings on earlier legs are optional.':'This boat has no working hour meter. Leave the readings empty and POps adds each leg\'s boat run time to the last reading.'} Submitting counts as the coxswain's check of the trip.</p>
-  <div className="form-foot wide"><${Btn} id="v-draft" onClick=${()=>save(false)}>Save as draft</${Btn}><${Btn} kind="primary" id="v-submit" onClick=${()=>save(true)}>Submit entry</${Btn}></div></div></${Modal}>
+  <div className="form-foot wide">${!f.edit&&html`<${Btn} id="v-draft" onClick=${()=>save(false)}>Save as draft</${Btn}>`}<${Btn} kind="primary" id="v-submit" onClick=${()=>save(true)}>${f.edit?'Save changes':'Submit entry'}</${Btn}></div></div></${Modal}>
  <${Modal} open=${!!lc} onClose=${()=>setLc(null)} title=${'Log setup: '+boat}>${lc&&html`<div className="form">
   <${Field} label="Legs to start with" id="lcl"><${Sel} id="lcl" value=${String(lc.legs)} onChange=${v=>setLc(o=>({...o,legs:+v}))} opts=${[['2','Out and back (2 legs)'],['1','One way (1 leg)']]}/></${Field}>
   <${Field} label="Home base (default From)" id="lch"><${Inp} id="lch" value=${lc.home} onChange=${v=>setLc(o=>({...o,home:v}))} placeholder="Pate Island"/></${Field}>

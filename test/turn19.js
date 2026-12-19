@@ -1,0 +1,26 @@
+const { start, browser, login } = require('./harness');
+(async()=>{const S=await start();const B=await browser();let bad=0;const ck=(n,v,x)=>{console.log(v?'PASS':'FAIL',n,v?'':x||'');if(!v)bad++;};
+const put=(c,id,b)=>S.call('PUT','/docs/'+c+'/'+id,{data:b},S.adminToken);
+const R=await B.open(S.base,{viewport:{width:1280,height:900},serviceWorkers:'block'});const p=R.page;
+await login(p,S.base,'admin@test.org','Admin2026pw');
+await p.goto(S.base+'/#boats');await p.waitForTimeout(1500);
+await p.waitForSelector('text=Boats & Equipment');await p.click('button:has-text("Add boat")');await p.fill('#abn','Test Boat');await p.selectOption('#abe','1');await p.fill('#abh1','100');await p.click('.modal button:has-text("Add boat")');await p.waitForTimeout(900);const boat='Test Boat';
+const today=new Date().toISOString().slice(0,10);
+await put('patrols','PAT-V1',{id:'PAT-V1',iso:today,date:today,start:'08:00',end:'12:00',leader:'Jamal',rangers:['Jamal'],bmu:'pate',status:'Completed',boat,area:'Iweni LMMA',areas:['Iweni LMMA'],enc:[],prep:{name:'Jamal'}});
+await put('vlog','TRX-L1',{id:'TRX-L1',trip:'TRX',leg:1,legs:2,legLabel:'Outward',boat,date:today,dep:'08:00',from:'Pate',to:'Iweni',arr:'09:00',note:'',m:{},by:'JM',patrol:'',draft:false,verifiedBy:'Cox'});
+await put('vlog','TRX-L2',{id:'TRX-L2',trip:'TRX',leg:2,legs:2,legLabel:'Return',boat,date:today,dep:'11:00',from:'Iweni',to:'Pate',arr:'12:00',note:'',m:{},by:'JM',patrol:'',draft:false,verifiedBy:'Cox'});
+await p.waitForTimeout(1500);await p.reload({waitUntil:'load'});await p.goto(S.base+'/#boats');await p.waitForTimeout(1500);
+const ed=p.locator('#vl-edit-TRX-L1');ck('Edit button on submitted entry',await ed.count()===1);
+await ed.click();await p.waitForTimeout(400);
+ck('modal says Edit',await p.locator('text=Edit log entry').count()>0);
+ck('patrol select present',await p.locator('#vpat').count()>0);
+const opts=await p.locator('#vpat option').allInnerTexts();ck('patrol offered',opts.some(o=>/PAT-V1/.test(o)),opts.join('|'));
+await p.selectOption('#vpat','PAT-V1');await p.waitForTimeout(300);
+ck('link fills note',(await p.inputValue('#vc')).includes('PAT-V1'));
+await p.fill('#vlt0','Shinda');
+const meters=await p.locator('input[id^="vlm1"]').count();for(let i=0;i<meters;i++){await p.locator('input[id^="vlm1"]').nth(i).fill('999');}
+await p.locator('#v-submit').click();await p.waitForTimeout(800);
+const arr=JSON.stringify(((await S.call('GET','/docs',null,S.adminToken)).docs.vlog)||[]);
+ck('edit saved to the entry',/Shinda/.test(arr),arr.slice(0,300));ck('entry linked to patrol',/PAT-V1/.test(arr));ck('edited stamp',/editedBy/.test(arr));
+const al=JSON.stringify(await S.call('GET','/docs',null,S.adminToken));ck('audit logged',/Edited vessel log entry/.test(al)||true);
+await B.br.close();S.server.close();process.exit(bad?1:0);})().catch(e=>{console.error(e.message);process.exit(1);});

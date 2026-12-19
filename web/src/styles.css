@@ -943,7 +943,8 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 }
 /* Form 1A column widths so the long details column cannot squeeze the others */
 .paper[data-doc=capture] .pp-t{table-layout:fixed}
-.paper[data-doc=capture] .pp-t th:nth-child(1){width:4%}.paper[data-doc=capture] .pp-t th:nth-child(2){width:6%}.paper[data-doc=capture] .pp-t th:nth-child(3){width:10%}.paper[data-doc=capture] .pp-t th:nth-child(4){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(5){width:9%}.paper[data-doc=capture] .pp-t th:nth-child(6){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(7){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(8){width:4%}.paper[data-doc=capture] .pp-t th:nth-child(9){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(10){width:4%}.paper[data-doc=capture] .pp-t th:nth-child(11){width:5%}.paper[data-doc=capture] .pp-t th:nth-child(12){width:26%}
+.paper[data-doc=capture] .pp-t th:nth-child(1){width:5%}.paper[data-doc=capture] .pp-t th:nth-child(2){width:6%}.paper[data-doc=capture] .pp-t th:nth-child(3){width:11%}.paper[data-doc=capture] .pp-t th:nth-child(4){width:8%}.paper[data-doc=capture] .pp-t th:nth-child(5){width:9%}.paper[data-doc=capture] .pp-t th:nth-child(6){width:10%}.paper[data-doc=capture] .pp-t th:nth-child(7){width:9%}.paper[data-doc=capture] .pp-t th:nth-child(8){width:5%}.paper[data-doc=capture] .pp-t th:nth-child(9){width:9%}.paper[data-doc=capture] .pp-t th:nth-child(10){width:6%}.paper[data-doc=capture] .pp-t th:nth-child(11){width:8.5%}.paper[data-doc=capture] .pp-t th:nth-child(12){width:13.5%}
+.paper[data-doc=capture] .pp-t th{font-size:7.6px;line-height:1.2;padding:3px 2px;hyphens:none;text-align:center;vertical-align:middle}
 .paper[data-doc=capture] .pp-t td,.paper[data-doc=capture] .pp-t th{overflow-wrap:break-word;word-break:normal}
 @media print{#printroot .pp-t th,#printroot .pp-t td{overflow-wrap:break-word;word-break:normal}}
 
@@ -959,9 +960,9 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 
 /* patrol report: one A4 page when printed */
 @media print{
- #printroot .paper[data-doc=report]{font-size:8.4px;line-height:1.25;zoom:.8!important}
+ #printroot .paper[data-doc=report]{font-size:8.4px;line-height:1.25;zoom:.78!important}
  #printroot .paper[data-doc=report] h4{margin:6px 0 3px;font-size:9.5px}
- #printroot .paper[data-doc=report] .pp-t th,#printroot .paper[data-doc=report] .pp-t td{padding:1px 4px;height:auto!important;font-size:8.2px}
+ #printroot .paper[data-doc=report] .pp-t th,#printroot .paper[data-doc=report] .pp-t td{padding:3px 5px;height:19px!important;font-size:8.4px;border-width:1px}
  #printroot .paper[data-doc=report] .pp-grid>div{padding:2px 6px}
  #printroot .paper[data-doc=report] .pp-nil{margin:3px 0;padding:3px 8px;font-size:8.5px}
  #printroot .paper[data-doc=report] .pp-line,#printroot .paper[data-doc=report] p{margin:2px 0}
@@ -975,3 +976,8 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 
 .fa-mapfocus{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}.fa-mapfocus small{color:var(--muted)}
 .fa-maplist{width:100%;max-height:34vh;overflow:auto;display:grid;gap:6px}.fa-mrow{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 8px}.fa-mrow span{display:grid;margin-right:auto}.fa-mrow small{color:var(--muted)}
+
+/* turn 10: report tables look normal on screen and in print */
+.paper[data-doc=report] .pp-t td,.paper[data-doc=report] .pp-t th{border:1px solid #444;padding:4px 6px;min-height:20px}
+.paper[data-doc=report] .pp-t tbody td{height:22px}
+.paper[data-doc=report] .pp-nil{position:static;clear:both}

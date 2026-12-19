@@ -200,3 +200,10 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - **Patrols list filters:** date range, type (live or manual), outcome, review status, leader and boat.
 - **Timeline:** screen on/off, GPS and network notes are folded into one "Signal and device notes" row that opens on tap. Short screen-off periods (under 45 s) are no longer logged.
 - Checks: `test/turn17.js`, `test/turn18.js`.
+
+## Update 17
+- Vessel log: submitted entries can now be edited (Boats > Manage log entries > Edit). Hour-meter checks ignore the entry's own old readings, engine hours follow the corrected reading, and the edit is written to the audit trail with before and after.
+- Add or edit a log entry can be linked to a patrol (Linked patrol list, last 90 days, unlinked ones only). Linking fills date, legs, note and fuel; an entry that already has times keeps them. Linked patrol can be changed or removed.
+- Editing a patrol (date, boat, legs, times, fuel) now updates its linked vessel log entries, and the audit trail records what changed.
+- Form 1A header shortened ("&", "qty", "Phone", "Fishing ground") with column widths that stop the headers breaking mid-word.
+- Patrol report (Annex 2): table lines are normal height with full borders, the NIL RETURN note sits under Outcomes, and the report still prints on one page.
