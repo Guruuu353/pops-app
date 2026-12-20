@@ -219,3 +219,7 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - Patrol drawer: "Checks, incidents and observations" now lists every observation (type, time, notes, position) and the patrol photographs, next to the fisher checks and incidents.
 - Full patrol PDF: pictures are embedded whatever their address format (they were being listed as "other files"), observations get a table, and the route is drawn over the LMMA boundary and zones with places, scale bar, north arrow and a legend. The Images form shows the same map.
 - Map icons: patrol activity points have their own colour and symbol: start, pause, resume, stop, observation, fisher check, incident, seizure, photograph. The legend lists them.
+
+## Update 20
+- Boats without an hour meter: new "Where the run hours come from" card showing opening hours, trips with legs, older entries without legs (start and end only) and the total. Older entries are listed with Edit. Admin can set the opening hours (set 0 if the log is complete) and the total follows.
+- Vessel log PDF for boats without a meter now shows trip time and total run hours (not meter readings) and is sorted by date.
