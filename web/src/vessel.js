@@ -155,6 +155,15 @@ const Usage=({boat,fb,patrols,vlog,settings})=>{
 const Boats=()=>{
  const {role,can,log,toast,fleet,setFleet,vlog,setVlog,patrols,setPatrols,settings,openAt}=useApp();
  VLOG_ALL=vlog;
+ /* Boats without an hour meter: engine hours follow the trip times in the log, so any add, edit, delete or patrol change moves the totals and the service countdown */
+ useEffect(()=>{if(!fleet||!vlog)return;let ch=false;const nf={...fleet};Object.keys(fleet).forEach(name=>{const fb=fleet[name];if(!fb||!fb.engines||!fb.engines.length||(fb.meta&&fb.meta.trackHours))return;
+  const sum=r1(vlog.filter(v=>v.boat===name&&!v.draft&&v.dep&&v.arr).reduce((a,v)=>a+legRun(v),0));
+  const engs=fb.engines.map(e=>{if(e.runSum==null)return {...e,runBase:r1(e.hrs-sum),runSum:sum};
+   if(Math.abs(e.hrs-r1(e.runBase+e.runSum))>0.06)return {...e,runBase:r1(e.hrs-sum),runSum:sum};
+   if(Math.abs(sum-e.runSum)>0.001)return {...e,hrs:Math.max(0,r1(e.runBase+sum)),runSum:sum};
+   return e;});
+  if(engs.some((e,i)=>e!==fb.engines[i])){nf[name]={...fb,engines:engs};ch=true;}});
+  if(ch)setFleet(()=>nf);},[vlog,fleet]);
  const me=ROLES[role].user;const pwa=!!window.POPS_PWA;
  const boats=role==='cox'?BOATS.filter(b=>b.cox===me):BOATS;
  const write=can('boats')==='w'||can('boats')==='s';const admin=role==='admin';

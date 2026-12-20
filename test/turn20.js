@@ -5,7 +5,7 @@ const get=async c=>((await S.call('GET','/docs',null,S.adminToken)).docs[c])||[]
 const R=await B.open(S.base,{viewport:{width:1280,height:900},serviceWorkers:'block'});const p=R.page;
 await login(p,S.base,'admin@test.org','Admin2026pw');
 await p.goto(S.base+'/#boats');await p.waitForSelector('text=Boats & Equipment');
-await p.click('button:has-text("Add boat")');await p.fill('#abn','NM Boat');await p.selectOption('#abe','1');await p.fill('#abh1','12');await p.locator('.modal .chk input[type=checkbox]').first().uncheck();await p.click('.modal button:has-text("Add boat")');await p.waitForTimeout(900);
+await p.click('button:has-text("Add boat")');await p.fill('#abn','NM Boat');await p.selectOption('#abe','1');await p.fill('#abh1','10');await p.locator('.modal .chk input[type=checkbox]').first().uncheck();await p.click('.modal button:has-text("Add boat")');await p.waitForTimeout(900);
 const fl0=(await get('fleet')).find(x=>x.id==='NM Boat');const eid=fl0.engines[0].id;
 const row=(id,trip,date,m)=>({id,trip,leg:1,legs:1,legLabel:'',boat:'NM Boat',date,dep:'08:00',from:'Pate',to:'Iweni',arr:'09:00',note:'',m:{[eid]:m},by:'JM',patrol:'',draft:false,verifiedBy:'Cox'});
 await put('vlog','A-L1',row('A-L1','A','2026-12-10',11));await put('vlog','B-L1',row('B-L1','B','2026-12-11',12));

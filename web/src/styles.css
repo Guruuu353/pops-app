@@ -981,3 +981,5 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .paper[data-doc=report] .pp-t td,.paper[data-doc=report] .pp-t th{border:1px solid #444;padding:4px 6px;min-height:20px}
 .paper[data-doc=report] .pp-t tbody td{height:22px}
 .paper[data-doc=report] .pp-nil{position:static;clear:both}
+
+.srcchip.obs{background:#7c3aed}.mlegend.act{margin-top:4px}.mlegend.act li{align-items:center}

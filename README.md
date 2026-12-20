@@ -213,3 +213,9 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - Boats without an hour meter: editing a trip or its patrol recalculates run hours, shifts the readings of later trips and updates the engine totals and service countdown.
 - Boats with an hour meter: the engine card shows the meter reading; editing a submitted trip checks against the previous trip's reading, not its own.
 - Editing a patrol's times, crew or boat rewrites the linked vessel log entries (times, comments, hours).
+
+## Update 19
+- Boats without an hour meter: engine hours are now worked out from the trip times in the vessel log. Adding, editing or deleting a trip, or editing its patrol, moves the total hours, the run since last service and the service countdown. Setting the hours by hand (Edit engine, service record) is respected and becomes the new starting point.
+- Patrol drawer: "Checks, incidents and observations" now lists every observation (type, time, notes, position) and the patrol photographs, next to the fisher checks and incidents.
+- Full patrol PDF: pictures are embedded whatever their address format (they were being listed as "other files"), observations get a table, and the route is drawn over the LMMA boundary and zones with places, scale bar, north arrow and a legend. The Images form shows the same map.
+- Map icons: patrol activity points have their own colour and symbol: start, pause, resume, stop, observation, fisher check, incident, seizure, photograph. The legend lists them.
