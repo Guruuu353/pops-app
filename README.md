@@ -223,3 +223,20 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 ## Update 20
 - Boats without an hour meter: new "Where the run hours come from" card showing opening hours, trips with legs, older entries without legs (start and end only) and the total. Older entries are listed with Edit. Admin can set the opening hours (set 0 if the log is complete) and the total follows.
 - Vessel log PDF for boats without a meter now shows trip time and total run hours (not meter readings) and is sorted by date.
+
+## Update 21
+
+- **New roles (admin adds them in Staff):** Fisheries Director (the Fisheries Officer's view plus partners and boats) and KWS Representative.
+- **KWS Representative** sees only incidents referred to KWS, the patrols behind them (or patrols the admin marks "Joint with KWS"), and a KWS dashboard. They record a response (received, under investigation, case opened, referred to court, closed) and can comment. The server filters the data, not just the screen.
+- **Comments** on patrols and incidents for read-only roles (Fisheries, Board, KWS).
+- **Confirm dialogs** (in-app, not browser pop-ups) before deleting routes, live trails, zones, list items, drafts and similar records.
+- **Incident PDF**: preview and download from the incident, with the referenced patrol in full as an annex.
+- **Live map**: routes get thinner as more are selected. Route replay shows moving, stopped, paused and signal-lost parts. Patrol details replay completed patrols only. Manage routes defaults to this week, with week arrows, date range and All.
+- **Patrol end time** is fixed when the patrol is stopped. Saving a draft or submitting no longer changes it.
+- **Timeline** has a summary line. **Patrol PDF** has a time check (patrol length, GPS moving/stopped, boat run) and blank cells show "-".
+- **Manual patrols** (admin and Ranger app): choose whether the boat had trip legs. With no legs, boat hours are not taken from the patrol time.
+
+## Update 22
+
+- Fixed double-counted signal gaps: reopening the app while a patrol is already recording no longer re-bridges the same gap or repeats "Resumed / Signal gap / Start position".
+- Patrol PDF: repeated app-reopen and duplicate events are left out of the timeline; "Area patrolled" falls back to Iweni LMMA when the GPS shows the patrol was inside it; a note flags boat leg times that fall outside the patrol, run backwards or overlap.

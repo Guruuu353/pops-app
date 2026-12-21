@@ -369,7 +369,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
 
   // ---- dashboards ----
   R('GET', '/api/compliance', true, ({ user, query }) => {
-    if (!['admin', 'board', 'fisheries'].includes(user.role)) throw forbid();
+    if (!['admin', 'board', 'fisheries', 'fdirector'].includes(user.role)) throw forbid();
     const now = nairobiNow(); const to = D.isoDate(query.to) ? query.to : now.date;
     const from = D.isoDate(query.from) ? query.from : new Date(Date.parse(to) - 29 * 864e5).toISOString().slice(0, 10);
     if (Date.parse(to) - Date.parse(from) > 800 * 864e5) throw bad('Range is too long');
@@ -387,7 +387,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
   R('GET', '/api/summary', true, ({ user }) => {
     const c = (sql, ...a) => one(sql, ...a).c;
     const s = {};
-    if (['admin', 'board', 'fisheries'].includes(user.role)) {
+    if (['admin', 'board', 'fisheries', 'fdirector'].includes(user.role)) {
       s.awaiting_review = c("SELECT COUNT(*) c FROM records WHERE status='submitted'");
       s.patrols_30d = c("SELECT COUNT(*) c FROM records WHERE kind='patrol' AND status!='draft' AND occurred_at>=?", new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
       s.incidents_30d = c("SELECT COUNT(*) c FROM records WHERE kind='incident' AND status!='draft' AND occurred_at>=?", new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
@@ -403,29 +403,29 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
 
   // ---- document store: the working records of each module, saved as the app creates and edits them ----
   const COLL = {
-    patrols:   { r: ['admin', 'board', 'ranger', 'cox', 'fisheries', 'bmu', 'officer'], w: ['admin', 'ranger', 'cox'] },
-    incidents: { r: ['admin', 'board', 'ranger', 'fisheries'], w: ['admin', 'ranger'] },
-    enc:       { r: ['admin', 'board', 'ranger', 'fisheries'], w: ['admin', 'ranger'] },
-    seiz:      { r: ['admin', 'board', 'ranger', 'fisheries'], w: ['admin', 'ranger'] },
+    patrols:   { r: ['admin', 'board', 'ranger', 'cox', 'fisheries', 'fdirector', 'bmu', 'officer', 'kws'], w: ['admin', 'ranger', 'cox'] },
+    incidents: { r: ['admin', 'board', 'ranger', 'fisheries', 'fdirector', 'kws'], w: ['admin', 'ranger'] },
+    enc:       { r: ['admin', 'board', 'ranger', 'fisheries', 'fdirector', 'kws'], w: ['admin', 'ranger'] },
+    seiz:      { r: ['admin', 'board', 'ranger', 'fisheries', 'fdirector', 'kws'], w: ['admin', 'ranger'] },
     pre:       { r: ['admin', 'ranger'], w: ['admin', 'ranger'] },
-    obs:       { r: ['admin', 'board', 'ranger', 'fisheries'], w: ['admin', 'ranger', 'cox'] },
-    checks:    { r: ['admin', 'board', 'ranger', 'fisheries'], w: ['admin', 'ranger'] },
+    obs:       { r: ['admin', 'board', 'ranger', 'fisheries', 'fdirector', 'kws'], w: ['admin', 'ranger', 'cox'] },
+    checks:    { r: ['admin', 'board', 'ranger', 'fisheries', 'fdirector', 'kws'], w: ['admin', 'ranger'] },
     tour:      { r: ['admin', 'board', 'tourfin'], w: ['admin', 'tourfin'] },
     fin:       { r: ['admin', 'board', 'tourfin'], w: ['admin', 'tourfin', 'board'] },
     donors:    { r: ['admin', 'board', 'tourfin'], w: ['admin', 'tourfin'] },
-    coral:     { r: ['admin', 'board', 'officer', 'fisheries'], w: ['admin', 'officer'] },
+    coral:     { r: ['admin', 'board', 'officer', 'fisheries', 'fdirector'], w: ['admin', 'officer'] },
     vlog:      { r: ['admin', 'board', 'cox'], w: ['admin', 'cox'] },
-    projects:  { r: ['admin', 'board', 'officer', 'fisheries', 'bmu', 'ranger', 'cox', 'tourfin'], w: ['admin'] },
+    projects:  { r: ['admin', 'board', 'officer', 'fisheries', 'fdirector', 'bmu', 'ranger', 'cox', 'tourfin'], w: ['admin'] },
     projwork:  { r: ['admin', 'board', 'officer'], w: ['admin', 'officer'] },
-    bmus:      { r: ['admin', 'board', 'bmu', 'fisheries'], w: ['admin'] },
+    bmus:      { r: ['admin', 'board', 'bmu', 'fisheries', 'fdirector'], w: ['admin'] },
     partners:  { r: ['admin', 'board'], w: ['admin'] },
     meetings:  { r: ['admin', 'board'], w: ['admin'] },
-    docs:      { r: ['admin', 'board', 'officer', 'fisheries'], w: ['admin'] },
-    fleet:     { r: ['admin', 'board', 'cox', 'ranger', 'fisheries'], w: ['admin', 'cox'] },
+    docs:      { r: ['admin', 'board', 'officer', 'fisheries', 'fdirector'], w: ['admin'] },
+    fleet:     { r: ['admin', 'board', 'cox', 'ranger', 'fisheries', 'fdirector'], w: ['admin', 'cox'] },
     assign:    { r: ['admin', 'officer'], w: ['admin'] },
     equip:     { r: ['admin', 'cox'], w: ['admin', 'cox'] },
     sos:       { r: ['admin', 'board', 'ranger', 'cox', 'officer'], w: ['admin', 'ranger', 'cox', 'officer'] },
-    settings:  { r: ['admin', 'board', 'ranger', 'cox', 'officer', 'fisheries', 'bmu', 'tourfin'], w: ['admin'] },
+    settings:  { r: ['admin', 'board', 'ranger', 'cox', 'officer', 'fisheries', 'fdirector', 'bmu', 'tourfin', 'kws'], w: ['admin'] },
   };
   // live positions of staff (admin, officers, rangers): one row per user, kept only for the latest fix and a short trail
   R('POST', '/api/pos', true, ({ user, body }) => {
@@ -461,10 +461,46 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     return { staff: q("SELECT data FROM docs WHERE coll='pos'").map((r) => JSON.parse(r.data)).filter((x) => Date.parse(x.at) > cutoff) };
   });
   const collOf = (name, user, mode) => { const c = COLL[name]; if (!c) throw nf('Unknown collection'); if (!c[mode].includes(user.role)) throw forbid('Your role cannot ' + (mode === 'w' ? 'change' : 'view') + ' this'); return c; };
+  // The KWS representative only ever receives incidents referred to KWS and the patrols those incidents came from (or that a ranger marked as joint with KWS)
+  const kwsScope = (out) => {
+    const incs = (out.incidents || (out.incidents = q("SELECT id,data,version FROM docs WHERE coll='incidents'").map((r) => ({ ...JSON.parse(r.data), id: r.id, _v: r.version })))).filter((i) => i.ref === 'KWS');
+    const pids = new Set(incs.map((i) => i.patrol).filter(Boolean));
+    const keepP = (out.patrols || []).filter((p) => pids.has(p.id) || p.kws === true || (p.incList || []).some((i) => i.ref === 'KWS'));
+    const kp = new Set(keepP.map((p) => p.id));
+    out.incidents = incs; out.patrols = keepP;
+    for (const k of ['enc', 'seiz', 'obs', 'checks']) if (out[k]) out[k] = out[k].filter((x) => kp.has(x.patrol));
+    for (const k of Object.keys(out)) if (!['incidents', 'patrols', 'enc', 'seiz', 'obs', 'checks', 'settings'].includes(k)) delete out[k];
+  };
   R('GET', '/api/docs', true, ({ user, query }) => {
     const out = {}; const only = query && query.only ? String(query.only).split(',') : null; // ?only=patrols,incidents for light live refreshes
     for (const [name, c] of Object.entries(COLL)) if (c.r.includes(user.role) && (!only || only.includes(name))) out[name] = q('SELECT id,data,version FROM docs WHERE coll=?', name).map((r) => ({ ...JSON.parse(r.data), id: r.id, _v: r.version }));
+    if (user.role === 'kws') kwsScope(out);
     return { docs: out };
+  });
+  // Comments and directives on a patrol or incident by people who read but do not edit it (Fisheries Director and Officer, Board, KWS)
+  R('POST', '/api/docs/:coll/:id/comment', true, ({ user, params, body }) => {
+    if (!['patrols', 'incidents'].includes(params.coll)) throw bad('Comments are only for patrols and incidents');
+    const c = COLL[params.coll]; if (!c.r.includes(user.role)) throw forbid();
+    const text = String(body.text || '').trim().slice(0, 1500); if (!text) throw bad('Write a comment first');
+    const old = one('SELECT * FROM docs WHERE coll=? AND id=?', params.coll, params.id); if (!old) throw nf();
+    const d = JSON.parse(old.data);
+    if (user.role === 'kws' && !(params.coll === 'incidents' ? d.ref === 'KWS' : true)) throw forbid();
+    d.comments = [...(d.comments || []), { by: user.name, role: ROLES[user.role], at: nowIso(), text }];
+    run('UPDATE docs SET data=?,version=version+1,updated_at=? WHERE coll=? AND id=?', JSON.stringify(d), nowIso(), params.coll, params.id);
+    audit(user, 'commented', params.coll, params.id, {}); return { ok: true, comments: d.comments };
+  });
+  R('POST', '/api/incidents/:id/kws', true, ({ user, params, body }) => {
+    if (!['admin', 'kws'].includes(user.role)) throw forbid('Only the KWS representative or the administrator can record the KWS response');
+    const old = one("SELECT * FROM docs WHERE coll='incidents' AND id=?", params.id); if (!old) throw nf();
+    const d = JSON.parse(old.data); if (d.ref !== 'KWS') throw bad('This incident has not been referred to KWS');
+    const STATUS = ['Received', 'Under investigation', 'Case opened', 'Referred to court', 'Closed by KWS'];
+    const status = STATUS.includes(body.status) ? body.status : 'Received';
+    const prev = d.kwsResp || { history: [] };
+    const next = { status, officer: String(body.officer || user.name).slice(0, 80), caseRef: String(body.caseRef || '').slice(0, 60), note: String(body.note || '').slice(0, 1500), at: nowIso(), by: user.name, history: [...(prev.history || []), { at: nowIso(), by: user.name, status, note: String(body.note || '').slice(0, 300) }].slice(-50) };
+    d.kwsResp = next;
+    if (status === 'Closed by KWS' && d.stage < 3) d.stage = 3;
+    run('UPDATE docs SET data=?,version=version+1,updated_at=? WHERE coll=? AND id=?', JSON.stringify(d), nowIso(), 'incidents', params.id);
+    audit(user, 'kws_response', 'incidents', params.id, { status }); return { ok: true, kwsResp: next };
   });
   R('PUT', '/api/docs/:coll/:id', true, ({ user, params, body }) => {
     collOf(params.coll, user, 'w');

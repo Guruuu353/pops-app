@@ -14,6 +14,8 @@ const READ_ALL = {
   admin: KINDS,
   board: KINDS,
   fisheries: ['patrol', 'incident', 'observation', 'fisher_check'],
+  fdirector: ['patrol', 'incident', 'observation', 'fisher_check'],
+  kws: ['incident'],
   bmu: ['patrol'],
   officer: ['patrol', 'observation'],
   ranger: ['patrol', 'incident', 'observation', 'fisher_check'],

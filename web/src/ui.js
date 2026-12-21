@@ -267,3 +267,9 @@ const ScrollBtns=()=>{
 
 /* shrink a form preview to the width of its box on small screens (never when printing); it still scrolls sideways if it must */
 (function(){let t=0;const run=()=>{t=0;document.querySelectorAll('.pp-wrap .paper').forEach(p=>{const w=p.closest('.pp-wrap');if(!w)return;p.style.zoom='';const cs=getComputedStyle(w);const avail=w.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0);const need=parseFloat(getComputedStyle(p).minWidth)||p.scrollWidth;if(!(avail>0)||!(need>0))return;const s=Math.min(1,avail/need);if(s<0.995)p.style.zoom=String(Math.max(0.3,s));});};const q=()=>{if(!t)t=requestAnimationFrame(run);};try{new MutationObserver(q).observe(document.documentElement,{childList:true,subtree:true});window.addEventListener('resize',q);window.addEventListener('orientationchange',q);}catch(e){}})();
+
+/* in-app confirmation dialog, used instead of the browser's confirm() so it always shows, also in the installed app */
+const ASK={fn:null};
+const ask=(msg,o={})=>new Promise(res=>{if(ASK.fn)ASK.fn({msg,...o,res});else res(window.confirm(msg));});
+const AskHost=()=>{const [q,setQ]=useState(null);useEffect(()=>{ASK.fn=setQ;return()=>{ASK.fn=null;};},[]);const done=v=>{const r=q.res;setQ(null);r(v);};
+ return q?html`<${Modal} open=${true} onClose=${()=>done(false)} title=${q.title||'Please confirm'}><div className="form"><p className="wide">${q.msg}</p><div className="form-foot wide"><${Btn} id="ask-no" onClick=${()=>done(false)}>No, keep it</${Btn}><${Btn} kind="danger" id="ask-yes" onClick=${()=>done(true)}>Yes, continue</${Btn}></div></div></${Modal}>`:null;};

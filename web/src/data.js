@@ -61,6 +61,7 @@ const MODS=[
  {id:'audit',label:'Audit Trail',icon:'audit',group:'Admin',fn:'Activity and access history'},
  {id:'guide',label:'Guide',icon:'reports',group:'Help',fn:'How to use POps, SOS and templates'}
 ];
+const isFish=r=>r==='fisheries'||r==='fdirector';
 const ROLES={
  admin:{label:'Super Admin',sub:'CBO Manager / LMMA Manager',user:'',ini:'',
   mods:{dashboard:'w',search:'w','live-map':'w',patrols:'w',incidents:'w','iweni-lmma':'w',projects:'w',coral:'w',staff:'w',bmus:'w',partners:'w',boats:'w',tourism:'w',finance:'w',payments:'w',website:'w',reports:'w',import:'w',permissions:'w',audit:'r'}},
@@ -72,8 +73,12 @@ const ROLES={
   mods:{dashboard:'s','live-map':'r',patrols:'r',boats:'s'}},
  officer:{label:'Conservation Officer',sub:'Project-based access',user:'',ini:'',
   mods:{dashboard:'s','live-map':'s',projects:'s',coral:'s',reports:'s'}},
- fisheries:{label:'Fisheries Officer',sub:'Read-only access',user:'',ini:'',
-  mods:{dashboard:'r','live-map':'r',patrols:'r','iweni-lmma':'r',projects:'r',coral:'r',reports:'r'}},
+ fisheries:{label:'Fisheries Officer',sub:'Fisheries oversight, read and comment',user:'',ini:'',
+  mods:{dashboard:'r','live-map':'r',patrols:'r',incidents:'r','iweni-lmma':'r',projects:'r',coral:'r',bmus:'r',reports:'r'}},
+ fdirector:{label:'Fisheries Director',sub:'Fisheries oversight, directives and reports',user:'',ini:'',
+  mods:{dashboard:'r','live-map':'r',patrols:'r',incidents:'r','iweni-lmma':'r',projects:'r',coral:'r',bmus:'r',partners:'r',boats:'r',reports:'r'}},
+ kws:{label:'KWS Representative',sub:'Incidents referred to KWS',user:'',ini:'',
+  mods:{dashboard:'s','live-map':'s',patrols:'r',incidents:'s','iweni-lmma':'r'}},
  bmu:{label:'BMU Representative',sub:'Restricted read-only access',user:'',ini:'',
   mods:{dashboard:'r','live-map':'r',patrols:'r','iweni-lmma':'r',reports:'r'}},
  tourfin:{label:'Tourism and Finance Officer',sub:'Tourism and finance entries',user:'',ini:'TF',
@@ -126,7 +131,9 @@ const LAYER_ACCESS={
  ranger:['patrols','incidents','zones','wildlife','habitat','boats','rangers','activity','sos','bmus','staff'],
  cox:['patrols','zones','boats','rangers','sos','bmus','staff'],
  officer:['restoration','zones','wildlife','habitat','projects','sos','bmus','staff'],
- fisheries:['patrols','zones','restoration','wildlife','habitat','projects','rangers','activity','bmus'],
+ fisheries:['patrols','incidents','zones','restoration','wildlife','habitat','projects','rangers','activity','bmus'],
+ fdirector:['patrols','incidents','zones','restoration','wildlife','habitat','projects','rangers','activity','boats','bmus'],
+ kws:['patrols','incidents','zones'],
  bmu:['patrols','zones','projects'],
  tourfin:[]
 };
@@ -156,11 +163,11 @@ const PARTNERS=[];
 
 /* ---------- reports ---------- */
 const REPORTS=[
- {id:'RPT-PAT-2026-10',name:'Patrol report, October 2026',type:'Patrol',bmu:'all',date:'01 Nov 2026',roles:['admin','board','fisheries','bmu','officer']},
+ {id:'RPT-PAT-2026-10',name:'Patrol report, October 2026',type:'Patrol',bmu:'all',date:'01 Nov 2026',roles:['admin','board','fisheries','fdirector','bmu','officer']},
  {id:'RPT-INC-2026-10',name:'Incident report, October 2026',type:'Incident',bmu:'all',date:'01 Nov 2026',roles:['admin','board']},
- {id:'RPT-LMA-2026-Q3',name:'Iweni LMMA quarterly report, Q3 2026',type:'LMMA',bmu:'all',date:'12 Oct 2026',roles:['admin','board','fisheries','bmu']},
- {id:'RPT-CRL-2026-10',name:'Coral restoration monitoring, October 2026',type:'Coral restoration',bmu:'all',date:'03 Nov 2026',roles:['admin','board','fisheries','officer']},
- {id:'RPT-PRJ-2026-Q3',name:'Project progress report, Q3 2026',type:'Project',bmu:'all',date:'10 Oct 2026',roles:['admin','board','fisheries','officer']},
+ {id:'RPT-LMA-2026-Q3',name:'Iweni LMMA quarterly report, Q3 2026',type:'LMMA',bmu:'all',date:'12 Oct 2026',roles:['admin','board','fisheries','fdirector','bmu']},
+ {id:'RPT-CRL-2026-10',name:'Coral restoration monitoring, October 2026',type:'Coral restoration',bmu:'all',date:'03 Nov 2026',roles:['admin','board','fisheries','fdirector','officer']},
+ {id:'RPT-PRJ-2026-Q3',name:'Project progress report, Q3 2026',type:'Project',bmu:'all',date:'10 Oct 2026',roles:['admin','board','fisheries','fdirector','officer']},
  {id:'RPT-TOU-2026-10',name:'Tourism report, October 2026',type:'Tourism',bmu:'all',date:'02 Nov 2026',roles:['admin','board','tourism','finance']},
  {id:'RPT-BOA-2026-10',name:'Boat and equipment report, October 2026',type:'Boat and equipment',bmu:'all',date:'02 Nov 2026',roles:['admin','cox']},
  {id:'RPT-FIN-2026-10',name:'Financial report, October 2026',type:'Finance',bmu:'all',date:'04 Nov 2026',roles:['admin','board','finance']},

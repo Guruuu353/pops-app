@@ -983,3 +983,13 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .paper[data-doc=report] .pp-nil{position:static;clear:both}
 
 .srcchip.obs{background:#7c3aed}.mlegend.act{margin-top:4px}.mlegend.act li{align-items:center}
+
+.wkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.wknav{display:flex;gap:6px;align-items:center;font-size:13px}
+.cmbox .cm{border-left:3px solid var(--c1,#0f6b7a);padding:4px 10px;margin:6px 0;background:rgba(127,127,127,.08);border-radius:6px}.cm-new{display:grid;gap:6px;margin-top:8px}.cm-new textarea,.kws-f textarea{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit}
+.incx{margin-top:14px;display:grid;gap:12px}.kwsp{border:1px solid rgba(127,127,127,.3);border-radius:10px;padding:10px}
+
+.gm-track.dimr{opacity:.3!important}.gm-rp{stroke:#00e5a0;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.7))}
+.gm-rpulse{opacity:.35;transform-box:fill-box;transform-origin:center;animation:rpp 1.3s ease-out infinite}@keyframes rpp{0%{transform:scale(.5);opacity:.6}100%{transform:scale(1.9);opacity:0}}
+.rplay{display:grid;gap:6px;margin:8px 0}.rp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rp-clock{font-variant-numeric:tabular-nums}.rplay input[type=range]{width:100%}
+
+.tsum{display:flex;flex-direction:column;gap:4px;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line,#2a3a4a);border-radius:10px;background:var(--card2,rgba(120,160,200,.08))}.tsum b{font-size:13px}

@@ -112,6 +112,8 @@ const ROLES = {
   cox: 'Coxswain',
   officer: 'Conservation Officer',
   fisheries: 'Fisheries Officer',
+  fdirector: 'Fisheries Director',
+  kws: 'KWS Representative',
   bmu: 'BMU Representative',
   tourfin: 'Tourism and Finance Officer',
 };
