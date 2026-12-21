@@ -240,3 +240,14 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 
 - Fixed double-counted signal gaps: reopening the app while a patrol is already recording no longer re-bridges the same gap or repeats "Resumed / Signal gap / Start position".
 - Patrol PDF: repeated app-reopen and duplicate events are left out of the timeline; "Area patrolled" falls back to Iweni LMMA when the GPS shows the patrol was inside it; a note flags boat leg times that fall outside the patrol, run backwards or overlap.
+
+## Update 23
+
+- KWS: a patrol shows to the KWS Representative automatically when KWS people are ticked or counted on it (live, assigned or manual). Patrol comments and the "Joint with KWS" tick are removed. Comments stay on incidents referred to KWS.
+- Route replay starts by itself the first time a completed patrol opens, at normal speed, and holds longer at stops, pauses and signal loss. The Ranger app now has the same player on a completed patrol.
+- Every map has a route width button (Auto, Thin, Std). Auto narrows routes as their number grows.
+- "Patrols with incidents" (admin) and Incidents (Ranger map) show only incidents, fisher checks, observations, seizures and photos, plus the routes they belong to.
+- Map icons have a different shape for each activity (triangle incident, diamond observation, rounded square check, hexagon seizure, octagon stop, circles for start, pause, resume and photo). The legend matches.
+- The map control column no longer hides the full screen button on small maps.
+- Time pickers guess AM/PM from the hour (5 to 11 AM, otherwise PM) and have a Now button. Manual patrol: the next fisher check copies gear, ground, origin, action and time of the last. Fisher check rows can record the vessel caught.
+- Audit trail: newest first with From and To dates.

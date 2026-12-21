@@ -993,3 +993,13 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .rplay{display:grid;gap:6px;margin:8px 0}.rp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rp-clock{font-variant-numeric:tabular-nums}.rplay input[type=range]{width:100%}
 
 .tsum{display:flex;flex-direction:column;gap:4px;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line,#2a3a4a);border-radius:10px;background:var(--card2,rgba(120,160,200,.08))}.tsum b{font-size:13px}
+
+.gm-ctl button.gm-rw{font:700 11px var(--font-b);letter-spacing:.02em}
+.geomap.compact .gm-ctl{grid-template-columns:repeat(2,36px);gap:4px;max-height:calc(100% - 20px)}
+.geomap.compact .gm-ctl button{width:36px;height:36px;font-size:17px}
+.geomap.compact .gm-ctl button.gm-rw{font-size:10px}
+.geomap .gm-ctl{max-height:calc(100% - 20px);overflow-y:auto;scrollbar-width:none}
+.geomap .gm-ctl::-webkit-scrollbar{display:none}
+.gm-fsb{order:-1}
+.geomap.gm-full .gm-ctl{top:14px}
+.tm12 .tm-now{font:600 11px var(--font-b);padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}

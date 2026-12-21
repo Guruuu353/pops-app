@@ -643,11 +643,11 @@ const Permissions=()=>{
 
 /* ---------- Audit Trail ---------- */
 const Audit=()=>{
- const {audit}=useApp();const [q,setQ]=useState('');const [m,setM]=useState('All');
+ const {audit}=useApp();const [q,setQ]=useState('');const [m,setM]=useState('All');const [d1,setD1]=useState('');const [d2,setD2]=useState('');
  const mods=['All',...Array.from(new Set(audit.map(a=>a[3])))];
- const rows=audit.map((a,i)=>({id:i,t:a[0],u:a[1],a:a[2],m:a[3],r:a[4]})).filter(r=>(m==='All'||r.m===m)&&(r.u+r.a+r.r).toLowerCase().includes(q.toLowerCase()));
+ const rows=audit.map((a,i)=>({id:i,t:a[0],u:a[1],a:a[2],m:a[3],r:a[4]})).map(r=>{const ts=Date.parse(String(r.t).replace(',',''));return {...r,ts:isNaN(ts)?0:ts};}).filter(r=>(m==='All'||r.m===m)&&(r.u+r.a+r.r).toLowerCase().includes(q.toLowerCase())&&(!d1||r.ts>=new Date(d1+'T00:00:00').getTime())&&(!d2||r.ts<=new Date(d2+'T23:59:59').getTime())).sort((a,b)=>b.ts-a.ts);
  return html`<div><${PageHead} title="Audit Trail" sub="Who did what, when, and to which record"/>
  <${Notice} tone="info" title="Read-only">Entries cannot be edited or deleted. Changes made on this device in this session appear at the top.</${Notice}>
- <${Card}><div className="toolbar"><div className="search"><${Icon} n="search" s=${16}/><input aria-label="Search audit trail" placeholder="Search user, action or record" value=${q} onChange=${e=>setQ(e.target.value)}/></div><select aria-label="Filter by module" value=${m} onChange=${e=>setM(e.target.value)}>${mods.map(x=>html`<option key=${x}>${x}</option>`)}</select></div>
+ <${Card}><div className="toolbar"><div className="search"><${Icon} n="search" s=${16}/><input aria-label="Search audit trail" placeholder="Search user, action or record" value=${q} onChange=${e=>setQ(e.target.value)}/></div><select aria-label="Filter by module" value=${m} onChange=${e=>setM(e.target.value)}>${mods.map(x=>html`<option key=${x}>${x}</option>`)}</select><label className="small muted">From <input type="date" aria-label="From date" value=${d1} onChange=${e=>setD1(e.target.value)}/></label><label className="small muted">To <input type="date" aria-label="To date" value=${d2} onChange=${e=>setD2(e.target.value)}/></label></div>
  <${Table} empty="No activity recorded yet." cols=${[{h:'Date and time',k:'t',cls:'nw'},{h:'User',k:'u'},{h:'Action',k:'a'},{h:'Module',k:'m'},{h:'Record',k:'r',cls:'mono'}]} rows=${rows}/></${Card}></div>`;
 };

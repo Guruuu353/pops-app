@@ -24,7 +24,7 @@ const GpsInput=({id,value,onChange,optional=true})=>{
 };
 
 /* ---- one fisher check (one row of Form 1A); a seized item fills the Seizure Form ---- */
-const blankFish=()=>({time:'',name:'',role:'',ev:[],id:'',phone:'',gear:'Hand line',gearId:'',qty:'',ground:'',origin:'Pate',code:'',action:ACTIONS[0],details:'',seized:false,items:[blankItem()],ll:null});
+const blankFish=()=>({vessels:[],time:'',name:'',role:'',ev:[],id:'',phone:'',gear:'Hand line',gearId:'',qty:'',ground:'',origin:'Pate',code:'',action:ACTIONS[0],details:'',seized:false,items:[blankItem()],ll:null});
 const blankMInc=()=>({cat:INC_CATS[0],time:'',desc:'',unknown:false,vessels:[],persons:[{name:'',role:'',id:'',phone:''}],code:'',ll:null,ev:[],gear:'None',gearId:'',qty:'',ground:'',origin:'',actionTaken:''});
 const FisherRow=({e,i,set,del,pre})=>{
  const u=(k,v)=>set(i,{[k]:v});
@@ -42,6 +42,7 @@ const FisherRow=({e,i,set,del,pre})=>{
   <${Field} label="Action taken" id=${pre+'a'+i}><${Sel} id=${pre+'a'+i} value=${e.action} onChange=${v=>{set(i,{action:v});if(v==='Gear confiscated'&&!e.seized)seized(true);}} opts=${ACTIONS}/></${Field}>
   <${Field} label="Fishing ground" id=${pre+'f'+i}><${Inp} id=${pre+'f'+i} value=${e.ground} onChange=${v=>u('ground',v)} placeholder="Leave empty to use the patrol area"/></${Field}>
   <${Field} label="Details" id=${pre+'d'+i} wide=${true}><${Inp} id=${pre+'d'+i} value=${e.details} onChange=${v=>u('details',v)}/></${Field}>
+  <${VesselRows} list=${e.vessels||[]} onChange=${v=>u('vessels',v)} pre=${pre+'fv'+i+'-'} title="Vessel caught on this check (not the patrol vessel)"/>
   <${Field} label="Seized" id=${pre+'s'+i} wide=${true}><label className="chk"><input type="checkbox" checked=${!!e.seized} onChange=${x=>seized(x.target.checked)}/> <span>Gear seized or confiscated (fills the Seizure Form)</span></label></${Field}>
   ${e.seized&&html`<div className="wide seizebox"><p className="small muted">Name each item seized. The Seizure Form (officer, station, place, time) fills itself.</p>${e.items.map((it,k)=>html`<div key=${k} className="seize-r"><input aria-label=${'Item '+(k+1)+' name'} placeholder="Item" value=${it.name} onChange=${x=>setIt(k,'name',x.target.value)}/><${Sel} id=${pre+'u'+i+'-'+k} value=${it.unit} onChange=${v=>setIt(k,'unit',v)} opts=${UNITS}/><input aria-label="Quantity" placeholder="Qty" type="number" value=${it.qty} onChange=${x=>setIt(k,'qty',x.target.value)}/><input aria-label="Value" placeholder="Value" type="number" value=${it.value} onChange=${x=>setIt(k,'value',x.target.value)}/></div>`)}${e.items.length<7&&html`<button type="button" className="btn small" onClick=${()=>u('items',[...e.items,blankItem()])}>Add an item</button>`}</div>`}
   <${Field} label="Where (optional GPS for this check)" id=${pre+'l'+i} wide=${true}><${GpsInput} id=${pre+'l'+i} value=${e.ll} onChange=${v=>u('ll',v)}/></${Field}>
@@ -107,7 +108,7 @@ const ManualPatrol=({who='admin',onClose,edit})=>{
    const enc=[],seiz=[],events=[{t:when(f.start),k:'start',n:'Left at '+ampm(f.start)+(area?' for '+area:''),ll:ll?[ll.lat,ll.lon]:null}];
    f.enc.filter(r=>r.name.trim()||r.code||r.details.trim()||r.id.trim()).forEach(r=>{
     const n=enc.length+1;const rl=r.ll?[r.ll.lat,r.ll.lon]:(ll?[ll.lat,ll.lon]:null);
-    const rec={n,time:r.time||'',name:r.name.trim(),role:r.role||'',ev:(r.ev||[]).map(x=>({...x})),id:r.id.trim(),phone:r.phone.trim(),gear:r.gear||'None',gearId:r.gearId||'',qty:r.qty||'',ground:r.ground.trim()||area,origin:r.origin.trim()||'Pate',code:r.code||'',action:r.action||'',details:r.details.trim(),seized:!!r.seized,ll:rl};
+    const rec={n,time:r.time||'',name:r.name.trim(),role:r.role||'',ev:(r.ev||[]).map(x=>({...x})),id:r.id.trim(),phone:r.phone.trim(),gear:r.gear||'None',gearId:r.gearId||'',qty:r.qty||'',ground:r.ground.trim()||area,origin:r.origin.trim()||'Pate',code:r.code||'',action:r.action||'',details:r.details.trim(),vessels:cleanVes(r.vessels),vessel:vesTxt(r.vessels),seized:!!r.seized,ll:rl};
     enc.push(rec);events.push({t:when(r.time),k:rec.seized?'seizure':'check',n:rec.name||'Fisher check',ll:rl});
     if(rec.seized){let items=(r.items||[]).filter(x=>x.name.trim());if(!items.length)items=[{name:(rec.gear&&rec.gear!=='None'?rec.gear+' '+rec.gearId:'Item seized').trim(),unit:'Piece',qty:rec.qty||'1',value:''}];seiz.push({...mkSeizure(rec,items,pBase,1),no:'SZ-'+id.slice(-4)+'-'+n});}
    });
@@ -162,7 +163,7 @@ const ManualPatrol=({who='admin',onClose,edit})=>{
   <${Field} label="Inside the Iweni LMMA" id=${pre+'in'} wide=${true}>${f.ll?html`<p className="small">${inLmmaNow?'Yes. The coordinates are inside the Iweni LMMA, so this counts as an LMMA visit.':'No. The coordinates are outside the Iweni LMMA.'}</p>`:html`<label className="chk"><input type="checkbox" checked=${f.inLmma} onChange=${e=>u('inLmma',e.target.checked)}/> <span>The patrol went inside the Iweni LMMA (counts as an LMMA visit)</span></label>`}</${Field}>
   <h4 className="mini-h wide">Fisher checks and infringements (Form 1A) — ${f.enc.length}</h4>
   <div className="wide encedit">${f.enc.map((e,i)=>html`<${FisherRow} key=${i} e=${e} i=${i} pre=${pre+'fc'} set=${setEnc} del=${k=>setF(o=>({...o,enc:o.enc.filter((_,j)=>j!==k)}))}/>`)}
-   <button type="button" className="btn small" id=${pre+'add-fc'} onClick=${()=>setF(o=>({...o,enc:[...o.enc,blankFish()]}))}>${f.enc.length?'Add another fisher check':'Add a fisher check'}</button></div>
+   <button type="button" className="btn small" id=${pre+'add-fc'} onClick=${()=>setF(o=>{const l=o.enc[o.enc.length-1];return {...o,enc:[...o.enc,l?{...blankFish(),gear:l.gear,ground:l.ground,origin:l.origin,action:l.action,time:l.time}:blankFish()]};})}>${f.enc.length?'Add another fisher check (same gear, ground and time)':'Add a fisher check'}</button></div>
   <h4 className="mini-h wide">Incidents during the patrol — ${f.incs.length}</h4>
   <div className="wide encedit">${f.incs.map((c,i)=>html`<${IncRow} key=${i} c=${c} i=${i} pre=${pre+'ic'} set=${setInc} del=${k=>setF(o=>({...o,incs:o.incs.filter((_,j)=>j!==k)}))}/>`)}
    <button type="button" className="btn small" id=${pre+'add-in'} onClick=${()=>setF(o=>({...o,incs:[...o.incs,blankMInc()]}))}>${f.incs.length?'Add another incident':'Add an incident'}</button></div>

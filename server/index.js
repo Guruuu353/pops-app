@@ -465,7 +465,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
   const kwsScope = (out) => {
     const incs = (out.incidents || (out.incidents = q("SELECT id,data,version FROM docs WHERE coll='incidents'").map((r) => ({ ...JSON.parse(r.data), id: r.id, _v: r.version })))).filter((i) => i.ref === 'KWS');
     const pids = new Set(incs.map((i) => i.patrol).filter(Boolean));
-    const keepP = (out.patrols || []).filter((p) => pids.has(p.id) || p.kws === true || (p.incList || []).some((i) => i.ref === 'KWS'));
+    const keepP = (out.patrols || []).filter((p) => pids.has(p.id) || p.kws === true || (p.agencies || []).includes('kws') || +((p.parts || {}).kws) > 0 || (p.incList || []).some((i) => i.ref === 'KWS'));
     const kp = new Set(keepP.map((p) => p.id));
     out.incidents = incs; out.patrols = keepP;
     for (const k of ['enc', 'seiz', 'obs', 'checks']) if (out[k]) out[k] = out[k].filter((x) => kp.has(x.patrol));
