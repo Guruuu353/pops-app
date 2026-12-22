@@ -421,10 +421,10 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
     partners:  { r: ['admin', 'board'], w: ['admin'] },
     meetings:  { r: ['admin', 'board'], w: ['admin'] },
     docs:      { r: ['admin', 'board', 'officer', 'fisheries', 'fdirector'], w: ['admin'] },
-    fleet:     { r: ['admin', 'board', 'cox', 'ranger', 'fisheries', 'fdirector'], w: ['admin', 'cox'] },
+    fleet:     { r: ['admin', 'board', 'cox', 'ranger'], w: ['admin', 'cox'] },
     assign:    { r: ['admin', 'officer'], w: ['admin'] },
     equip:     { r: ['admin', 'cox'], w: ['admin', 'cox'] },
-    sos:       { r: ['admin', 'board', 'ranger', 'cox', 'officer'], w: ['admin', 'ranger', 'cox', 'officer'] },
+    sos:       { r: ['admin', 'board', 'ranger', 'cox', 'officer', 'fisheries', 'fdirector'], w: ['admin', 'ranger', 'cox', 'officer'] },
     settings:  { r: ['admin', 'board', 'ranger', 'cox', 'officer', 'fisheries', 'fdirector', 'bmu', 'tourfin', 'kws'], w: ['admin'] },
   };
   // live positions of staff (admin, officers, rangers): one row per user, kept only for the latest fix and a short trail

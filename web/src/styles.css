@@ -1003,3 +1003,7 @@ table.pp-t th small{display:block;font-weight:400;font-size:9px;color:#555}
 .gm-fsb{order:-1}
 .geomap.gm-full .gm-ctl{top:14px}
 .tm12 .tm-now{font:600 11px var(--font-b);padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+.obsdet{margin:4px 0;padding-left:18px;font-size:13px}.obsd{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.rolechip{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--surface2,rgba(0,120,140,.12));color:var(--brand,#0a6c7e);margin-left:4px}
+.fa-dates{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0}.fa-dates label{display:flex;flex-direction:column;font-size:12px;gap:2px;flex:1;min-width:130px}
+.fa-rec .fa-h small{font-weight:400;opacity:.7}

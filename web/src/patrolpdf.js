@@ -120,7 +120,7 @@ const buildPatrolBlocks=async(p0,incidents,pii)=>{
   blocks.push({t:'gap',n:4});
  }
  blocks.push({t:'h',s:'9. Observations, challenges and action'});
- {const ob=obsRecs(p);if(ob.length)blocks.push({t:'table',head:['Ref','Time','Type','Notes','Position'],w:[.8,1,1.6,4,2],rows:ob.map(o=>[o.ref,o.time?T12(o.time):'',o.type,o.notes,o.ll&&o.ll.length>1?(+o.ll[0]).toFixed(5)+', '+(+o.ll[1]).toFixed(5):'']),empty:''});}
+ {const ob=obsRecs(p);if(ob.length)blocks.push({t:'table',head:['Ref','Time','Type','Details and notes','Position'],w:[.8,1,1.4,4.6,2],rows:ob.map(o=>[o.ref,o.time?T12(o.time):'',o.type,[...(o.det||[]),o.notes].filter(Boolean).join('. '),o.ll&&o.ll.length>1?(+o.ll[0]).toFixed(5)+', '+(+o.ll[1]).toFixed(5):'']),empty:''});}
  blocks.push({t:'kv',cols:1,rows:[['Observations',p.observations],['Challenges',[...Object.keys(CHAL||{}).filter(k=>p.chal&&p.chal[k]).map(k=>CHAL[k][0]),p.chal&&p.chal.otherText].filter(Boolean).join('; ')||p.challenges],['Action taken',p.action&&p.action!=='—'?p.action:'']]});
  if(ev.length){blocks.push({t:'h',s:'10. Timeline (local time)'});blocks.push({t:'note',s:'Repeated app-reopen and signal messages are left out. The full list is in POps.'});
   blocks.push({t:'table',head:['Time','Event','Note'],w:[1.2,2.2,5],rows:ev.filter(e=>e&&e.k).filter((e,i,a)=>{if(e.k==='resume'&&/App reopened/.test(e.n||''))return false;const q=a.slice(0,i).reverse().find(x=>x&&x.k===e.k);if(q&&q.n===e.n&&q.t&&e.t&&Math.abs(new Date(e.t)-new Date(q.t))<180000)return false;return true;}).map(e=>[e.t?hmOf(e.t):'',EVL[e.k]||e.k,e.n||'']),empty:''});}

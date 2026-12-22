@@ -69,7 +69,7 @@ const App=()=>{
  const role=user?user.role:'ranger';const bmuId=(user&&user.bmu)||'pate';
  const [h,setH]=useState(location.hash);
  const mod=(()=>{const x0=h.replace('#','');const x=x0==='finance'?'tourism':x0==='coral'?'projects':x0;return MODS.some(m=>m.id===x)?x:'dashboard';})();
- const [settings,setSettings,loadSettings]=useColl('settings',{bmuDl:true,fishDl:false,piiBmu:false},0,!!user&&user.role==='admin');
+ const [settings,setSettings,loadSettings]=useColl('settings',{bmuDl:true,fishDl:true,piiBmu:false},0,!!user&&user.role==='admin');
  const [assign,setAssign,loadAssign]=useColl('assign',{},0,!!user&&user.role==='admin');
  const wr=c=>!!user&&COLL_W[c]&&COLL_W[c].includes(user.role);
  const [patrols,setPatrols,loadPatrols]=useColl('patrols',[],0,wr('patrols'));
@@ -100,6 +100,7 @@ const App=()=>{
  const can=m=>m==='guide'?(user?'r':null):(user&&ROLES[role].mods[m])||null;
  const log=(a,m,r)=>setAudit(x=>[[stamp(),user?user.name:'',a,m,r],...x]);
  const toast=msg=>{const id=Date.now()+Math.random();setToasts(t=>[...t,{id,msg}]);setTimeout(()=>setToasts(t=>t.filter(k=>k.id!==id)),4200);};
+ DLP.ok=dlOkFor(user&&user.role,settings);useEffect(()=>{const h=e=>toast(e.detail);window.addEventListener('pops-toast',h);return()=>window.removeEventListener('pops-toast',h);});
  const fs=useFieldStore({patrols,setPatrols,setIncidents,log,toast,account:user,settings,sos,setSos});
  const signOut=()=>{tokSet(null);setUser(null);setReady(false);};
  // session check at start
@@ -107,7 +108,7 @@ const App=()=>{
  const applyDocs=docs=>{
    if(docs.patrols)loadPatrols(fromDocs(docs.patrols).map(normPatrol));if(docs.incidents)loadInc(fromDocs(docs.incidents).map(normInc));if(docs.fin)loadFin(fromDocs(docs.fin));if(docs.tour)loadTour(fromDocs(docs.tour));
    if(docs.fleet)loadFleet(fromDocs(docs.fleet,true));if(docs.vlog)loadVlog(fromDocs(docs.vlog));if(docs.projects)loadProj(fromDocs(docs.projects));if(docs.projwork)loadWork(fromDocs(docs.projwork));if(docs.coral)loadCoral(fromDocs(docs.coral));if(docs.bmus){const br=fromDocs(docs.bmus);applyBmuRows(br);loadBmus(br);}if(docs.partners)loadPartners(fromDocs(docs.partners));if(docs.donors)loadDonors(fromDocs(docs.donors));if(docs.sos)loadSos(fromDocs(docs.sos));if(docs.assign)loadAssign(fromDocs(docs.assign,true));
-   if(docs.settings)loadSettings({bmuDl:true,fishDl:false,piiBmu:false,...fromDocs(docs.settings,true)});
+   if(docs.settings)loadSettings({bmuDl:true,fishDl:true,piiBmu:false,...fromDocs(docs.settings,true)});
  };
  const [offStart,setOffStart]=useState(false);useEffect(()=>{const f=()=>setSyncOpen(true);window.addEventListener('pops-sync-review',f);return()=>window.removeEventListener('pops-sync-review',f);},[]);const [syncOpen,setSyncOpen]=useState(false);const [synced,setSynced]=useState(null);const busyRef=useRef(false);busyRef.current=!!(fs.cur&&['Active','Paused'].includes(fs.cur.status));
  // keep screens current: pick up what others saved (a patrol planned by the admin, a new user, etc.)
@@ -154,10 +155,11 @@ const App=()=>{
  const sosActive=sos.filter(x=>['Active','Acknowledged'].includes(x.status));
  const pendRev=patrols.filter(p=>p.review==='Pending review').length,pendFin=fin.filter(f=>f.status==='Submitted').length;
  const notes=[
-  ...(['admin','board','officer','cox','ranger'].includes(role)?sosActive.map(x=>({id:'sos-'+x.id+x.status,tone:'crit',kind:'SOS',text:x.by+': '+x.kind+(x.lat!=null?' · '+fmtLL(x.lat,x.lon):''),act:()=>openAt('live-map',x.id,{sos:true})})):[]),
+  ...(['admin','board','officer','cox','ranger','fisheries','fdirector'].includes(role)?sosActive.map(x=>({id:'sos-'+x.id+x.status,tone:'crit',kind:'SOS',text:x.by+': '+x.kind+(x.lat!=null?' · '+fmtLL(x.lat,x.lon):''),act:()=>openAt('live-map',x.id,{sos:true})})):[]),
   ...(['admin','fisheries','fdirector'].includes(role)?progressAlerts(patrols,settings).map(a=>({id:a.id,tone:a.level==='crit'?'crit':a.level==='info'?'info':'warn',kind:a.kind,text:a.text,act:()=>openAt('patrols',a.patrol.id)})):[]),
   ...(role==='admin'||role==='cox'?svcAlerts(fleet,role==='cox'?myBoats:null).map(a=>({id:'svc-'+a.key,tone:a.s==='over'?'crit':'warn',kind:'Service',text:a.text,act:()=>go('boats')})):[]),
-  ...(role==='admin'&&pendRev?[{id:'rev-'+pendRev,tone:'warn',kind:'Review',text:pendRev+' patrol review'+(pendRev>1?'s':'')+' waiting',act:()=>openAt('patrols',null,{status:'Completed'})}]:[]),
+  ...(role==='cox'?(()=>{const n=patrols.filter(p=>myBoats&&myBoats.includes(p.boat)&&!p.boatVerified&&(p.boatLegs||[]).length&&vlog.some(v=>v.patrol===p.id&&!v.draft&&v.editedBy==='Patrol edit')).length;return n?[{id:'recheck-'+n,tone:'warn',kind:'Legs',text:n+' patrol'+(n>1?'s have':' has')+' boat legs changed by the office. Re-check and confirm.',act:()=>go('boats')}]:[];})():[]),
+ ...(role==='admin'&&pendRev?[{id:'rev-'+pendRev,tone:'warn',kind:'Review',text:pendRev+' patrol review'+(pendRev>1?'s':'')+' waiting',act:()=>openAt('patrols',null,{status:'Completed'})}]:[]),
   ...(['admin','board'].includes(role)&&pendFin?[{id:'fin-'+pendFin,tone:'info',kind:'Approval',text:pendFin+' finance entr'+(pendFin>1?'ies':'y')+' awaiting approval by the Board Chairperson',act:()=>go('finance')}]:[])];
  const [seen,setSeen]=useState(()=>{try{return JSON.parse(localStorage.getItem('pops-seen')||'[]');}catch(e){return [];}});
  const markSeen=ids=>{setSeen(o=>{const n=[...new Set([...o,...ids])].slice(-200);try{localStorage.setItem('pops-seen',JSON.stringify(n));}catch(e){}return n;});};

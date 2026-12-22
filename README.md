@@ -251,3 +251,13 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - The map control column no longer hides the full screen button on small maps.
 - Time pickers guess AM/PM from the hour (5 to 11 AM, otherwise PM) and have a Now button. Manual patrol: the next fisher check copies gear, ground, origin, action and time of the last. Fisher check rows can record the vessel caught.
 - Audit trail: newest first with From and To dates.
+
+## Update 24
+
+- Manual patrol (admin and Ranger app): "Refuelled (litres)" when a boat is chosen. It fills the Refuel column of the vessel log trip.
+- Fisheries roles are now County Fisheries Officer and County Fisheries Director. Boats and Equipment is removed for both. They see SOS alerts (banner, bell and the live map SOS layer), read only.
+- Downloads: one policy for every page (CSV, PDF, print, preview Download button). Settings, Downloads and sharing has a switch per role. Everyone can still view. Fisheries default is now on.
+- Observations: the ranger form asks what was seen, number, condition, activity and "needs follow-up". The patrol view, pictures and the full PDF show these details.
+- Coxswain: cannot edit saved log entries or the log setup (admin only). When the admin edits boat legs of a checked patrol, it returns to the coxswain under "Legs changed by the office, please re-check", with a bell notification.
+- Ranger app Records: all patrols the ranger led, joined or ran the boat for, with role tag, search, status and role filters, dates, show more; incidents on those patrols with search and stage filter.
+- Ranger app Search: When filter (any time, today, 7 days, 30 days, this month).

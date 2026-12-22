@@ -175,6 +175,9 @@ const Tm12=({id,value,onChange,label})=>{
 
 /* ---- preview first, download second ---- */
 const PREV={fn:null};
+/* One place decides if this person may download. App sets it from the role and the Super Admin's download switches. */
+const DLP={ok:true,why:'Download is switched off for your role. Ask the Super Admin.'};
+const dlOkFor=(role,s)=>{if(role==='admin')return true;const r=(s&&s.dlRoles)||{};if(r[role]!=null)return !!r[role];if(role==='bmu')return s?s.bmuDl!==false:true;if(role==='fisheries'||role==='fdirector')return s?s.fishDl!==false:true;return true;};
 const openPreview=d=>{if(!d||!d.url)return;if(PREV.fn)PREV.fn(d);else window.open(d.url,'_blank','noopener');};
 const isPdfF=d=>/pdf/i.test(d.mime||'')||/^data:application\/pdf/.test(d.url||'')||/\.pdf(\?|$)/i.test(d.name||'');
 const isImgF=d=>/^image\//.test(d.mime||'')||/^data:image\//.test(d.url||'')||/\.(png|jpe?g|gif|webp)(\?|$)/i.test(d.name||'');
@@ -198,12 +201,12 @@ const PreviewHost=()=>{
  const tch=useRef(null);
  useEffect(()=>{if(!d0)return;const f=e=>{if(e.key==='Escape')setD(null);else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);};window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f);},[d0,lst&&lst.length]);
  if(!d)return null;
- const dl=()=>{const a=document.createElement('a');a.href=d.url;a.download=d.name||'file';document.body.appendChild(a);a.click();a.remove();if(d.onDownload)d.onDownload();};
+ const dl=()=>{if(!DLP.ok){return;}const a=document.createElement('a');a.href=d.url;a.download=d.name||'file';document.body.appendChild(a);a.click();a.remove();if(d.onDownload)d.onDownload();};
  const pdf=isPdfF(d),img=isImgF(d);
  return html`<div className="overlay center pv-ov" onClick=${()=>setD(null)}><div className="modal wide pv" role="dialog" aria-modal="true" aria-label=${'Preview '+(d.name||'')} onClick=${e=>e.stopPropagation()}>
   <header><h2>${d.name||'Preview'}${lst&&html` <span className="muted small">(${ix+1} of ${lst.length})</span>`}</h2><button className="iconbtn" onClick=${()=>setD(null)} aria-label="Close preview"><${Icon} n="x"/></button></header>
   <div className="modal-b pv-b" onTouchStart=${e=>{tch.current=e.touches[0].clientX;}} onTouchEnd=${e=>{if(tch.current==null||!lst)return;const dx=e.changedTouches[0].clientX-tch.current;tch.current=null;if(Math.abs(dx)>60)go(dx<0?1:-1);}}>${lst&&html`<button type="button" className="pv-nav prev" aria-label="Previous image" onClick=${()=>go(-1)}>‹</button><button type="button" className="pv-nav next" aria-label="Next image" onClick=${()=>go(1)}>›</button>`}${img?html`<img className="pv-img" src=${d.url} alt=${d.name||'Preview'}/>`:pdf?html`<${PdfPages} key=${d.url} url=${d.url}/>`:d.text!=null?html`<${TextPrev} text=${d.text} csv=${/csv/i.test(d.mime||'')||/\.csv$/i.test(d.name||'')}/>`:html`<p className="muted">There is no preview for this kind of file. Press Download to save it.</p>`}</div>
-  <footer><span className="btnrow">${lst&&html`<${Btn} onClick=${()=>go(-1)}>Previous</${Btn}><${Btn} onClick=${()=>go(1)}>Next</${Btn}>`}<${Btn} onClick=${()=>setD(null)}>Close</${Btn}><${Btn} kind="primary" icon="download" onClick=${dl}>Download</${Btn}></span></footer></div></div>`;
+  <footer><span className="btnrow">${lst&&html`<${Btn} onClick=${()=>go(-1)}>Previous</${Btn}><${Btn} onClick=${()=>go(1)}>Next</${Btn}>`}<${Btn} onClick=${()=>setD(null)}>Close</${Btn}>${DLP.ok?html`<${Btn} kind="primary" icon="download" onClick=${dl}>Download</${Btn}>`:html`<span className="muted small">${DLP.why}</span>`}</span></footer></div></div>`;
 };
 /* a link that opens the preview instead of leaving the page */
 let PVN=0;const PVREG=new Map();

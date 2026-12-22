@@ -99,7 +99,9 @@ const FieldSearch=({t,onPatrol})=>{
  const setEx=v=>{_FS.ex=v;setEx0(v);};
  const me=account.name;const inputRef=useRef(null);
  const index=useMemo(()=>buildIndex({patrols,incidents,people:[],boats:[],role:'ranger',me}),[patrols,incidents,me]);
- const all=useMemo(()=>runSearch(index,q,kind),[index,q,kind]);
+ const [wh,setWh0]=useState(_FS.wh||'any');const setWh=v=>{_FS.wh=v;_FS.ex=null;_FS.more=false;setWh0(v);setEx0(null);setMore0(false);};
+ const cutIso=(()=>{if(wh==='any')return '';const d=new Date();if(wh==='today')return isoD(d);if(wh==='7')d.setDate(d.getDate()-7);else if(wh==='30')d.setDate(d.getDate()-30);else if(wh==='month')d.setDate(1);return isoD(d);})();
+ const all=useMemo(()=>runSearch(index,q,kind).filter(r=>!cutIso||(r.iso&&r.iso>=cutIso)),[index,q,kind,cutIso]);
  const res=more?all:all.slice(0,30);
  const counts=useMemo(()=>{const c={};runSearch(index,q,'all').forEach(r=>{c[r.kind]=(c[r.kind]||0)+1;});return c;},[index,q]);
  const open=(r)=>{_saveRecent(q);setRec(_recent());if(r.kind==='patrol')onPatrol(r.id);else setEx(ex===r.kind+r.id?null:r.kind+r.id);};
@@ -109,6 +111,7 @@ const FieldSearch=({t,onPatrol})=>{
  return html`<div className="fa-pad fa-sr"><h2 className="hi">${t('search')}</h2>
   <div className="fa-searchbar"><div className="fa-search"><${Icon} n="search" s=${18}/><input id="fs-q" ref=${inputRef} type="search" enterKeyHint="search" autoComplete="off" autoCapitalize="off" spellCheck="false" aria-label=${t('search')} placeholder=${t('searchPh')} value=${q} onChange=${e=>setQ(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter'){_saveRecent(q);setRec(_recent());e.target.blur();}}}/>${q&&html`<button type="button" className="fa-clear" aria-label="Clear search" onClick=${()=>{setQ('');if(inputRef.current)inputRef.current.focus();}}>×</button>`}</div>
   <div className="chips fa-chips">${kinds.map(k=>html`<button type="button" key=${k[0]} className=${'fchip '+(kind===k[0]?'on':'')} aria-pressed=${kind===k[0]} onClick=${()=>setKind(k[0])}>${k[1]}${q.trim().length>1?html` <small>${k[0]==='all'?Object.values(counts).reduce((a,b)=>a+b,0):(counts[k[0]]||0)}</small>`:''}</button>`)}</div></div>
+  <div className="chips fa-chips" aria-label="When">${[['any','Any time'],['today','Today'],['7','Last 7 days'],['30','Last 30 days'],['month','This month']].map(k=>html`<button type="button" key=${k[0]} className=${'fchip '+(wh===k[0]?'on':'')} aria-pressed=${wh===k[0]} onClick=${()=>setWh(k[0])}>${k[1]}</button>`)}</div>
   ${!q.trim()&&html`<p className="muted small">${t('searchHelp')}</p>${rec.length>0&&html`<h3 className="fa-h">Recent searches</h3><div className="chips fa-chips">${rec.map(x=>html`<button type="button" key=${x} className="fchip" onClick=${()=>setQ(x)}>${x}</button>`)}</div><button type="button" className="btn small" onClick=${()=>{try{localStorage.removeItem('pops.recent');}catch(e){}setRec([]);}}>Clear recent</button>`}`}
   ${q.trim()&&q.trim().replace(/\s/g,'').length<2&&html`<p className="muted small">Type at least 2 letters or digits.</p>`}
   ${q.trim().replace(/\s/g,'').length>1&&!all.length&&html`<p className="muted small">${t('noMatch')}</p>`}
