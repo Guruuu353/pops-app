@@ -80,6 +80,7 @@ function create({ db, env = process.env, audit }) {
     if ((m = /^\+?(254[17]\d{8})$/.exec(p))) return m[1];
     throw bad('Enter a valid Kenyan M-Pesa phone number (e.g. 0712 345678).');
   };
+  const prettyInstrument = (ins, method) => { if (!ins) return ''; const m = /^(M-Pesa|Bank|Cash) ref (.+)$/i.exec(String(ins)); if (!m) return String(ins); const k = m[1].toLowerCase(); return k === 'bank' ? 'Bank reference ' + m[2] : k === 'cash' ? 'Cash reference ' + m[2] : (method === 'mpesa-manual' ? 'M-Pesa Paybill/Till code ' : 'M-Pesa code ') + m[2]; };
   const maskPhone = (p) => { const m = /^254(\d)\d{5}(\d{3})$/.exec(p || ''); return m ? `+254 ${m[1]}•• ••• ${m[2]}` : ''; };
   const newRef = () => 'PC-' + crypto.randomBytes(12).toString('hex').toUpperCase();
   const validRef = (r) => /^[A-Za-z0-9._=-]{5,100}$/.test(r);
@@ -323,7 +324,7 @@ function create({ db, env = process.env, audit }) {
   function view(r, req, { staff = false } = {}) {
     const meta = (() => { try { return JSON.parse(r.metadata) || {}; } catch (e) { return {}; } })(), items = (() => { try { return JSON.parse(r.line_items || '[]') || []; } catch (e) { return []; } })();
     const status = publicStatus(r.status), base = siteUrl(req);
-    const v = { status, reference: r.reference, kind: r.source, amount: r.expected_amount / 100, currency: r.currency, method: METHOD[r.method] || r.method, instrument: r.instrument || (r.method === 'mpesa' ? maskPhone(r.phone) : ''), created_at: r.created_at, message: status === 'failed' ? (r.failure_note || 'The payment was not completed.') : null, issuer: ORG,
+    const v = { status, reference: r.reference, kind: r.source, amount: r.expected_amount / 100, currency: r.currency, method: METHOD[r.method] || r.method, instrument: prettyInstrument(r.instrument, r.method) || (r.method === 'mpesa' ? (staff ? (r.phone ? '+' + String(r.phone).replace(/^\+/, '') : '') : maskPhone(r.phone)) : ''), created_at: r.created_at, message: status === 'failed' ? (r.failure_note || 'The payment was not completed.') : null, issuer: ORG,
       payer: { name: r.payer_name || '', email: r.email || '', phone: staff ? (r.phone || '') : maskPhone(r.phone || '') } };
     if (status !== 'success') return v;
     Object.assign(v, { receipt_no: r.receipt_no, paid_at: r.paid_at, verify_code: r.verify_code, verify_url: `${base}/verify/?no=${encodeURIComponent(r.receipt_no)}&code=${encodeURIComponent(r.verify_code)}`, receipt_url: `${base}/receipt/?reference=${encodeURIComponent(r.reference)}`,
@@ -350,7 +351,7 @@ function create({ db, env = process.env, audit }) {
   }
   function row(r) {
     const meta = (() => { try { return JSON.parse(r.metadata) || {}; } catch (e) { return {}; } })(), items = (() => { try { return JSON.parse(r.line_items || '[]') || []; } catch (e) { return []; } })();
-    return { reference: r.reference, receipt_no: r.receipt_no, verify_code: r.verify_code, status: r.status, source: r.source, method: r.method, method_label: METHOD[r.method] || r.method, amount: r.expected_amount / 100, currency: r.currency, payer_name: r.payer_name || '', email: r.email || '', phone: r.phone || '', paid_at: r.paid_at, created_at: r.created_at, failure_note: r.failure_note, instrument: r.instrument,
+    return { reference: r.reference, receipt_no: r.receipt_no, verify_code: r.verify_code, status: r.status, source: r.source, method: r.method, method_label: METHOD[r.method] || r.method, amount: r.expected_amount / 100, currency: r.currency, payer_name: r.payer_name || '', email: r.email || '', phone: r.phone || '', paid_at: r.paid_at, recorded_by: r.entered_by_name || null, entered_by: r.entered_by || null, created_at: r.created_at, failure_note: r.failure_note, instrument: r.instrument,
       vessel: meta.boatName || '', visit_date: meta.visitDate || '', purpose: meta.label || '', visit: meta.visit || null, whatsapp: meta.whatsapp || '', refunded: (r.refunded_amount || 0) / 100, refund_status: r.refund_status || '', refund_note: r.refund_note || '', refund_at: r.refund_at || '', net: (r.expected_amount - (r.refunded_amount || 0)) / 100, items, origin: r.origin || 'web', entered_by: r.entered_by_name || '', project_id: r.project_id || '', country: r.country || '',
       original: r.orig_currency ? { currency: r.orig_currency, amount: r.orig_amount, rate: r.orig_rate } : null, visit_ok_at: r.visit_ok_at, visit_ok_name: r.visit_ok_name, visit_note: r.visit_note, fin_ref: r.fin_ref };
   }

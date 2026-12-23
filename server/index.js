@@ -546,6 +546,7 @@ function createApp({ dbFile, webDir, siteDir, adminEmail, adminPassword }) {
   R('GET', '/api/payments', true, ({ user, query }) => {
     if (user.role === 'ranger' || user.role === 'officer') { // gate staff: only today's and tomorrow's paid visits, to check visitors in
       const t = pay.todayEat(), tm = new Date(Date.parse(t) + 864e5).toISOString().slice(0, 10);
+      if (query.mine) { const since = Date.now() - 30 * 864e5; return { payments: pay.list({ status: 'all', limit: 500 }).filter((p) => (String(p.entered_by || '') === String(user.id) || p.recorded_by === user.name) && Date.parse(p.created_at || 0) >= since).map((p) => ({ ...p, email: '' })), scope: 'mine' }; }
       return { payments: pay.list({ status: 'success', source: 'fees', limit: 500 }).filter((p) => p.visit_date === t || p.visit_date === tm).map((p) => ({ ...p, email: '', phone: '' })), scope: 'visits' };
     }
     need(user, PAY_VIEW); return { payments: pay.list({ status: query.status || 'all', from: query.from, to: query.to, source: query.source, method: query.method, text: query.q, limit: query.limit }) };

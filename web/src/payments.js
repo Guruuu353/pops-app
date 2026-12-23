@@ -72,7 +72,7 @@ const PayRefund=({p,onDone})=>{
  const go=async ()=>{if(why.trim().length<3){toast('Say why it is being refunded');return;}const a=amt===''?left:+amt;if(!(a>=1&&a<=left)){toast('Refund between 1 and '+left);return;}if(!await ask('Refund '+payAmt(a,p.currency)+' to '+(p.payer_name||'the payer')+'? '+(online&&!hand?'Paystack will send the money back.':'Record that you paid it back by hand.')))return;setBusy(true);try{await api('POST','/payments/'+p.reference+'/refund',{amount:a,reason:why,manual:hand});toast(online&&!hand?'Refund sent to Paystack':'Refund recorded');setOpen(false);setAmt('');setWhy('');await onDone();}catch(e){toast(e.message);}setBusy(false);};
  return html`<div className="card" style=${{marginTop:12}}>${!open?html`<${Btn} onClick=${()=>setOpen(true)}>Refund this payment</${Btn}>`:html`<h4>Refund</h4><p className="muted small">${online?'Paystack sends the money back to the same M-Pesa number or card. Not every payment can be refunded online. If Paystack refuses, tick “paid back by hand”.':'This was '+p.method_label+'. Pay the money back yourself, then record it here.'} Up to ${payAmt(left,p.currency)}.</p><div className="form"><${Field} label=${'Amount ('+p.currency+', empty = all)'} id="rf-a"><${Inp} id="rf-a" type="number" value=${amt} onChange=${setAmt} placeholder=${String(left)}/></${Field}><${Field} label="Reason" id="rf-r" wide=${true}><${Inp} id="rf-r" value=${why} onChange=${setWhy} placeholder="e.g. Trip cancelled by weather"/></${Field}>${online&&html`<label className="chk wide"><input type="checkbox" checked=${hand} onChange=${e=>setHand(e.target.checked)}/> I paid it back by hand (do not use Paystack)</label>`}</div><div className="btnrow"><${Btn} kind="danger" disabled=${busy} onClick=${go}>${busy?'Please wait…':'Refund'}</${Btn}><${Btn} onClick=${()=>setOpen(false)}>Cancel</${Btn}></div>`}</div>`;
 };
-const PayTake=({onDone,canBook})=>{
+const PayTake=({onDone,canBook,onViewMine})=>{
  const {toast,projects}=useApp();const [cfg,setCfg]=useState(null);
  const [how,setHow]=useState('stk');const [src,setSrc]=useState('fees');
  const [f,setF]=useState({name:'',phone:'',whatsapp:'',email:'',boat:'',visit:isoToday(),cur:'KES',amount:'',desc:'',ref:'',project:'',reg:'',captain:'',bmu:'',bmuOther:'',dest:'Iweni LMMA',vtype:'guest',vother:'',cat:'',nat:'Kenya',guests:'',act:'Snorkelling'});const [hire,setHire]=useState({});const [more,setMore]=useState(true);
@@ -111,7 +111,7 @@ const PayTake=({onDone,canBook})=>{
    ${res.status==='success'&&html`<p><b>${payAmt(res.amount,res.currency)}</b> received. Receipt <b>${res.receipt_no}</b>.</p>`}
    ${['failed','reversed','mismatch'].includes(res.status)&&html`<${Notice} tone="warn" title="Not completed">${res.failure_note||'The customer cancelled, the PIN was wrong or there was not enough balance.'}</${Notice}>`}
    <div className="btnrow">${res.status==='awaiting'&&canBook&&html`<${Btn} kind="primary" onClick=${approve}>I can see it. Approve and issue receipt</${Btn}>`}${res.status==='success'&&html`<${Btn} kind="primary" onClick=${()=>payOpenPdf(res)}>Preview PDF receipt</${Btn}>`}<${Btn} onClick=${reset}>New payment</${Btn}></div>
-   ${res.status==='success'&&html`<${PaySend} p=${res}/>`}</${Card}></div>`;
+   ${res.status==='success'&&html`<${PaySend} p=${res}/>`}${onViewMine&&res.status==='success'&&html`<p className="small"><button type="button" className="btn small" onClick=${onViewMine}>See it in My payments</button></p>`}</${Card}></div>`;
  const HOW=[['stk','M-Pesa request','Customer gets a prompt on their phone'],['cash','Cash','Receipt issued at once'+(canBook?'':'. Hand the cash to the office'),],['till','M-Pesa till / paybill',canBook?'Approve after you see it on the statement':'Finance approves it after seeing it on the statement'],['bank','Bank transfer',canBook?'Approve after you see it on the statement':'Finance approves it after seeing it on the statement']];
  return html`<div className="grid2"><div>
   <${Card} title="1. What is being paid for" sub="Prices are the ones set in Public Website > Settings, the same as on the website.">
@@ -224,14 +224,16 @@ const Payments=()=>{
 
 /* ranger / field phone: today's visitors, verify a receipt, send an M-Pesa request */
 const FieldPay=()=>{
- const [tab,setTab]=useState('v');const [rows,setRows]=useState([]);
- const load=useCallback(async()=>{try{const o=await api('GET','/payments');setRows(o.payments||[]);}catch(e){}},[]);useEffect(()=>{load();},[]);
+ const [tab,setTab]=useState('v');const [rows,setRows]=useState([]);const [mine,setMine]=useState([]);const [open,setOpen]=useState(null);
+ const load=useCallback(async()=>{try{const o=await api('GET','/payments');setRows(o.payments||[]);}catch(e){}try{const m=await api('GET','/payments?mine=1');setMine(m.payments||[]);}catch(e){}},[]);useEffect(()=>{load();},[]);
  const t=isoToday();
  return html`<div className="fa-pad"><h2 className="hi">Visitors & payments</h2>
-  <${Tabs} value=${tab} onChange=${setTab} tabs=${[['v','Verify'],['today','Today ('+rows.filter(r=>r.visit_date===t).length+')'],['stk','M-Pesa request']]}/>
+  <${Tabs} value=${tab} onChange=${setTab} tabs=${[['v','Verify'],['today','Today ('+rows.filter(r=>r.visit_date===t).length+')'],['mine','My payments ('+mine.length+')'],['stk','M-Pesa request']]}/>
   ${tab==='v'&&html`<${PayVerify} gate=${true} onChanged=${load}/>`}
   ${tab==='today'&&html`<${Card} title="Paid visits for today and tomorrow"><${Table} rows=${rows} cols=${[{h:'Date',k:'visit_date'},{h:'Boat',k:'vessel'},{h:'Receipt',k:'receipt_no'},{h:'Visitors',r:p=>(p.items||[]).reduce((a,i)=>a+i.qty,0)},{h:'Status',r:p=>p.visit_ok_at?'Confirmed':'Waiting'}]} empty="No paid visits for today yet."/></${Card}>`}
-  ${tab==='stk'&&html`<${PayTake} canBook=${false} onDone=${load}/>`}</div>`;
+  ${tab==='mine'&&html`<${Card} title="Payments you took in the last 30 days" sub="Tap one to see the receipt and send it on WhatsApp or email."><div className="lst">${mine.length===0&&html`<p className="muted small">None yet.</p>`}${mine.map(p=>html`<button type="button" key=${p.reference} className="arow tap" onClick=${()=>setOpen(p.reference)}><span><b>${payAmt(p.amount,p.currency)}</b> ${p.payer_name||''}<small>${(p.created_at||'').slice(0,10)} · ${p.method_label||p.method}${p.receipt_no?' · '+p.receipt_no:''}</small></span><${Chip} t=${(PAYSTAT[p.status]||[p.status,'neutral'])[0]} tone=${(PAYSTAT[p.status]||[0,'neutral'])[1]}/></button>`)}</div></${Card}>`}
+  ${tab==='stk'&&html`<${PayTake} canBook=${false} onDone=${()=>{load();}} onViewMine=${()=>{setTab('mine');load();}}/>`}
+  ${open&&html`<${PayDrawer} pref=${open} canBook=${false} onClose=${()=>setOpen(null)} onChanged=${load}/>`}</div>`;
 };
 
 /* ============ Website (admin): blog, testimonials, feedback, projects on the site, settings ============ */

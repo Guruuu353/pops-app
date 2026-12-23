@@ -261,3 +261,8 @@ The ranger app header has a sun/moon button, and Me, Appearance offers Automatic
 - Coxswain: cannot edit saved log entries or the log setup (admin only). When the admin edits boat legs of a checked patrol, it returns to the coxswain under "Legs changed by the office, please re-check", with a bell notification.
 - Ranger app Records: all patrols the ranger led, joined or ran the boat for, with role tag, search, status and role filters, dates, show more; incidents on those patrols with search and stage filter.
 - Ranger app Search: When filter (any time, today, 7 days, 30 days, this month).
+
+## Update 25
+
+- Ranger app, Visitors and payments: new "My payments" tab lists every payment the ranger took in the last 30 days (paid, waiting or failed). Tap one to see the receipt and send it on WhatsApp or email like the admin. After an M-Pesa request succeeds there is a "See it in My payments" button.
+- Receipt "Paid via" line now says what was used: M-Pesa code, M-Pesa Paybill/Till code, Bank reference, Cash, or the card. The staff PDF and print show the payer's full number. The public online copy still hides it.

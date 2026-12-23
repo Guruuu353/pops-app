@@ -1,0 +1,11 @@
+const { start } = require('./harness');
+(async()=>{const S=await start();let bad=0;const ck=(n,v,x)=>{console.log(v?'PASS':'FAIL',n,v?'':x||'');if(!v)bad++;};
+const A=S.adminToken;await S.call('POST','/users',{name:'Ranger P',email:'rp@t.org',role:'ranger',county:'Lamu',subcounty:'Lamu East',bmu:'',temp_password:'Start2026'},A);
+const l=await S.call('POST','/login',{email:'rp@t.org',password:'Start2026'});const c=await S.call('POST','/password',{current:'Start2026',password:'Pass2026xyz'},l.token);const T=c.token;
+const m=await S.call('POST','/payments/manual',{method:'mpesa-manual',source:'donate',amount:1500,payerName:'Donor X',phone:'0712345678',paymentRef:'QWE123ABC'},T);
+ck('ranger records payment',!!(m.payment||m.receipt),JSON.stringify(m).slice(0,200));
+const ref=(m.payment||{}).reference;
+const mine=await S.call('GET','/payments?mine=1',null,T);ck('ranger sees own payment',(mine.payments||[]).some(p=>p.reference===ref),JSON.stringify(mine).slice(0,200));
+const one=await S.call('GET','/payments/'+ref,null,T);const ins=(one.receipt||{}).instrument||'';ck('receipt shows M-Pesa code',/code QWE123ABC/i.test(ins),ins);
+const wa=await S.call('POST','/payments/'+ref+'/send-whatsapp',{to:'+254712345678'},T);ck('ranger whatsapp reaches sender (not forbidden)',!/Your role cannot/.test(JSON.stringify(wa)),JSON.stringify(wa).slice(0,200));
+S.server.close();process.exit(bad?1:0);})().catch(e=>{console.error(e.message);process.exit(1);});
